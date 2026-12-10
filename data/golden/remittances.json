@@ -1,0 +1,872 @@
+[
+  {
+    "claim_id": "CLM-0001",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "25.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "67.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0001445926"
+  },
+  {
+    "claim_id": "CLM-0002",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "26.20",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "104.80",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "61.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "2.80",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "14.00",
+        "billed_amount": "75.00",
+        "cpt": "80053",
+        "line_number": 2,
+        "paid_amount": "11.20",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "22.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "3.00",
+        "billed_amount": "25.00",
+        "cpt": "36415",
+        "line_number": 3,
+        "paid_amount": "3.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0002725578"
+  },
+  {
+    "claim_id": "CLM-0003",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "1450.00",
+            "carc": "197",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "0.00",
+        "billed_amount": "1450.00",
+        "cpt": "73721",
+        "line_number": 1,
+        "paid_amount": "0.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0003845953"
+  },
+  {
+    "claim_id": "CLM-0004",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "60.00",
+            "carc": "1",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "32.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "128.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "62.00",
+        "billed_amount": "190.00",
+        "cpt": "97110",
+        "line_number": 2,
+        "paid_amount": "62.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0004491716"
+  },
+  {
+    "claim_id": "CLM-0005",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "135.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "165.00",
+        "billed_amount": "300.00",
+        "cpt": "99396",
+        "line_number": 1,
+        "paid_amount": "165.00",
+        "rarcs": [
+          {
+            "code": "MA01",
+            "kind": "alert"
+          }
+        ]
+      }
+    ],
+    "payer_claim_control_number": "PCN0005373168"
+  },
+  {
+    "claim_id": "CLM-0006",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "68.00",
+            "carc": "50",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "0.00",
+        "billed_amount": "68.00",
+        "cpt": "82306",
+        "line_number": 1,
+        "paid_amount": "0.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0006266645"
+  },
+  {
+    "claim_id": "CLM-0007",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "40.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "91.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "63.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "17.00",
+        "billed_amount": "80.00",
+        "cpt": "93000",
+        "line_number": 2,
+        "paid_amount": "17.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0007853302"
+  },
+  {
+    "claim_id": "CLM-0008",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "30.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "101.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "68.00",
+            "carc": "50",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "0.00",
+        "billed_amount": "68.00",
+        "cpt": "82306",
+        "line_number": 2,
+        "paid_amount": "0.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0008159506"
+  },
+  {
+    "claim_id": "CLM-0009",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "50.00",
+            "carc": "1",
+            "group_code": "PR"
+          },
+          {
+            "amount": "16.20",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "64.80",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0009206156"
+  },
+  {
+    "claim_id": "CLM-0010",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "220.00",
+            "carc": "29",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "0.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "0.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0010214645"
+  },
+  {
+    "claim_id": "CLM-0011",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "18.40",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "73.60",
+        "rarcs": [
+          {
+            "code": "MA18",
+            "kind": "alert"
+          }
+        ]
+      }
+    ],
+    "payer_claim_control_number": "PCN0011991604"
+  },
+  {
+    "claim_id": "CLM-0012",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "35.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "10.00",
+        "billed_amount": "45.00",
+        "cpt": "85025",
+        "line_number": 1,
+        "paid_amount": "10.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "22.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "3.00",
+        "billed_amount": "25.00",
+        "cpt": "36415",
+        "line_number": 2,
+        "paid_amount": "3.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0012340757"
+  },
+  {
+    "claim_id": "CLM-0013",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "30.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "101.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0013462403"
+  },
+  {
+    "claim_id": "CLM-0014",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "220.00",
+            "carc": "18",
+            "group_code": "OA"
+          }
+        ],
+        "allowed_amount": "0.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "0.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0014895812"
+  },
+  {
+    "claim_id": "CLM-0015",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "25.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "67.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0015798099"
+  },
+  {
+    "claim_id": "CLM-0016",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "192.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "18.60",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "93.00",
+        "billed_amount": "285.00",
+        "cpt": "97110",
+        "line_number": 1,
+        "paid_amount": "74.40",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0016929923"
+  },
+  {
+    "claim_id": "CLM-0017",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "131.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0017723458"
+  },
+  {
+    "claim_id": "CLM-0018",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "92.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "118.00",
+        "billed_amount": "210.00",
+        "cpt": "20610",
+        "line_number": 1,
+        "paid_amount": "118.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0018731291"
+  },
+  {
+    "claim_id": "CLM-0019",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "150.00",
+            "carc": "97",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "0.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "0.00",
+        "rarcs": [
+          {
+            "code": "M80",
+            "kind": "supplemental"
+          }
+        ]
+      }
+    ],
+    "payer_claim_control_number": "PCN0019958466"
+  },
+  {
+    "claim_id": "CLM-0020",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "135.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "100.00",
+            "carc": "1",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "165.00",
+        "billed_amount": "300.00",
+        "cpt": "99396",
+        "line_number": 1,
+        "paid_amount": "65.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0020612797"
+  },
+  {
+    "claim_id": "CLM-0021",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "25.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "67.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "63.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "17.00",
+        "billed_amount": "80.00",
+        "cpt": "93000",
+        "line_number": 2,
+        "paid_amount": "17.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0021905855"
+  },
+  {
+    "claim_id": "CLM-0022",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "150.00",
+            "carc": "16",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "0.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "0.00",
+        "rarcs": [
+          {
+            "code": "N290",
+            "kind": "supplemental"
+          }
+        ]
+      }
+    ],
+    "payer_claim_control_number": "PCN0022468255"
+  },
+  {
+    "claim_id": "CLM-0023",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "26.20",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "104.80",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0023366655"
+  },
+  {
+    "claim_id": "CLM-0024",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "61.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "14.00",
+        "billed_amount": "75.00",
+        "cpt": "80053",
+        "line_number": 1,
+        "paid_amount": "14.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "22.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "3.00",
+        "billed_amount": "25.00",
+        "cpt": "36415",
+        "line_number": 2,
+        "paid_amount": "3.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0024608926"
+  },
+  {
+    "claim_id": "CLM-0025",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "120.00",
+            "carc": "11",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "0.00",
+        "billed_amount": "120.00",
+        "cpt": "71046",
+        "line_number": 1,
+        "paid_amount": "0.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0025399518"
+  },
+  {
+    "claim_id": "CLM-0026",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "30.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "62.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0026776257"
+  },
+  {
+    "claim_id": "CLM-0027",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "150.00",
+            "carc": "27",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "0.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "0.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0027100468"
+  },
+  {
+    "claim_id": "CLM-0028",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "75.00",
+            "carc": "1",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "56.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0028454143"
+  },
+  {
+    "claim_id": "CLM-0029",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "18.40",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "73.60",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0029362544"
+  },
+  {
+    "claim_id": "CLM-0030",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "40.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "91.00",
+        "rarcs": [
+          {
+            "code": "MA01",
+            "kind": "alert"
+          }
+        ]
+      }
+    ],
+    "payer_claim_control_number": "PCN0030655776"
+  }
+]

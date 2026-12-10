@@ -1,0 +1,401 @@
+{
+  "claims": {
+    "CLM-0001": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "25.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0002": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "26.20"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "2.80"
+        },
+        {
+          "denial": null,
+          "line_number": 3,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0003": {
+      "lines": [
+        {
+          "denial": {
+            "carc": "197",
+            "category": "prior_auth",
+            "group_code": "CO",
+            "rarcs": []
+          },
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "denied"
+    },
+    "CLM-0004": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "60.00"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0005": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0006": {
+      "lines": [
+        {
+          "denial": {
+            "carc": "50",
+            "category": "medical_necessity",
+            "group_code": "CO",
+            "rarcs": []
+          },
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "denied"
+    },
+    "CLM-0007": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "40.00"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0008": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "30.00"
+        },
+        {
+          "denial": {
+            "carc": "50",
+            "category": "medical_necessity",
+            "group_code": "CO",
+            "rarcs": []
+          },
+          "line_number": 2,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "partially_paid"
+    },
+    "CLM-0009": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "66.20"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0010": {
+      "lines": [
+        {
+          "denial": {
+            "carc": "29",
+            "category": "timely_filing",
+            "group_code": "CO",
+            "rarcs": []
+          },
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "denied"
+    },
+    "CLM-0011": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "18.40"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0012": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0013": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "30.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0014": {
+      "lines": [
+        {
+          "denial": {
+            "carc": "18",
+            "category": "duplicate",
+            "group_code": "OA",
+            "rarcs": []
+          },
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "denied"
+    },
+    "CLM-0015": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "25.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0016": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "18.60"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0017": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0018": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0019": {
+      "lines": [
+        {
+          "denial": {
+            "carc": "97",
+            "category": "bundling",
+            "group_code": "CO",
+            "rarcs": [
+              "M80"
+            ]
+          },
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "denied"
+    },
+    "CLM-0020": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "100.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0021": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "25.00"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0022": {
+      "lines": [
+        {
+          "denial": {
+            "carc": "16",
+            "category": "missing_info",
+            "group_code": "CO",
+            "rarcs": [
+              "N290"
+            ]
+          },
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "denied"
+    },
+    "CLM-0023": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "26.20"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0024": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0025": {
+      "lines": [
+        {
+          "denial": {
+            "carc": "11",
+            "category": "coding_mismatch",
+            "group_code": "CO",
+            "rarcs": []
+          },
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "denied"
+    },
+    "CLM-0026": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "30.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0027": {
+      "lines": [
+        {
+          "denial": {
+            "carc": "27",
+            "category": "eligibility",
+            "group_code": "CO",
+            "rarcs": []
+          },
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "denied"
+    },
+    "CLM-0028": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "75.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0029": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "18.40"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0030": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "40.00"
+        }
+      ],
+      "status": "paid"
+    }
+  },
+  "summary": {
+    "claims": 30,
+    "denied": 8,
+    "denied_lines": 9,
+    "paid": 21,
+    "partially_paid": 1
+  },
+  "version": 1
+}
