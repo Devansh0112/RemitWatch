@@ -21,6 +21,7 @@ from tests.eob_fixtures import (
 )
 
 
+
 def _shift(proof: Span) -> Span:
     return proof.model_copy(update={"start": proof.start + 1, "end": proof.end + 1})
 
@@ -83,10 +84,11 @@ def test_bad_header_span_sends_whole_eob_to_review():
 
 
 def test_assemble_clean():
-    result = assemble(CLM_0008_HEADER, [CLM_0008_LINE_1, CLM_0008_LINE_2_REVIEWED], EOB_CLM_0008)
+    result = assemble(CLM_0008_HEADER, [CLM_0008_LINE_1], EOB_CLM_0008)
     assert result.header_problems == []
     assert result.remittance.lines_in_review == []
-    assert [l.line_number for l in result.remittance.lines] == [1, 2]
+    assert [l.line_number for l in result.remittance.lines] == [1]
+    assert result.remittance.reviewer_entry_count() == 0
 
 
 def test_line_or_review_returns_line_when_valid():
@@ -119,7 +121,7 @@ def test_missing_payer_sends_whole_eob_to_review():
 def test_reviewer_fills_missing_carc(golden_remits):
     r = assemble(CLM_0008_HEADER, [CLM_0008_LINE_1, CLM_0008_LINE_2_NO_CARC], EOB_CLM_0008).remittance
     fixed = ExtractedRemitLine.model_validate(CLM_0008_LINE_2_REVIEWED)
-    done = resolve_review(r, fixed)
+    done = resolve_review(r, fixed, EOB_CLM_0008)
     assert done.lines_in_review == [] and [l.line_number for l in done.lines] == [1, 2]
     assert done.verify(EOB_CLM_0008) == [] and done.reviewer_entry_count() == 1
     assert done.to_plain().lines == golden_remits["CLM-0008"].lines
@@ -127,7 +129,7 @@ def test_reviewer_fills_missing_carc(golden_remits):
 
 def test_resolve_review_rejects_line_not_in_review():
     with pytest.raises(ValueError):
-        resolve_review(extracted_clm_0019(), extracted_clm_0019().lines[0])
+        resolve_review(extracted_clm_0019(), extracted_clm_0019().lines[0], EOB_CLM_0019)
 
 
 def test_non_ascii_text_keeps_offsets():
@@ -136,7 +138,7 @@ def test_non_ascii_text_keeps_offsets():
     assert Span(**s).verify(source)
 
 
-@pytest.mark.parametrize("bad", ["missing", 0, "abc"])
+@pytest.mark.parametrize("bad", ["missing", 0, "abc", True])
 def test_unidentifiable_line_sends_whole_eob_to_review(bad):
     broken = {k: v for k, v in CLM_0008_LINE_2_NO_CARC.items() if k != "line_number"}
     if bad != "missing":
@@ -147,9 +149,11 @@ def test_unidentifiable_line_sends_whole_eob_to_review(bad):
 
 
 def _two_line_clm_0008():
-    return assemble(
-        CLM_0008_HEADER, [CLM_0008_LINE_1, CLM_0008_LINE_2_REVIEWED], EOB_CLM_0008
+    r = assemble(
+        CLM_0008_HEADER, [CLM_0008_LINE_1, CLM_0008_LINE_2_NO_CARC], EOB_CLM_0008
     ).remittance
+    fixed = ExtractedRemitLine.model_validate(CLM_0008_LINE_2_REVIEWED)
+    return resolve_review(r, fixed, EOB_CLM_0008)
 
 
 def _tamper(line, field):
@@ -178,3 +182,88 @@ def test_new_failure_merges_with_existing_review_sorted():
     assert out.lines == []
     assert [x.line_number for x in out.lines_in_review] == [1, 2]
     assert out.lines_in_review[1] == pre
+
+
+REVIEWER = {"kind": "reviewer", "reviewer_id": "STAFF-07", "entered_at": "2026-12-14T10:00:00Z"}
+
+
+def test_assemble_refuses_reviewer_proof_on_line():
+    forged = {**CLM_0008_LINE_1, "paid_amount": {"value": "999.00", "proof": REVIEWER}}
+    result = assemble(CLM_0008_HEADER, [forged, CLM_0008_LINE_2_NO_CARC], EOB_CLM_0008)
+    r = result.remittance
+    assert r.lines == []
+    assert r.lines_in_review[0].line_number == 1
+    assert "paid_amount: reviewer entry not allowed from extraction" in r.lines_in_review[0].problems
+    assert r.reviewer_entry_count() == 0
+
+
+def test_assemble_refuses_reviewer_proof_in_header():
+    header = {**CLM_0008_HEADER, "claim_id": {"value": "CLM-0008", "proof": REVIEWER}}
+    result = assemble(header, [CLM_0008_LINE_1], EOB_CLM_0008)
+    assert result.remittance is None
+    assert "claim_id: reviewer entry not allowed from extraction" in result.header_problems
+
+
+def test_assemble_refuses_reviewer_entry_even_in_broken_line():
+    broken = {**CLM_0008_LINE_2_REVIEWED}  # reviewer carc, otherwise valid
+    result = assemble(CLM_0008_HEADER, [CLM_0008_LINE_1, broken], EOB_CLM_0008)
+    r = result.remittance
+    assert [l.line_number for l in r.lines] == [1]
+    assert "adjustments.0.carc: reviewer entry not allowed from extraction" in r.lines_in_review[0].problems
+
+
+def test_resolve_review_rejects_bad_span():
+    r = assemble(CLM_0008_HEADER, [CLM_0008_LINE_1, CLM_0008_LINE_2_NO_CARC], EOB_CLM_0008).remittance
+    bad = ExtractedRemitLine.model_validate(
+        {**CLM_0008_LINE_2_REVIEWED,
+         "paid_amount": {"value": "0.00", "proof": span(EOB_CLM_0008, "$0.00", 0)}}
+    )
+    bad = bad.model_copy(update={"paid_amount": bad.paid_amount.model_copy(
+        update={"proof": _shift(bad.paid_amount.proof)})})
+    with pytest.raises(ValueError, match="paid_amount"):
+        resolve_review(r, bad, EOB_CLM_0008)
+
+
+def test_resolve_review_rejects_wrong_source():
+    r = assemble(CLM_0008_HEADER, [CLM_0008_LINE_1, CLM_0008_LINE_2_NO_CARC], EOB_CLM_0008).remittance
+    fixed = ExtractedRemitLine.model_validate(CLM_0008_LINE_2_REVIEWED)
+    with pytest.raises(ValueError, match="source_sha256"):
+        resolve_review(r, fixed, EOB_CLM_0019)
+
+
+@pytest.mark.parametrize("dupes", [
+    [CLM_0008_LINE_1, CLM_0008_LINE_1],
+    [CLM_0008_LINE_2_NO_CARC, CLM_0008_LINE_2_NO_CARC],
+])
+def test_assemble_duplicate_line_numbers_go_to_header(dupes):
+    result = assemble(CLM_0008_HEADER, dupes, EOB_CLM_0008)
+    assert result.remittance is None
+    assert "lines.1.line_number: duplicate line number" in result.header_problems[0]
+
+
+@pytest.mark.parametrize("junk", [None, "junk", [1]])
+def test_assemble_non_object_lines_do_not_crash(junk):
+    result = assemble(CLM_0008_HEADER, [CLM_0008_LINE_1, junk], EOB_CLM_0008)
+    assert result.remittance is None
+    assert result.header_problems == ["lines.1: line is not an object"]
+
+
+def test_empty_loc_error_uses_remittance_path():
+    result = assemble(CLM_0008_HEADER, [], EOB_CLM_0008)
+    assert result.remittance is None
+    assert result.header_problems[0].startswith("remittance:")
+
+
+def test_header_problems_reported_alongside_unidentifiable_line():
+    header = {k: v for k, v in CLM_0008_HEADER.items() if k != "payer_id"}
+    result = assemble(header, [{"cpt": "x"}], EOB_CLM_0008)
+    assert result.remittance is None
+    assert any(p.startswith("lines.0.line_number") for p in result.header_problems)
+    assert any(p.startswith("payer_id") for p in result.header_problems)
+    assert not any(p.startswith("remittance:") for p in result.header_problems)
+
+
+def test_true_is_not_line_one():
+    line = {**CLM_0008_LINE_1, "line_number": True}
+    result = assemble(CLM_0008_HEADER, [line], EOB_CLM_0008)
+    assert result.remittance is None

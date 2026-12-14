@@ -223,6 +223,16 @@ Rules:
   lines with failing spans into `lines_in_review` with their failing paths as
   problems, and reports header failures, so both services route the same way. A field not read
   from the text (`line_number`) is plain, with a comment saying where it comes from.
+- **`assemble(header, lines, source)` is the extraction service's only entry point.**
+  It accepts Span proofs only: a reviewer proof on a line sends that line to review
+  (`<path>: reviewer entry not allowed from extraction`), in the header it sends the
+  whole EOB to review. A line that is not an object, has no valid `line_number`, or
+  repeats a line number becomes a header problem; it never raises.
+  Duplicate line numbers are rejected by both `Remittance` and `ExtractedRemittance`
+  (within `lines`, within `lines_in_review`, and across them).
+- **`resolve_review(extracted, line, source)` is the reviewers' only entry point**
+  and the only place a reviewer proof may enter. It checks the source hash and that
+  every Span proof in the reviewed line verifies, raising `ValueError` otherwise.
 - `to_plain()` on each mirror model returns the plain model, dropping spans.
   Plain-model validation still runs, so an extracted value that breaks a plain rule
   fails there too.

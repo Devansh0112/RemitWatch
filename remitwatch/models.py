@@ -82,7 +82,7 @@ class Adjustment(_Strict):
 
 
 class RemitLine(_Strict):
-    line_number: int = Field(ge=1)
+    line_number: int = Field(ge=1, strict=True)
     cpt: CptCode
     billed_amount: Money
     paid_amount: Money
@@ -103,7 +103,12 @@ class Remittance(_Strict):
     def _lines_or_review(self) -> Remittance:
         if not self.lines and not self.lines_in_review:
             raise ValueError("remittance needs at least one line or one line in review")
-        both = {l.line_number for l in self.lines} & set(self.lines_in_review)
+        ready = [l.line_number for l in self.lines]
+        for name, nums in (("lines", ready), ("lines_in_review", self.lines_in_review)):
+            dupes = sorted({n for n in nums if nums.count(n) > 1})
+            if dupes:
+                raise ValueError(f"duplicate line numbers in {name}: {dupes}")
+        both = set(ready) & set(self.lines_in_review)
         if both:
             raise ValueError(f"line numbers both ready and in review: {sorted(both)}")
         return self

@@ -103,8 +103,17 @@ def test_group_code_cr_accepted():
     assert Adjustment(group_code="CR", carc="45", amount="1.00").group_code == "CR"
 
 
-def test_waiting_on_review_status():
-    from remitwatch.models import ExpectedClaim, ExpectedLine
-    c = ExpectedClaim(status="waiting_on_review",
-                      lines=[ExpectedLine(line_number=1, denial=None, patient_responsibility="0.00")])
-    assert c.status == "waiting_on_review"
+def test_duplicate_line_numbers_refused():
+    with pytest.raises(ValidationError, match="duplicate"):
+        Remittance.model_validate(_remit(lines=[_line(1), _line(1)]))
+    with pytest.raises(ValidationError, match="duplicate"):
+        Remittance.model_validate(_remit(lines=[], lines_in_review=[2, 2]))
+
+
+def test_line_number_rejects_bool():
+    with pytest.raises(ValidationError):
+        RemitLine.model_validate(_line(True))
+
+
+def test_golden_answer_key_never_uses_waiting_on_review(key):
+    assert all(c.status != "waiting_on_review" for c in key.claims.values())
