@@ -1,0 +1,29 @@
+{
+  "rows": [
+    {
+      "appeal_window_days": 120,
+      "names": [
+        "Acme Health Plan"
+      ],
+      "payer_id": "PAYER-ACME",
+      "timely_filing_days": 180
+    },
+    {
+      "appeal_window_days": 60,
+      "names": [
+        "BluePeak Insurance"
+      ],
+      "payer_id": "PAYER-BLUEPEAK",
+      "timely_filing_days": 90
+    },
+    {
+      "appeal_window_days": 180,
+      "names": [
+        "Northwind Health"
+      ],
+      "payer_id": "PAYER-NORTHWIND",
+      "timely_filing_days": 365
+    }
+  ],
+  "version": "2026-12-14"
+}

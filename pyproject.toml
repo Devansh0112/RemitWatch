@@ -16,3 +16,6 @@ packages = ["remitwatch"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+remitwatch = ["refdata/*.json"]

@@ -1,0 +1,89 @@
+{
+  "rows": [
+    {
+      "category": null,
+      "code": "1",
+      "label": "Deductible",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": null,
+      "code": "2",
+      "label": "Coinsurance",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": null,
+      "code": "3",
+      "label": "Copay",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": "coding_mismatch",
+      "code": "11",
+      "label": "Diagnosis does not support the procedure",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": "missing_info",
+      "code": "16",
+      "label": "Claim is missing information needed to process it",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": "duplicate",
+      "code": "18",
+      "label": "Duplicate claim or service",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": "eligibility",
+      "code": "27",
+      "label": "Service after coverage ended",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": "timely_filing",
+      "code": "29",
+      "label": "Filing deadline has passed",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": null,
+      "code": "45",
+      "label": "Charge exceeds the contracted amount",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": "medical_necessity",
+      "code": "50",
+      "label": "Payer does not consider it medically necessary",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": "bundling",
+      "code": "97",
+      "label": "Paid as part of another service",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "category": "prior_auth",
+      "code": "197",
+      "label": "Prior authorization missing",
+      "valid_from": null,
+      "valid_to": null
+    }
+  ],
+  "version": "2026-12-14"
+}

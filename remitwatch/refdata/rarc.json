@@ -1,0 +1,33 @@
+{
+  "rows": [
+    {
+      "code": "M80",
+      "kind": "supplemental",
+      "label": "Not covered when done with another service the same day",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "code": "N290",
+      "kind": "supplemental",
+      "label": "Rendering provider identifier missing or invalid",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "code": "MA01",
+      "kind": "alert",
+      "label": "Notice of appeal rights",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "code": "MA18",
+      "kind": "alert",
+      "label": "Claim forwarded to the patient's supplemental insurer",
+      "valid_from": null,
+      "valid_to": null
+    }
+  ],
+  "version": "2026-12-14"
+}
