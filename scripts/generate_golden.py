@@ -35,7 +35,11 @@ from remitwatch.models import (
 )
 
 SEED = 20261209
-N_PATIENTS = 30
+# Claims/patients 31-50 draw from their own RNG so 1-30 stay byte-identical
+# to the original 30-claim release.
+EXTENSION_SEED = SEED + 1
+N_ORIGINAL = 30
+N_PATIENTS = 50
 OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "golden"
 
 FIRST_NAMES = [
@@ -81,9 +85,9 @@ def money(x: str | Decimal) -> Decimal:
 
 # ---------------------------------------------------------------- patients
 
-def make_patients(rng: random.Random) -> list[dict]:
+def make_patients(rng: random.Random, first_no: int, last_no: int) -> list[dict]:
     patients = []
-    for i in range(1, N_PATIENTS + 1):
+    for i in range(first_no, last_no + 1):
         first = rng.choice(FIRST_NAMES)
         last = rng.choice(LAST_NAMES)
         dob = date(rng.randint(1945, 2005), rng.randint(1, 12), rng.randint(1, 28))
@@ -246,6 +250,84 @@ def clean_specs(rng: random.Random) -> list[ClaimSpec]:
     return specs
 
 
+def extension_specs(patients: list[dict], rng: random.Random) -> list[ClaimSpec]:
+    """Claims 31-50: all paid. Mostly near-misses that look like a planted
+    denial but must NOT be scored as one, plus more PR/CO-45/alert traps."""
+    L = LineSpec
+    payer_of = {i + 1: p["coverages"][0]["payer_id"] for i, p in enumerate(patients)}
+
+    # Near-miss for CO-29: filed 5 days BEFORE this payer's limit.
+    tf_dos = date(2025, 2, 3)
+    tf_submitted = tf_dos + timedelta(days=FILING_LIMIT_DAYS[payer_of[35]] - 5)
+
+    fixed = [
+        # Near-miss duplicate pair: same patient + CPT, different dates (31 and 44).
+        ClaimSpec(31, 31, date(2025, 4, 8), date(2025, 4, 11),
+                  [L("99213", ["I10"], patient_resp=[("3", "25.00")])],
+                  scenario="clean: PR-3 copay (first of same-patient pair)"),
+        # Near-miss for CO-197: MRI WITH a prior auth number on file.
+        ClaimSpec(32, 32, date(2025, 3, 17), date(2025, 3, 20),
+                  [L("73721", ["M25.561"], patient_resp=[("1", "200.00")])],
+                  prior_auth_number="PA0000032", scenario="clean: MRI with prior auth"),
+        # Near-miss for CO-97: same-day E/M WITH modifier 25, both paid.
+        ClaimSpec(33, 33, date(2025, 5, 6), date(2025, 5, 9),
+                  [L("20610", ["M17.11"], patient_resp=[("2", "20%")]),
+                   L("99213", ["M17.11"], modifiers=["25"], patient_resp=[("2", "20%")])],
+                  scenario="clean: E/M with modifier 25 + injection"),
+        # Near-miss for CO-27: PT-027 seen BEFORE coverage ended 2025-06-30.
+        ClaimSpec(34, 27, date(2025, 5, 20), date(2025, 5, 23),
+                  [L("99213", ["I10"], patient_resp=[("3", "25.00")])],
+                  scenario="clean: PT-027 before coverage end"),
+        ClaimSpec(35, 35, tf_dos, tf_submitted,
+                  [L("99214", ["J06.9"], patient_resp=[("2", "20%")])],
+                  scenario="clean: filed 5 days inside timely-filing limit"),
+        # Near-miss for CO-50: vitamin D WITH a deficiency diagnosis.
+        ClaimSpec(37, 37, date(2025, 6, 16), date(2025, 6, 18),
+                  [L("82306", ["E55.9"], patient_resp=[("2", "20%")])],
+                  scenario="clean: vitamin D with supporting diagnosis"),
+        # Near-miss for CO-11: chest x-ray with a matching diagnosis (cough).
+        ClaimSpec(38, 38, date(2025, 7, 2), date(2025, 7, 7),
+                  [L("71046", ["R05.9"])],
+                  scenario="clean: chest x-ray with matching diagnosis"),
+        ClaimSpec(44, 31, date(2025, 4, 22), date(2025, 4, 25),
+                  [L("99213", ["I10"], patient_resp=[("3", "25.00")])],
+                  scenario="clean: same patient + CPT as CLM-0031, new date"),
+    ]
+
+    plan: dict[int, tuple[str, list[LineSpec]]] = {
+        36: ("CO-45 only, 3 labs", [
+                L("80053", ["E11.9"]), L("85025", ["E11.9"]), L("36415", ["E11.9"])]),
+        39: ("CO-45 only + MA01 alert", [
+                L("99396", ["Z00.00"], rarcs=[("MA01", "alert")])]),
+        40: ("PR-1 deductible, multi-unit", [
+                L("97110", ["M54.50"], units=4, patient_resp=[("1", "50.00")])]),
+        41: ("PR-1 + PR-2 on line 1, 2 lines", [
+                L("99214", ["I10"], patient_resp=[("1", "40.00"), ("2", "20%")]),
+                L("93000", ["I10"])]),
+        42: ("PR-2 + MA18 alert", [
+                L("99213", ["E11.9"], patient_resp=[("2", "20%")],
+                  rarcs=[("MA18", "alert")])]),
+        43: ("PR-3 copay", [L("99214", ["E11.9"], patient_resp=[("3", "40.00")])]),
+        45: ("CO-45 only, injection", [L("20610", ["M17.11"])]),
+        46: ("PR-3 copay, 3 lines", [
+                L("99213", ["D64.9"], patient_resp=[("3", "25.00")]),
+                L("85025", ["D64.9"]), L("36415", ["D64.9"])]),
+        47: ("PR-2 coinsurance", [L("99214", ["J06.9"], patient_resp=[("2", "20%")])]),
+        48: ("PR-1 deductible", [L("99396", ["Z00.00"], patient_resp=[("1", "100.00")])]),
+        49: ("CO-45 only, ECG", [L("93000", ["R00.0"])]),
+        50: ("PR-3 copay + MA01 alert", [
+                L("99213", ["I10"], patient_resp=[("3", "30.00")],
+                  rarcs=[("MA01", "alert")])]),
+    }
+    specs = list(fixed)
+    for claim_no, (label, lines) in plan.items():
+        dos = date(2025, 1, 1) + timedelta(days=rng.randint(0, 330))
+        submitted = dos + timedelta(days=rng.randint(1, 14))  # within every filing limit
+        specs.append(ClaimSpec(claim_no, claim_no, dos, submitted, lines,
+                               scenario=f"clean: {label}"))
+    return sorted(specs, key=lambda s: s.claim_no)
+
+
 # ---------------------------------------------------------------- builders
 
 def build_claim(spec: ClaimSpec, patients: list[dict], rng: random.Random) -> Claim:
@@ -312,9 +394,17 @@ def build_remit_line(n: int, ls: LineSpec) -> RemitLine:
     )
 
 
-def build_remittance(spec: ClaimSpec, rng: random.Random) -> Remittance:
+def remit_date_for(spec: ClaimSpec) -> date:
+    """10-24 days after submission. Derived from claim_no, not the RNG, so
+    adding this field didn't shift any other random value."""
+    return spec.submitted + timedelta(days=10 + spec.claim_no % 15)
+
+
+def build_remittance(spec: ClaimSpec, patients: list[dict], rng: random.Random) -> Remittance:
     return Remittance(
         claim_id=f"CLM-{spec.claim_no:04d}",
+        payer_id=patients[spec.patient_no - 1]["coverages"][0]["payer_id"],
+        remit_date=remit_date_for(spec),
         payer_claim_control_number=f"PCN{spec.claim_no:04d}{rng.randint(100000, 999999)}",
         lines=[build_remit_line(n, ls) for n, ls in enumerate(spec.lines, start=1)],
     )
@@ -372,13 +462,22 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     out_dir: Path = parser.parse_args().out_dir
 
+    # Original 30: same RNG, same consumption order as the first release.
     rng = random.Random(SEED)
-    patients = make_patients(rng)
-
+    patients = make_patients(rng, 1, N_ORIGINAL)
     specs = sorted(denial_specs(patients) + clean_specs(rng), key=lambda s: s.claim_no)
-    assert [s.claim_no for s in specs] == list(range(1, 31)), "claim numbers must be 1..30"
+    assert [s.claim_no for s in specs] == list(range(1, N_ORIGINAL + 1))
     claims = [build_claim(s, patients, rng) for s in specs]
-    remits = [build_remittance(s, rng) for s in specs]
+    remits = [build_remittance(s, patients, rng) for s in specs]
+
+    # Extension 31-50: separate RNG, consumed only after the original 30.
+    ext_rng = random.Random(EXTENSION_SEED)
+    patients += make_patients(ext_rng, N_ORIGINAL + 1, N_PATIENTS)
+    ext = extension_specs(patients, ext_rng)
+    assert [s.claim_no for s in ext] == list(range(N_ORIGINAL + 1, N_PATIENTS + 1))
+    claims += [build_claim(s, patients, ext_rng) for s in ext]
+    remits += [build_remittance(s, patients, ext_rng) for s in ext]
+    specs += ext
 
     write_json(out_dir / "patients.json", patients)
     write_json(out_dir / "claims.json", [c.model_dump(mode="json") for c in claims])

@@ -388,13 +388,243 @@
         }
       ],
       "status": "paid"
+    },
+    "CLM-0031": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "25.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0032": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "200.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0033": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "23.60"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "18.40"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0034": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "25.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0035": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "26.20"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0036": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "0.00"
+        },
+        {
+          "denial": null,
+          "line_number": 3,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0037": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "8.20"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0038": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0039": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0040": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "50.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0041": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "66.20"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0042": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "18.40"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0043": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "40.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0044": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "25.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0045": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0046": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "25.00"
+        },
+        {
+          "denial": null,
+          "line_number": 2,
+          "patient_responsibility": "0.00"
+        },
+        {
+          "denial": null,
+          "line_number": 3,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0047": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "26.20"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0048": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "100.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0049": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "0.00"
+        }
+      ],
+      "status": "paid"
+    },
+    "CLM-0050": {
+      "lines": [
+        {
+          "denial": null,
+          "line_number": 1,
+          "patient_responsibility": "30.00"
+        }
+      ],
+      "status": "paid"
     }
   },
   "summary": {
-    "claims": 30,
+    "claims": 50,
     "denied": 8,
     "denied_lines": 9,
-    "paid": 21,
+    "paid": 41,
     "partially_paid": 1
   },
   "version": 1

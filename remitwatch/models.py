@@ -98,6 +98,8 @@ class RemitLine(_Strict):
 
 class Remittance(_Strict):
     claim_id: str
+    payer_id: str          # who adjudicated; picks the payer's appeal window
+    remit_date: date       # date on the 835/EOB; appeal windows count from here
     payer_claim_control_number: str
     lines: list[RemitLine] = Field(min_length=1)
 

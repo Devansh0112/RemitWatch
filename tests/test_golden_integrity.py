@@ -21,6 +21,7 @@ GOLDEN = ROOT / "data" / "golden"
 GENERATOR = ROOT / "scripts" / "generate_golden.py"
 FILES = ["patients.json", "claims.json", "remittances.json", "expected.json"]
 
+EXPECTED_CLAIMS = 50
 EXPECTED_DENIED_CLAIMS = 8
 EXPECTED_DENIED_LINES = 9  # 8 denied claims + 1 denied line in the partially paid claim
 
@@ -163,3 +164,33 @@ def test_traps_are_present(remits, key):
         if any(x.kind == "alert" for l in r.lines for x in l.rarcs):
             assert key.claims[r.claim_id].status == "paid"
     assert key.summary.partially_paid == 1
+
+
+def test_claim_count(claims, remits, patients, key):
+    assert len(claims) == len(remits) == len(patients) == EXPECTED_CLAIMS
+    assert key.summary.claims == EXPECTED_CLAIMS
+
+
+NEAR_MISSES = {
+    "CLM-0032": "MRI with prior auth (vs CO-197 CLM-0003)",
+    "CLM-0033": "E/M with modifier 25 (vs CO-97 CLM-0019)",
+    "CLM-0034": "PT-027 before coverage end (vs CO-27 CLM-0027)",
+    "CLM-0035": "filed inside limit (vs CO-29 CLM-0010)",
+    "CLM-0037": "vitamin D with E55.9 (vs CO-50 CLM-0006)",
+    "CLM-0038": "chest x-ray with cough (vs CO-11 CLM-0025)",
+    "CLM-0044": "same patient + CPT, new date (vs OA-18 CLM-0014)",
+}
+
+
+def test_near_misses_are_paid(key):
+    for cid, why in NEAR_MISSES.items():
+        assert key.claims[cid].status == "paid", f"{cid} ({why})"
+
+
+def test_remittance_header_matches_claim(claims, remits):
+    """Payer on the 835 is the claim's payer; the 835 arrives after submission."""
+    by_id = {r.claim_id: r for r in remits}
+    for c in claims:
+        r = by_id[c.claim_id]
+        assert r.payer_id == c.payer_id, c.claim_id
+        assert r.remit_date > c.submitted_date, c.claim_id

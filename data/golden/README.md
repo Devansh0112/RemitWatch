@@ -12,12 +12,15 @@ start with 1 or 2), and payers are invented. Handle it as if it were PHI anyway.
 
 | File | What it is |
 |---|---|
-| `patients.json` | 30 synthetic patients. The only file that holds names. |
-| `claims.json` | 30 claims (837-like). Patients appear only as `patient_ref`. |
-| `remittances.json` | 30 remittances (835-like), one per claim. |
+| `patients.json` | 50 synthetic patients. The only file that holds names. |
+| `claims.json` | 50 claims (837-like). Patients appear only as `patient_ref`. |
+| `remittances.json` | 50 remittances (835-like), one per claim. |
 | `expected.json` | Answer key: status per claim, denial + patient responsibility per line. |
 
-Totals: 21 paid, 1 partially paid, 8 denied claims (9 denied lines).
+Totals: 41 paid, 1 partially paid, 8 denied claims (9 denied lines).
+
+Claims 1-30 are the original release; 31-50 were added later from a separate seed
+(`EXTENSION_SEED`) so 1-30 stayed byte-identical.
 
 ## Planted denials (one per category)
 
@@ -38,6 +41,20 @@ Totals: 21 paid, 1 partially paid, 8 denied claims (9 denied lines).
 - **PR-1 / PR-2 / PR-3** (deductible, coinsurance, copay): the patient owes it. Send a statement, don't appeal. CLM-0009 stacks PR-1 + PR-2 on one line.
 - **Alert RARCs** MA01 (CLM-0005, CLM-0030) and MA18 (CLM-0011): informational only, on fully paid claims.
 - **Partially paid** CLM-0008: line 1 paid, line 2 denied CO-50. The claim status is `partially_paid`, not `denied`.
+
+## Near-misses (look like a planted denial, but paid)
+
+| Claim | Looks like | Why it's paid |
+|---|---|---|
+| CLM-0032 | CO-197 (CLM-0003) | Same MRI, but a prior auth number is on the claim. |
+| CLM-0033 | CO-97 (CLM-0019) | Same-day E/M + injection, with modifier 25 on the E/M. |
+| CLM-0034 | CO-27 (CLM-0027) | PT-027, but seen before coverage ended. |
+| CLM-0035 | CO-29 (CLM-0010) | Filed 5 days inside the payer's filing limit. |
+| CLM-0037 | CO-50 (CLM-0006) | Vitamin D with a deficiency diagnosis (E55.9). |
+| CLM-0038 | CO-11 (CLM-0025) | Chest x-ray with a matching diagnosis (cough, R05.9). |
+| CLM-0044 | OA-18 (CLM-0014) | Same patient and CPT as CLM-0031, different date of service. |
+
+More alert-RARC traps: MA01 on CLM-0039 and CLM-0050, MA18 on CLM-0042.
 
 ## Code sources
 

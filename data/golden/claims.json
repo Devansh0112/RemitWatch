@@ -708,5 +708,487 @@
     "prior_auth_number": null,
     "provider_npi": "0000000103",
     "submitted_date": "2025-11-22"
+  },
+  {
+    "claim_id": "CLM-0031",
+    "date_of_service": "2025-04-08",
+    "lines": [
+      {
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "icd10": [
+          "I10"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-031",
+    "payer_id": "PAYER-NORTHWIND",
+    "prior_auth_number": null,
+    "provider_npi": "0000000102",
+    "submitted_date": "2025-04-11"
+  },
+  {
+    "claim_id": "CLM-0032",
+    "date_of_service": "2025-03-17",
+    "lines": [
+      {
+        "billed_amount": "1450.00",
+        "cpt": "73721",
+        "icd10": [
+          "M25.561"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-032",
+    "payer_id": "PAYER-NORTHWIND",
+    "prior_auth_number": "PA0000032",
+    "provider_npi": "0000000103",
+    "submitted_date": "2025-03-20"
+  },
+  {
+    "claim_id": "CLM-0033",
+    "date_of_service": "2025-05-06",
+    "lines": [
+      {
+        "billed_amount": "210.00",
+        "cpt": "20610",
+        "icd10": [
+          "M17.11"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      },
+      {
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "icd10": [
+          "M17.11"
+        ],
+        "line_number": 2,
+        "modifiers": [
+          "25"
+        ],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-033",
+    "payer_id": "PAYER-BLUEPEAK",
+    "prior_auth_number": null,
+    "provider_npi": "0000000103",
+    "submitted_date": "2025-05-09"
+  },
+  {
+    "claim_id": "CLM-0034",
+    "date_of_service": "2025-05-20",
+    "lines": [
+      {
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "icd10": [
+          "I10"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-027",
+    "payer_id": "PAYER-NORTHWIND",
+    "prior_auth_number": null,
+    "provider_npi": "0000000101",
+    "submitted_date": "2025-05-23"
+  },
+  {
+    "claim_id": "CLM-0035",
+    "date_of_service": "2025-02-03",
+    "lines": [
+      {
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "icd10": [
+          "J06.9"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-035",
+    "payer_id": "PAYER-BLUEPEAK",
+    "prior_auth_number": null,
+    "provider_npi": "0000000102",
+    "submitted_date": "2025-04-29"
+  },
+  {
+    "claim_id": "CLM-0036",
+    "date_of_service": "2025-06-09",
+    "lines": [
+      {
+        "billed_amount": "75.00",
+        "cpt": "80053",
+        "icd10": [
+          "E11.9"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      },
+      {
+        "billed_amount": "45.00",
+        "cpt": "85025",
+        "icd10": [
+          "E11.9"
+        ],
+        "line_number": 2,
+        "modifiers": [],
+        "units": 1
+      },
+      {
+        "billed_amount": "25.00",
+        "cpt": "36415",
+        "icd10": [
+          "E11.9"
+        ],
+        "line_number": 3,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-036",
+    "payer_id": "PAYER-BLUEPEAK",
+    "prior_auth_number": null,
+    "provider_npi": "0000000101",
+    "submitted_date": "2025-06-15"
+  },
+  {
+    "claim_id": "CLM-0037",
+    "date_of_service": "2025-06-16",
+    "lines": [
+      {
+        "billed_amount": "68.00",
+        "cpt": "82306",
+        "icd10": [
+          "E55.9"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-037",
+    "payer_id": "PAYER-NORTHWIND",
+    "prior_auth_number": null,
+    "provider_npi": "0000000103",
+    "submitted_date": "2025-06-18"
+  },
+  {
+    "claim_id": "CLM-0038",
+    "date_of_service": "2025-07-02",
+    "lines": [
+      {
+        "billed_amount": "120.00",
+        "cpt": "71046",
+        "icd10": [
+          "R05.9"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-038",
+    "payer_id": "PAYER-BLUEPEAK",
+    "prior_auth_number": null,
+    "provider_npi": "0000000103",
+    "submitted_date": "2025-07-07"
+  },
+  {
+    "claim_id": "CLM-0039",
+    "date_of_service": "2025-05-11",
+    "lines": [
+      {
+        "billed_amount": "300.00",
+        "cpt": "99396",
+        "icd10": [
+          "Z00.00"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-039",
+    "payer_id": "PAYER-BLUEPEAK",
+    "prior_auth_number": null,
+    "provider_npi": "0000000102",
+    "submitted_date": "2025-05-13"
+  },
+  {
+    "claim_id": "CLM-0040",
+    "date_of_service": "2025-04-09",
+    "lines": [
+      {
+        "billed_amount": "380.00",
+        "cpt": "97110",
+        "icd10": [
+          "M54.50"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 4
+      }
+    ],
+    "patient_ref": "PT-040",
+    "payer_id": "PAYER-ACME",
+    "prior_auth_number": null,
+    "provider_npi": "0000000103",
+    "submitted_date": "2025-04-22"
+  },
+  {
+    "claim_id": "CLM-0041",
+    "date_of_service": "2025-03-01",
+    "lines": [
+      {
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "icd10": [
+          "I10"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      },
+      {
+        "billed_amount": "80.00",
+        "cpt": "93000",
+        "icd10": [
+          "I10"
+        ],
+        "line_number": 2,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-041",
+    "payer_id": "PAYER-ACME",
+    "prior_auth_number": null,
+    "provider_npi": "0000000101",
+    "submitted_date": "2025-03-03"
+  },
+  {
+    "claim_id": "CLM-0042",
+    "date_of_service": "2025-10-06",
+    "lines": [
+      {
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "icd10": [
+          "E11.9"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-042",
+    "payer_id": "PAYER-NORTHWIND",
+    "prior_auth_number": null,
+    "provider_npi": "0000000101",
+    "submitted_date": "2025-10-12"
+  },
+  {
+    "claim_id": "CLM-0043",
+    "date_of_service": "2025-11-17",
+    "lines": [
+      {
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "icd10": [
+          "E11.9"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-043",
+    "payer_id": "PAYER-ACME",
+    "prior_auth_number": null,
+    "provider_npi": "0000000103",
+    "submitted_date": "2025-11-30"
+  },
+  {
+    "claim_id": "CLM-0044",
+    "date_of_service": "2025-04-22",
+    "lines": [
+      {
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "icd10": [
+          "I10"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-031",
+    "payer_id": "PAYER-NORTHWIND",
+    "prior_auth_number": null,
+    "provider_npi": "0000000101",
+    "submitted_date": "2025-04-25"
+  },
+  {
+    "claim_id": "CLM-0045",
+    "date_of_service": "2025-07-27",
+    "lines": [
+      {
+        "billed_amount": "210.00",
+        "cpt": "20610",
+        "icd10": [
+          "M17.11"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-045",
+    "payer_id": "PAYER-ACME",
+    "prior_auth_number": null,
+    "provider_npi": "0000000101",
+    "submitted_date": "2025-07-29"
+  },
+  {
+    "claim_id": "CLM-0046",
+    "date_of_service": "2025-05-24",
+    "lines": [
+      {
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "icd10": [
+          "D64.9"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      },
+      {
+        "billed_amount": "45.00",
+        "cpt": "85025",
+        "icd10": [
+          "D64.9"
+        ],
+        "line_number": 2,
+        "modifiers": [],
+        "units": 1
+      },
+      {
+        "billed_amount": "25.00",
+        "cpt": "36415",
+        "icd10": [
+          "D64.9"
+        ],
+        "line_number": 3,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-046",
+    "payer_id": "PAYER-BLUEPEAK",
+    "prior_auth_number": null,
+    "provider_npi": "0000000102",
+    "submitted_date": "2025-06-01"
+  },
+  {
+    "claim_id": "CLM-0047",
+    "date_of_service": "2025-01-13",
+    "lines": [
+      {
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "icd10": [
+          "J06.9"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-047",
+    "payer_id": "PAYER-BLUEPEAK",
+    "prior_auth_number": null,
+    "provider_npi": "0000000103",
+    "submitted_date": "2025-01-27"
+  },
+  {
+    "claim_id": "CLM-0048",
+    "date_of_service": "2025-07-16",
+    "lines": [
+      {
+        "billed_amount": "300.00",
+        "cpt": "99396",
+        "icd10": [
+          "Z00.00"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-048",
+    "payer_id": "PAYER-ACME",
+    "prior_auth_number": null,
+    "provider_npi": "0000000102",
+    "submitted_date": "2025-07-26"
+  },
+  {
+    "claim_id": "CLM-0049",
+    "date_of_service": "2025-07-25",
+    "lines": [
+      {
+        "billed_amount": "80.00",
+        "cpt": "93000",
+        "icd10": [
+          "R00.0"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-049",
+    "payer_id": "PAYER-BLUEPEAK",
+    "prior_auth_number": null,
+    "provider_npi": "0000000103",
+    "submitted_date": "2025-08-04"
+  },
+  {
+    "claim_id": "CLM-0050",
+    "date_of_service": "2025-10-12",
+    "lines": [
+      {
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "icd10": [
+          "I10"
+        ],
+        "line_number": 1,
+        "modifiers": [],
+        "units": 1
+      }
+    ],
+    "patient_ref": "PT-050",
+    "payer_id": "PAYER-BLUEPEAK",
+    "prior_auth_number": null,
+    "provider_npi": "0000000102",
+    "submitted_date": "2025-10-26"
   }
 ]

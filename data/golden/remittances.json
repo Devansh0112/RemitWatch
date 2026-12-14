@@ -23,7 +23,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0001445926"
+    "payer_claim_control_number": "PCN0001445926",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-11-03"
   },
   {
     "claim_id": "CLM-0002",
@@ -84,7 +86,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0002725578"
+    "payer_claim_control_number": "PCN0002725578",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-04-30"
   },
   {
     "claim_id": "CLM-0003",
@@ -105,7 +109,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0003845953"
+    "payer_claim_control_number": "PCN0003845953",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-03-03"
   },
   {
     "claim_id": "CLM-0004",
@@ -146,7 +152,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0004491716"
+    "payer_claim_control_number": "PCN0004491716",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-10-19"
   },
   {
     "claim_id": "CLM-0005",
@@ -172,7 +180,9 @@
         ]
       }
     ],
-    "payer_claim_control_number": "PCN0005373168"
+    "payer_claim_control_number": "PCN0005373168",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-07-07"
   },
   {
     "claim_id": "CLM-0006",
@@ -193,7 +203,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0006266645"
+    "payer_claim_control_number": "PCN0006266645",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-03-23"
   },
   {
     "claim_id": "CLM-0007",
@@ -234,7 +246,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0007853302"
+    "payer_claim_control_number": "PCN0007853302",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-12-16"
   },
   {
     "claim_id": "CLM-0008",
@@ -275,7 +289,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0008159506"
+    "payer_claim_control_number": "PCN0008159506",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-08-14"
   },
   {
     "claim_id": "CLM-0009",
@@ -306,7 +322,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0009206156"
+    "payer_claim_control_number": "PCN0009206156",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-04-15"
   },
   {
     "claim_id": "CLM-0010",
@@ -327,7 +345,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0010214645"
+    "payer_claim_control_number": "PCN0010214645",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2026-03-06"
   },
   {
     "claim_id": "CLM-0011",
@@ -358,7 +378,9 @@
         ]
       }
     ],
-    "payer_claim_control_number": "PCN0011991604"
+    "payer_claim_control_number": "PCN0011991604",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-04-13"
   },
   {
     "claim_id": "CLM-0012",
@@ -394,7 +416,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0012340757"
+    "payer_claim_control_number": "PCN0012340757",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-06-29"
   },
   {
     "claim_id": "CLM-0013",
@@ -420,7 +444,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0013462403"
+    "payer_claim_control_number": "PCN0013462403",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-04-02"
   },
   {
     "claim_id": "CLM-0014",
@@ -441,7 +467,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0014895812"
+    "payer_claim_control_number": "PCN0014895812",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-05-15"
   },
   {
     "claim_id": "CLM-0015",
@@ -467,7 +495,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0015798099"
+    "payer_claim_control_number": "PCN0015798099",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-05-08"
   },
   {
     "claim_id": "CLM-0016",
@@ -493,7 +523,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0016929923"
+    "payer_claim_control_number": "PCN0016929923",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-09-04"
   },
   {
     "claim_id": "CLM-0017",
@@ -514,7 +546,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0017723458"
+    "payer_claim_control_number": "PCN0017723458",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-08-20"
   },
   {
     "claim_id": "CLM-0018",
@@ -535,7 +569,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0018731291"
+    "payer_claim_control_number": "PCN0018731291",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-05-26"
   },
   {
     "claim_id": "CLM-0019",
@@ -561,7 +597,9 @@
         ]
       }
     ],
-    "payer_claim_control_number": "PCN0019958466"
+    "payer_claim_control_number": "PCN0019958466",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-06-16"
   },
   {
     "claim_id": "CLM-0020",
@@ -587,7 +625,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0020612797"
+    "payer_claim_control_number": "PCN0020612797",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-08-05"
   },
   {
     "claim_id": "CLM-0021",
@@ -628,7 +668,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0021905855"
+    "payer_claim_control_number": "PCN0021905855",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-10-13"
   },
   {
     "claim_id": "CLM-0022",
@@ -654,7 +696,9 @@
         ]
       }
     ],
-    "payer_claim_control_number": "PCN0022468255"
+    "payer_claim_control_number": "PCN0022468255",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-06-29"
   },
   {
     "claim_id": "CLM-0023",
@@ -680,7 +724,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0023366655"
+    "payer_claim_control_number": "PCN0023366655",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-11-22"
   },
   {
     "claim_id": "CLM-0024",
@@ -716,7 +762,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0024608926"
+    "payer_claim_control_number": "PCN0024608926",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-08-07"
   },
   {
     "claim_id": "CLM-0025",
@@ -737,7 +785,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0025399518"
+    "payer_claim_control_number": "PCN0025399518",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-07-23"
   },
   {
     "claim_id": "CLM-0026",
@@ -763,7 +813,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0026776257"
+    "payer_claim_control_number": "PCN0026776257",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-11-05"
   },
   {
     "claim_id": "CLM-0027",
@@ -784,7 +836,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0027100468"
+    "payer_claim_control_number": "PCN0027100468",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-09-11"
   },
   {
     "claim_id": "CLM-0028",
@@ -810,7 +864,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0028454143"
+    "payer_claim_control_number": "PCN0028454143",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-01-27"
   },
   {
     "claim_id": "CLM-0029",
@@ -836,7 +892,9 @@
         "rarcs": []
       }
     ],
-    "payer_claim_control_number": "PCN0029362544"
+    "payer_claim_control_number": "PCN0029362544",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-10-31"
   },
   {
     "claim_id": "CLM-0030",
@@ -867,6 +925,658 @@
         ]
       }
     ],
-    "payer_claim_control_number": "PCN0030655776"
+    "payer_claim_control_number": "PCN0030655776",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-12-02"
+  },
+  {
+    "claim_id": "CLM-0031",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "25.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "67.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0031927228",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-04-22"
+  },
+  {
+    "claim_id": "CLM-0032",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "838.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "200.00",
+            "carc": "1",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "612.00",
+        "billed_amount": "1450.00",
+        "cpt": "73721",
+        "line_number": 1,
+        "paid_amount": "412.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0032927146",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-04-01"
+  },
+  {
+    "claim_id": "CLM-0033",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "92.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "23.60",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "118.00",
+        "billed_amount": "210.00",
+        "cpt": "20610",
+        "line_number": 1,
+        "paid_amount": "94.40",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "18.40",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 2,
+        "paid_amount": "73.60",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0033172358",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-05-22"
+  },
+  {
+    "claim_id": "CLM-0034",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "25.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "67.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0034115742",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-06-06"
+  },
+  {
+    "claim_id": "CLM-0035",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "26.20",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "104.80",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0035124163",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-05-14"
+  },
+  {
+    "claim_id": "CLM-0036",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "61.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "14.00",
+        "billed_amount": "75.00",
+        "cpt": "80053",
+        "line_number": 1,
+        "paid_amount": "14.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "35.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "10.00",
+        "billed_amount": "45.00",
+        "cpt": "85025",
+        "line_number": 2,
+        "paid_amount": "10.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "22.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "3.00",
+        "billed_amount": "25.00",
+        "cpt": "36415",
+        "line_number": 3,
+        "paid_amount": "3.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0036992472",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-07-01"
+  },
+  {
+    "claim_id": "CLM-0037",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "27.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "8.20",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "41.00",
+        "billed_amount": "68.00",
+        "cpt": "82306",
+        "line_number": 1,
+        "paid_amount": "32.80",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0037408745",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-07-05"
+  },
+  {
+    "claim_id": "CLM-0038",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "82.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "38.00",
+        "billed_amount": "120.00",
+        "cpt": "71046",
+        "line_number": 1,
+        "paid_amount": "38.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0038847696",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-07-25"
+  },
+  {
+    "claim_id": "CLM-0039",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "135.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "165.00",
+        "billed_amount": "300.00",
+        "cpt": "99396",
+        "line_number": 1,
+        "paid_amount": "165.00",
+        "rarcs": [
+          {
+            "code": "MA01",
+            "kind": "alert"
+          }
+        ]
+      }
+    ],
+    "payer_claim_control_number": "PCN0039638560",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-06-01"
+  },
+  {
+    "claim_id": "CLM-0040",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "256.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "50.00",
+            "carc": "1",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "124.00",
+        "billed_amount": "380.00",
+        "cpt": "97110",
+        "line_number": 1,
+        "paid_amount": "74.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0040617873",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-05-12"
+  },
+  {
+    "claim_id": "CLM-0041",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "40.00",
+            "carc": "1",
+            "group_code": "PR"
+          },
+          {
+            "amount": "26.20",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "64.80",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "63.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "17.00",
+        "billed_amount": "80.00",
+        "cpt": "93000",
+        "line_number": 2,
+        "paid_amount": "17.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0041556211",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-03-24"
+  },
+  {
+    "claim_id": "CLM-0042",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "18.40",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "73.60",
+        "rarcs": [
+          {
+            "code": "MA18",
+            "kind": "alert"
+          }
+        ]
+      }
+    ],
+    "payer_claim_control_number": "PCN0042214551",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-11-03"
+  },
+  {
+    "claim_id": "CLM-0043",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "40.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "91.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0043121766",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-12-23"
+  },
+  {
+    "claim_id": "CLM-0044",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "25.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "67.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0044180999",
+    "payer_id": "PAYER-NORTHWIND",
+    "remit_date": "2025-05-19"
+  },
+  {
+    "claim_id": "CLM-0045",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "92.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "118.00",
+        "billed_amount": "210.00",
+        "cpt": "20610",
+        "line_number": 1,
+        "paid_amount": "118.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0045712697",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-08-08"
+  },
+  {
+    "claim_id": "CLM-0046",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "25.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "67.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "35.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "10.00",
+        "billed_amount": "45.00",
+        "cpt": "85025",
+        "line_number": 2,
+        "paid_amount": "10.00",
+        "rarcs": []
+      },
+      {
+        "adjustments": [
+          {
+            "amount": "22.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "3.00",
+        "billed_amount": "25.00",
+        "cpt": "36415",
+        "line_number": 3,
+        "paid_amount": "3.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0046966738",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-06-12"
+  },
+  {
+    "claim_id": "CLM-0047",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "89.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "26.20",
+            "carc": "2",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "131.00",
+        "billed_amount": "220.00",
+        "cpt": "99214",
+        "line_number": 1,
+        "paid_amount": "104.80",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0047235856",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-02-08"
+  },
+  {
+    "claim_id": "CLM-0048",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "135.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "100.00",
+            "carc": "1",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "165.00",
+        "billed_amount": "300.00",
+        "cpt": "99396",
+        "line_number": 1,
+        "paid_amount": "65.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0048175551",
+    "payer_id": "PAYER-ACME",
+    "remit_date": "2025-08-08"
+  },
+  {
+    "claim_id": "CLM-0049",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "63.00",
+            "carc": "45",
+            "group_code": "CO"
+          }
+        ],
+        "allowed_amount": "17.00",
+        "billed_amount": "80.00",
+        "cpt": "93000",
+        "line_number": 1,
+        "paid_amount": "17.00",
+        "rarcs": []
+      }
+    ],
+    "payer_claim_control_number": "PCN0049752935",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-08-18"
+  },
+  {
+    "claim_id": "CLM-0050",
+    "lines": [
+      {
+        "adjustments": [
+          {
+            "amount": "58.00",
+            "carc": "45",
+            "group_code": "CO"
+          },
+          {
+            "amount": "30.00",
+            "carc": "3",
+            "group_code": "PR"
+          }
+        ],
+        "allowed_amount": "92.00",
+        "billed_amount": "150.00",
+        "cpt": "99213",
+        "line_number": 1,
+        "paid_amount": "62.00",
+        "rarcs": [
+          {
+            "code": "MA01",
+            "kind": "alert"
+          }
+        ]
+      }
+    ],
+    "payer_claim_control_number": "PCN0050170751",
+    "payer_id": "PAYER-BLUEPEAK",
+    "remit_date": "2025-11-10"
   }
 ]
