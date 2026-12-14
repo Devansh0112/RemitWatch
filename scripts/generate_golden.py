@@ -19,8 +19,8 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+from remitwatch.reference import ReferenceData, load_reference_data
 from remitwatch.models import (
-    CARC_CATEGORY,
     Adjustment,
     AnswerKey,
     AnswerKeySummary,
@@ -29,7 +29,6 @@ from remitwatch.models import (
     ExpectedLine,
     Claim,
     ClaimLine,
-    Rarc,
     Remittance,
     RemitLine,
 )
@@ -51,9 +50,6 @@ LAST_NAMES = [
     "Mendez", "Ito", "Larsen", "Achebe", "Duarte", "Fischer", "Rahman",
 ]
 PAYERS = ["PAYER-ACME", "PAYER-BLUEPEAK", "PAYER-NORTHWIND"]
-
-# Timely-filing limit in days from date of service, per (fake) payer.
-FILING_LIMIT_DAYS = {"PAYER-ACME": 180, "PAYER-BLUEPEAK": 90, "PAYER-NORTHWIND": 365}
 
 # Fake NPIs start with 0. Real NPIs start with 1 or 2, so these can never collide.
 PROVIDER_NPIS = ["0000000101", "0000000102", "0000000103"]
@@ -124,7 +120,7 @@ class LineSpec:
     # Remittance outcome for this line. Exactly one of these styles:
     denial: tuple[str, str] | None = None          # (group_code, carc): full denial
     patient_resp: list[tuple[str, str]] = field(default_factory=list)  # [(carc, amount)] PR adjustments
-    rarcs: list[tuple[str, str]] = field(default_factory=list)  # [(code, kind)]
+    rarcs: list[str] = field(default_factory=list)  # RARC codes
 
 
 @dataclass
@@ -138,13 +134,13 @@ class ClaimSpec:
     scenario: str = "clean"  # short label, used by README/answer key later
 
 
-def denial_specs(patients: list[dict]) -> list[ClaimSpec]:
+def denial_specs(patients: list[dict], ref: ReferenceData) -> list[ClaimSpec]:
     """The 8 planted denials plus the 2 clean 'anchor' claims they depend on."""
     payer_of = {i + 1: p["coverages"][0]["payer_id"] for i, p in enumerate(patients)}
 
     # CO-29: submitted 30 days after this payer's filing limit.
     co29_dos = date(2025, 1, 15)
-    co29_limit = FILING_LIMIT_DAYS[payer_of[10]]
+    co29_limit = ref.payer(payer_of[10]).timely_filing_days
     co29_submitted = co29_dos + timedelta(days=co29_limit + 30)
 
     return [
@@ -175,12 +171,12 @@ def denial_specs(patients: list[dict]) -> list[ClaimSpec]:
         # 5. CO-97 + M80: same-day E/M without modifier 25, bundled into 20610.
         ClaimSpec(19, 18, date(2025, 5, 12), date(2025, 6, 2),
                   [LineSpec("99213", ["M17.11"], denial=("CO", "97"),
-                            rarcs=[("M80", "supplemental")])],
+                            rarcs=["M80"])],
                   scenario="CO-97"),
         # 6. CO-16 + N290: rendering provider identifier missing.
         ClaimSpec(22, 22, date(2025, 6, 9), date(2025, 6, 12),
                   [LineSpec("99213", ["E11.9"], denial=("CO", "16"),
-                            rarcs=[("N290", "supplemental")])],
+                            rarcs=["N290"])],
                   scenario="CO-16"),
         # 7. CO-11: chest x-ray billed with an ankle-sprain diagnosis.
         ClaimSpec(25, 25, date(2025, 7, 1), date(2025, 7, 3),
@@ -211,7 +207,7 @@ def clean_specs(rng: random.Random) -> list[ClaimSpec]:
                 L("99213", ["M54.50"], patient_resp=[("1", "60.00")]),
                 L("97110", ["M54.50"], units=2)]),
         5:  ("CO-45 only + MA01 alert", [
-                L("99396", ["Z00.00"], rarcs=[("MA01", "alert")])]),
+                L("99396", ["Z00.00"], rarcs=["MA01"])]),
         7:  ("PR-3 copay, 2 lines", [
                 L("99214", ["I10"], patient_resp=[("3", "40.00")]),
                 L("93000", ["I10"])]),
@@ -222,7 +218,7 @@ def clean_specs(rng: random.Random) -> list[ClaimSpec]:
                 L("99214", ["E11.9"], patient_resp=[("1", "50.00"), ("2", "16.20")])]),
         11: ("PR-2 + MA18 alert", [
                 L("99213", ["J06.9"], patient_resp=[("2", "20%")],
-                  rarcs=[("MA18", "alert")])]),
+                  rarcs=["MA18"])]),
         12: ("CO-45 only, labs", [L("85025", ["D64.9"]), L("36415", ["D64.9"])]),
         15: ("PR-3 copay", [L("99213", ["J06.9"], patient_resp=[("3", "25.00")])]),
         16: ("PR-2 coinsurance, multi-unit", [
@@ -239,7 +235,7 @@ def clean_specs(rng: random.Random) -> list[ClaimSpec]:
         29: ("PR-2 coinsurance", [L("99213", ["E11.9"], patient_resp=[("2", "20%")])]),
         30: ("PR-3 copay + MA01 alert", [
                 L("99214", ["I10"], patient_resp=[("3", "40.00")],
-                  rarcs=[("MA01", "alert")])]),
+                  rarcs=["MA01"])]),
     }
     specs = []
     for claim_no, (label, lines) in plan.items():
@@ -250,7 +246,7 @@ def clean_specs(rng: random.Random) -> list[ClaimSpec]:
     return specs
 
 
-def extension_specs(patients: list[dict], rng: random.Random) -> list[ClaimSpec]:
+def extension_specs(patients: list[dict], rng: random.Random, ref: ReferenceData) -> list[ClaimSpec]:
     """Claims 31-50: all paid. Mostly near-misses that look like a planted
     denial but must NOT be scored as one, plus more PR/CO-45/alert traps."""
     L = LineSpec
@@ -258,7 +254,7 @@ def extension_specs(patients: list[dict], rng: random.Random) -> list[ClaimSpec]
 
     # Near-miss for CO-29: filed 5 days BEFORE this payer's limit.
     tf_dos = date(2025, 2, 3)
-    tf_submitted = tf_dos + timedelta(days=FILING_LIMIT_DAYS[payer_of[35]] - 5)
+    tf_submitted = tf_dos + timedelta(days=ref.payer(payer_of[35]).timely_filing_days - 5)
 
     fixed = [
         # Near-miss duplicate pair: same patient + CPT, different dates (31 and 44).
@@ -298,7 +294,7 @@ def extension_specs(patients: list[dict], rng: random.Random) -> list[ClaimSpec]
         36: ("CO-45 only, 3 labs", [
                 L("80053", ["E11.9"]), L("85025", ["E11.9"]), L("36415", ["E11.9"])]),
         39: ("CO-45 only + MA01 alert", [
-                L("99396", ["Z00.00"], rarcs=[("MA01", "alert")])]),
+                L("99396", ["Z00.00"], rarcs=["MA01"])]),
         40: ("PR-1 deductible, multi-unit", [
                 L("97110", ["M54.50"], units=4, patient_resp=[("1", "50.00")])]),
         41: ("PR-1 + PR-2 on line 1, 2 lines", [
@@ -306,7 +302,7 @@ def extension_specs(patients: list[dict], rng: random.Random) -> list[ClaimSpec]
                 L("93000", ["I10"])]),
         42: ("PR-2 + MA18 alert", [
                 L("99213", ["E11.9"], patient_resp=[("2", "20%")],
-                  rarcs=[("MA18", "alert")])]),
+                  rarcs=["MA18"])]),
         43: ("PR-3 copay", [L("99214", ["E11.9"], patient_resp=[("3", "40.00")])]),
         45: ("CO-45 only, injection", [L("20610", ["M17.11"])]),
         46: ("PR-3 copay, 3 lines", [
@@ -317,7 +313,7 @@ def extension_specs(patients: list[dict], rng: random.Random) -> list[ClaimSpec]
         49: ("CO-45 only, ECG", [L("93000", ["R00.0"])]),
         50: ("PR-3 copay + MA01 alert", [
                 L("99213", ["I10"], patient_resp=[("3", "30.00")],
-                  rarcs=[("MA01", "alert")])]),
+                  rarcs=["MA01"])]),
     }
     specs = list(fixed)
     for claim_no, (label, lines) in plan.items():
@@ -369,7 +365,7 @@ def pr_amounts(ls: LineSpec) -> list[tuple[str, Decimal]]:
 
 def build_remit_line(n: int, ls: LineSpec) -> RemitLine:
     billed = money(FEES[ls.cpt][0]) * ls.units
-    rarcs = [Rarc(code=c, kind=k) for c, k in ls.rarcs]
+    rarcs = list(ls.rarcs)
 
     if ls.denial is not None:
         group, carc = ls.denial
@@ -412,7 +408,7 @@ def build_remittance(spec: ClaimSpec, patients: list[dict], rng: random.Random) 
 
 # ---------------------------------------------------------------- answer key
 
-def build_answer_key(specs: list[ClaimSpec]) -> AnswerKey:
+def build_answer_key(specs: list[ClaimSpec], ref: ReferenceData) -> AnswerKey:
     """Derived from the planted specs, NOT by re-reading the remittances, so a
     bug in the remittance builder shows up as a mismatch instead of being
     copied into the ground truth."""
@@ -423,11 +419,12 @@ def build_answer_key(specs: list[ClaimSpec]) -> AnswerKey:
             denial = None
             if ls.denial is not None:
                 group, carc = ls.denial
+                on = remit_date_for(spec)
                 denial = ExpectedDenial(
                     group_code=group,
                     carc=carc,
-                    rarcs=[c for c, kind in ls.rarcs if kind == "supplemental"],
-                    category=CARC_CATEGORY[carc],
+                    rarcs=[c for c in ls.rarcs if ref.rarc(c, on=on).kind == "supplemental"],
+                    category=ref.carc(carc, on=on).category,
                 )
             pr = sum((v for _, v in pr_amounts(ls)), money("0"))
             lines.append(ExpectedLine(line_number=n, denial=denial, patient_responsibility=pr))
@@ -462,10 +459,12 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     out_dir: Path = parser.parse_args().out_dir
 
+    ref = load_reference_data()
+
     # Original 30: same RNG, same consumption order as the first release.
     rng = random.Random(SEED)
     patients = make_patients(rng, 1, N_ORIGINAL)
-    specs = sorted(denial_specs(patients) + clean_specs(rng), key=lambda s: s.claim_no)
+    specs = sorted(denial_specs(patients, ref) + clean_specs(rng), key=lambda s: s.claim_no)
     assert [s.claim_no for s in specs] == list(range(1, N_ORIGINAL + 1))
     claims = [build_claim(s, patients, rng) for s in specs]
     remits = [build_remittance(s, patients, rng) for s in specs]
@@ -473,7 +472,7 @@ def main() -> None:
     # Extension 31-50: separate RNG, consumed only after the original 30.
     ext_rng = random.Random(EXTENSION_SEED)
     patients += make_patients(ext_rng, N_ORIGINAL + 1, N_PATIENTS)
-    ext = extension_specs(patients, ext_rng)
+    ext = extension_specs(patients, ext_rng, ref)
     assert [s.claim_no for s in ext] == list(range(N_ORIGINAL + 1, N_PATIENTS + 1))
     claims += [build_claim(s, patients, ext_rng) for s in ext]
     remits += [build_remittance(s, patients, ext_rng) for s in ext]
@@ -482,7 +481,7 @@ def main() -> None:
     write_json(out_dir / "patients.json", patients)
     write_json(out_dir / "claims.json", [c.model_dump(mode="json") for c in claims])
     write_json(out_dir / "remittances.json", [r.model_dump(mode="json") for r in remits])
-    key = build_answer_key(specs)
+    key = build_answer_key(specs, ref)
     write_json(out_dir / "expected.json", key.model_dump(mode="json"))
     s = key.summary
     print(f"wrote {len(patients)} patients, {len(claims)} claims, {len(remits)} remittances; "

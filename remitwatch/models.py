@@ -19,7 +19,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Money = Annotated[Decimal, Field(max_digits=12, decimal_places=2)]
 PatientRef = Annotated[str, Field(pattern=r"^PT-\d{3}$")]
@@ -27,7 +27,7 @@ CptCode = Annotated[str, Field(pattern=r"^\d{4}[0-9A-Z]$")]
 Icd10Code = Annotated[str, Field(pattern=r"^[A-Z]\d[0-9A-Z](\.[0-9A-Z]{1,4})?$")]
 CarcCode = Annotated[str, Field(pattern=r"^[A-Z]?\d{1,3}$")]  # e.g. 45, 197, A1
 RarcCode = Annotated[str, Field(pattern=r"^(MA|M|N)\d{1,3}$")]  # e.g. N130, M127, MA130
-GroupCode = Literal["CO", "PR", "OA", "PI"]
+GroupCode = Literal["CO", "PR", "OA", "PI", "CR"]
 
 
 class _Strict(BaseModel):
@@ -81,27 +81,32 @@ class Adjustment(_Strict):
     amount: Money
 
 
-class Rarc(_Strict):
-    code: RarcCode
-    kind: Literal["supplemental", "alert"]
-
-
 class RemitLine(_Strict):
     line_number: int = Field(ge=1)
     cpt: CptCode
     billed_amount: Money
     paid_amount: Money
-    allowed_amount: Money
+    allowed_amount: Money | None   # required key; null = payer did not state it (not zero)
     adjustments: list[Adjustment] = Field(default_factory=list)
-    rarcs: list[Rarc] = Field(default_factory=list)
+    rarcs: list[RarcCode] = Field(default_factory=list)  # codes only; meaning lives in refdata
 
 
 class Remittance(_Strict):
     claim_id: str
     payer_id: str          # who adjudicated; picks the payer's appeal window
     remit_date: date       # date on the 835/EOB; appeal windows count from here
-    payer_claim_control_number: str
-    lines: list[RemitLine] = Field(min_length=1)
+    payer_claim_control_number: str | None   # required key; null = not printed
+    lines: list[RemitLine] = []              # lines ready for the matcher
+    lines_in_review: list[int] = []          # line numbers held back for human review
+
+    @model_validator(mode="after")
+    def _lines_or_review(self) -> Remittance:
+        if not self.lines and not self.lines_in_review:
+            raise ValueError("remittance needs at least one line or one line in review")
+        both = {l.line_number for l in self.lines} & set(self.lines_in_review)
+        if both:
+            raise ValueError(f"line numbers both ready and in review: {sorted(both)}")
+        return self
 
 
 # ---------- Answer key (expected.json) ----------
@@ -123,18 +128,7 @@ DenialCategory = Literal[
     "coding_mismatch",    # CO-11
 ]
 
-CARC_CATEGORY: dict[str, DenialCategory] = {
-    "197": "prior_auth",
-    "50": "medical_necessity",
-    "29": "timely_filing",
-    "27": "eligibility",
-    "18": "duplicate",
-    "97": "bundling",
-    "16": "missing_info",
-    "11": "coding_mismatch",
-}
-
-ClaimStatus = Literal["paid", "partially_paid", "denied"]
+ClaimStatus = Literal["paid", "partially_paid", "denied", "waiting_on_review"]
 
 
 class ExpectedDenial(_Strict):

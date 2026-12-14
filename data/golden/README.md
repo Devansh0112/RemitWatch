@@ -17,6 +17,8 @@ start with 1 or 2), and payers are invented. Handle it as if it were PHI anyway.
 | `remittances.json` | 50 remittances (835-like), one per claim. |
 | `expected.json` | Answer key: status per claim, denial + patient responsibility per line. |
 
+Remittance `rarcs` are codes only; whether a remark is an alert comes from `remitwatch/refdata/rarc.json`.
+
 Totals: 41 paid, 1 partially paid, 8 denied claims (9 denied lines).
 
 Claims 1-30 are the original release; 31-50 were added later from a separate seed

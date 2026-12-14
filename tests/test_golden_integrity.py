@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from remitwatch.models import AnswerKey, Claim, Patient, Remittance
+from remitwatch.reference import load_reference_data
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "data" / "golden"
@@ -27,6 +28,11 @@ EXPECTED_DENIED_LINES = 9  # 8 denied claims + 1 denied line in the partially pa
 
 
 # ---------------------------------------------------------------- fixtures
+
+@pytest.fixture(scope="module")
+def ref():
+    return load_reference_data()
+
 
 @pytest.fixture(scope="module")
 def patients() -> list[Patient]:
@@ -111,7 +117,7 @@ def test_regeneration_is_byte_identical(tmp_path):
 
 # ---------------------------------------------------------------- extra guards
 
-def test_answer_key_agrees_with_remittances(remits, key):
+def test_answer_key_agrees_with_remittances(remits, key, ref):
     """Independent path: derive status from the 835s alone and compare to the key."""
     assert set(key.claims) == {r.claim_id for r in remits}
     for r in remits:
@@ -134,7 +140,7 @@ def test_answer_key_agrees_with_remittances(remits, key):
                 assert [(a.group_code, a.carc) for a in denials] == [
                     (exp_line.denial.group_code, exp_line.denial.carc)
                 ]
-                supplemental = [x.code for x in line.rarcs if x.kind == "supplemental"]
+                supplemental = [c for c in line.rarcs if ref.rarc(c, on=r.remit_date).kind == "supplemental"]
                 assert exp_line.denial.rarcs == supplemental
 
 
@@ -153,15 +159,18 @@ def test_claims_reference_known_patients(patients, claims):
         assert c.patient_ref in refs, f"{c.claim_id} -> unknown {c.patient_ref}"
 
 
-def test_traps_are_present(remits, key):
+def test_traps_are_present(remits, key, ref):
     adj = [(a.group_code, a.carc) for r in remits for l in r.lines for a in l.adjustments]
     assert ("CO", "45") in adj
     for carc in ("1", "2", "3"):
         assert ("PR", carc) in adj, f"missing PR-{carc} trap"
-    alerts = [x for r in remits for l in r.lines for x in l.rarcs if x.kind == "alert"]
+    def is_alert(c, r):
+        return ref.rarc(c, on=r.remit_date).kind == "alert"
+
+    alerts = [c for r in remits for l in r.lines for c in l.rarcs if is_alert(c, r)]
     assert alerts, "need at least one alert RARC"
     for r in remits:  # alert RARCs only ever sit on paid claims
-        if any(x.kind == "alert" for l in r.lines for x in l.rarcs):
+        if any(is_alert(c, r) for l in r.lines for c in l.rarcs):
             assert key.claims[r.claim_id].status == "paid"
     assert key.summary.partially_paid == 1
 

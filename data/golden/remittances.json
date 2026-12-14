@@ -23,6 +23,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0001445926",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-11-03"
@@ -86,6 +87,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0002725578",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-04-30"
@@ -109,6 +111,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0003845953",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-03-03"
@@ -152,6 +155,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0004491716",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-10-19"
@@ -173,13 +177,11 @@
         "line_number": 1,
         "paid_amount": "165.00",
         "rarcs": [
-          {
-            "code": "MA01",
-            "kind": "alert"
-          }
+          "MA01"
         ]
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0005373168",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-07-07"
@@ -203,6 +205,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0006266645",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-03-23"
@@ -246,6 +249,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0007853302",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-12-16"
@@ -289,6 +293,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0008159506",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-08-14"
@@ -322,6 +327,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0009206156",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-04-15"
@@ -345,6 +351,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0010214645",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2026-03-06"
@@ -371,13 +378,11 @@
         "line_number": 1,
         "paid_amount": "73.60",
         "rarcs": [
-          {
-            "code": "MA18",
-            "kind": "alert"
-          }
+          "MA18"
         ]
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0011991604",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-04-13"
@@ -416,6 +421,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0012340757",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-06-29"
@@ -444,6 +450,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0013462403",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-04-02"
@@ -467,6 +474,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0014895812",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-05-15"
@@ -495,6 +503,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0015798099",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-05-08"
@@ -523,6 +532,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0016929923",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-09-04"
@@ -546,6 +556,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0017723458",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-08-20"
@@ -569,6 +580,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0018731291",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-05-26"
@@ -590,13 +602,11 @@
         "line_number": 1,
         "paid_amount": "0.00",
         "rarcs": [
-          {
-            "code": "M80",
-            "kind": "supplemental"
-          }
+          "M80"
         ]
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0019958466",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-06-16"
@@ -625,6 +635,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0020612797",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-08-05"
@@ -668,6 +679,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0021905855",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-10-13"
@@ -689,13 +701,11 @@
         "line_number": 1,
         "paid_amount": "0.00",
         "rarcs": [
-          {
-            "code": "N290",
-            "kind": "supplemental"
-          }
+          "N290"
         ]
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0022468255",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-06-29"
@@ -724,6 +734,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0023366655",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-11-22"
@@ -762,6 +773,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0024608926",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-08-07"
@@ -785,6 +797,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0025399518",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-07-23"
@@ -813,6 +826,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0026776257",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-11-05"
@@ -836,6 +850,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0027100468",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-09-11"
@@ -864,6 +879,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0028454143",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-01-27"
@@ -892,6 +908,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0029362544",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-10-31"
@@ -918,13 +935,11 @@
         "line_number": 1,
         "paid_amount": "91.00",
         "rarcs": [
-          {
-            "code": "MA01",
-            "kind": "alert"
-          }
+          "MA01"
         ]
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0030655776",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-12-02"
@@ -953,6 +968,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0031927228",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-04-22"
@@ -981,6 +997,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0032927146",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-04-01"
@@ -1029,6 +1046,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0033172358",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-05-22"
@@ -1057,6 +1075,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0034115742",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-06-06"
@@ -1085,6 +1104,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0035124163",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-05-14"
@@ -1138,6 +1158,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0036992472",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-07-01"
@@ -1166,6 +1187,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0037408745",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-07-05"
@@ -1189,6 +1211,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0038847696",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-07-25"
@@ -1210,13 +1233,11 @@
         "line_number": 1,
         "paid_amount": "165.00",
         "rarcs": [
-          {
-            "code": "MA01",
-            "kind": "alert"
-          }
+          "MA01"
         ]
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0039638560",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-06-01"
@@ -1245,6 +1266,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0040617873",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-05-12"
@@ -1293,6 +1315,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0041556211",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-03-24"
@@ -1319,13 +1342,11 @@
         "line_number": 1,
         "paid_amount": "73.60",
         "rarcs": [
-          {
-            "code": "MA18",
-            "kind": "alert"
-          }
+          "MA18"
         ]
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0042214551",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-11-03"
@@ -1354,6 +1375,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0043121766",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-12-23"
@@ -1382,6 +1404,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0044180999",
     "payer_id": "PAYER-NORTHWIND",
     "remit_date": "2025-05-19"
@@ -1405,6 +1428,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0045712697",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-08-08"
@@ -1463,6 +1487,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0046966738",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-06-12"
@@ -1491,6 +1516,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0047235856",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-02-08"
@@ -1519,6 +1545,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0048175551",
     "payer_id": "PAYER-ACME",
     "remit_date": "2025-08-08"
@@ -1542,6 +1569,7 @@
         "rarcs": []
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0049752935",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-08-18"
@@ -1568,13 +1596,11 @@
         "line_number": 1,
         "paid_amount": "62.00",
         "rarcs": [
-          {
-            "code": "MA01",
-            "kind": "alert"
-          }
+          "MA01"
         ]
       }
     ],
+    "lines_in_review": [],
     "payer_claim_control_number": "PCN0050170751",
     "payer_id": "PAYER-BLUEPEAK",
     "remit_date": "2025-11-10"
