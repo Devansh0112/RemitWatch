@@ -53,13 +53,14 @@ scripts/generate_golden.py  builds the golden dataset from a fixed seed
 data/golden/                the golden dataset and its README
 tests/                      integrity tests for the golden data
 docs/problem-and-solutions.md  problem statement, market and vision
-docs/superpowers/specs/     design documents
+docs/design/                design documents
+docs/superpowers/specs/     build specs
 LOG.md                      daily build log
 ```
 
 ## Design
 
-The shared schema design is in [docs/superpowers/specs/2026-12-13-shared-schema-design.md](docs/superpowers/specs/2026-12-13-shared-schema-design.md). It is a draft with one open question.
+The design of the remittance schema is in [docs/design/remittance-schema.md](docs/design/remittance-schema.md). It covers the thought process and system design, without a tech stack. A low-level design with the tech stack comes later. The build spec used to implement it is in [docs/superpowers/specs/](docs/superpowers/specs/2026-12-13-shared-schema-design.md).
 
 Decisions so far.
 
