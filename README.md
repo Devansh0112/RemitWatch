@@ -8,6 +8,8 @@ RemitWatch is a trust layer for AI claim-denial tools. It reconciles healthcare 
 
 AI tools that read EOBs can return clean, confident JSON with values that were never on the page. RemitWatch makes every extracted value carry a span, the exact characters it was read from, so plain code can check it against the source. Denials are then found by a deterministic matcher with no LLM in the loop.
 
+The full problem statement, the market today and where RemitWatch fits are in [Health Insurance Claim Denials: The Problem and Possible Solutions](docs/problem-and-solutions.md).
+
 ## How it fits together
 
 | Part | What it does | Status |
@@ -50,6 +52,7 @@ remitwatch/models.py        shared data models (claims, remittances, answer key)
 scripts/generate_golden.py  builds the golden dataset from a fixed seed
 data/golden/                the golden dataset and its README
 tests/                      integrity tests for the golden data
+docs/problem-and-solutions.md  problem statement, market and vision
 docs/superpowers/specs/     design documents
 LOG.md                      daily build log
 ```
