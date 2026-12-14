@@ -12,7 +12,7 @@ import hashlib
 from datetime import date
 from typing import Annotated, Generic, Literal, TypeVar
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from remitwatch.models import (
     Adjustment,
@@ -128,6 +128,16 @@ class ExtractedRemittance(_Strict):
             raise ValueError(f"line numbers both ready and in review: {sorted(both)}")
         return self
 
+    def verify(self, source: str) -> list[str]:
+        """Dotted paths of every Span proof that fails against source."""
+        failed = _failing_spans(self, source, "")
+        if source_hash(source) != self.source_sha256:
+            failed.append("source_sha256")
+        return failed
+
+    def reviewer_entry_count(self) -> int:
+        return _count_reviewer_entries(self)
+
     def to_plain(self) -> Remittance:
         return Remittance(
             claim_id=self.claim_id.value,
@@ -140,3 +150,109 @@ class ExtractedRemittance(_Strict):
             lines=[l.to_plain() for l in self.lines],
             lines_in_review=[r.line_number for r in self.lines_in_review],
         )
+
+
+def _failing_spans(node: object, source: str, path: str) -> list[str]:
+    """Walk a model tree; return dotted paths of Span proofs that fail."""
+    failed: list[str] = []
+    if isinstance(node, Extracted):
+        if isinstance(node.proof, Span) and not node.proof.verify(source):
+            failed.append(path)
+    elif isinstance(node, BaseModel):
+        for name in type(node).model_fields:
+            failed += _failing_spans(getattr(node, name), source, f"{path}.{name}" if path else name)
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            failed += _failing_spans(item, source, f"{path}.{i}" if path else str(i))
+    return failed
+
+
+def _count_reviewer_entries(node: object) -> int:
+    if isinstance(node, Extracted):
+        return 1 if isinstance(node.proof, ReviewerEntry) else 0
+    if isinstance(node, BaseModel):
+        return sum(_count_reviewer_entries(getattr(node, n)) for n in type(node).model_fields)
+    if isinstance(node, list):
+        return sum(_count_reviewer_entries(i) for i in node)
+    return 0
+
+
+def _problems(exc: ValidationError) -> list[str]:
+    return [f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()]
+
+
+def line_or_review(data: dict) -> ExtractedRemitLine | LineInReview:
+    try:
+        return ExtractedRemitLine.model_validate(data)
+    except ValidationError as exc:
+        return LineInReview(line_number=data["line_number"], problems=_problems(exc))
+
+
+class VerificationResult(_Strict):
+    remittance: ExtractedRemittance | None
+    header_problems: list[str] = Field(default_factory=list)
+
+
+def apply_verification(extracted: ExtractedRemittance, source: str) -> VerificationResult:
+    if source_hash(source) != extracted.source_sha256:
+        return VerificationResult(
+            remittance=None, header_problems=["source_sha256: does not match source"]
+        )
+    header_problems = [
+        f"{path}: span does not match source"
+        for path in _failing_spans(extracted, source, "")
+        if path.split(".")[0] != "lines"
+    ]
+    if header_problems:
+        return VerificationResult(remittance=None, header_problems=header_problems)
+    ready: list[ExtractedRemitLine] = []
+    in_review = list(extracted.lines_in_review)
+    for line in extracted.lines:
+        failed = _failing_spans(line, source, "")
+        if failed:
+            in_review.append(
+                LineInReview(
+                    line_number=line.line_number,
+                    problems=[f"{p}: span does not match source" for p in failed],
+                )
+            )
+        else:
+            ready.append(line)
+    in_review.sort(key=lambda r: r.line_number)
+    return VerificationResult(
+        remittance=extracted.model_copy(update={"lines": ready, "lines_in_review": in_review})
+    )
+
+
+def assemble(header: dict, lines: list[dict], source: str) -> VerificationResult:
+    ready: list[ExtractedRemitLine] = []
+    in_review: list[LineInReview] = []
+    for data in lines:
+        item = line_or_review(data)
+        (in_review if isinstance(item, LineInReview) else ready).append(item)
+    try:
+        extracted = ExtractedRemittance.model_validate(
+            {
+                **header,
+                "lines": ready,
+                "lines_in_review": in_review,
+                "source_sha256": source_hash(source),
+            }
+        )
+    except ValidationError as exc:
+        return VerificationResult(remittance=None, header_problems=_problems(exc))
+    return apply_verification(extracted, source)
+
+
+def resolve_review(extracted: ExtractedRemittance, line: ExtractedRemitLine) -> ExtractedRemittance:
+    remaining = [r for r in extracted.lines_in_review if r.line_number != line.line_number]
+    if len(remaining) == len(extracted.lines_in_review):
+        raise ValueError(f"line {line.line_number} is not in review")
+    lines = sorted([*extracted.lines, line], key=lambda l: l.line_number)
+    return ExtractedRemittance.model_validate(
+        {
+            **{n: getattr(extracted, n) for n in ExtractedRemittance.model_fields},
+            "lines": lines,
+            "lines_in_review": remaining,
+        }
+    )

@@ -93,3 +93,57 @@ def extracted_clm_0019(source: str = EOB_CLM_0019) -> ExtractedRemittance:
 
 def extracted_clm_0019_no_allowed(source: str = EOB_CLM_0019_NO_ALLOWED) -> ExtractedRemittance:
     return _build(source, allowed=False)
+
+
+def _x(value, needle: str, nth: int = 0, source: str = EOB_CLM_0008) -> dict:
+    return {"value": value, "proof": span(source, needle, nth)}
+
+
+CLM_0008_HEADER = {
+    "claim_id": _x("CLM-0008", "CLM-0008"),
+    "payer_id": _x("PAYER-BLUEPEAK", "BluePeak Insurance"),
+    "remit_date": _x("2025-08-14", "08/14/2025"),
+    "payer_claim_control_number": _x("PCN0008159506", "PCN0008159506"),
+}
+
+CLM_0008_LINE_1 = {
+    "line_number": 1,
+    "cpt": _x("99214", "99214"),
+    "billed_amount": _x("220.00", "$220.00"),
+    "allowed_amount": _x("131.00", "$131.00"),
+    "paid_amount": _x("101.00", "$101.00"),
+    "adjustments": [
+        {"group_code": _x("CO", "CO"), "carc": _x("45", "45"), "amount": _x("89.00", "$89.00")},
+        {"group_code": _x("PR", "PR"), "carc": _x("3", "3", 1), "amount": _x("30.00", "$30.00")},
+    ],
+    "rarcs": [],
+}
+
+CLM_0008_LINE_2_NO_CARC = {
+    "line_number": 2,
+    "cpt": _x("82306", "82306"),
+    "billed_amount": _x("68.00", "$68.00", 0),
+    "allowed_amount": _x("0.00", "$0.00", 0),
+    "paid_amount": _x("0.00", "$0.00", 1),
+    "adjustments": [
+        {"group_code": _x("CO", "CO", 1), "amount": _x("68.00", "$68.00", 1)},
+    ],
+    "rarcs": [],
+}
+
+CLM_0008_LINE_2_REVIEWED = {
+    **CLM_0008_LINE_2_NO_CARC,
+    "adjustments": [
+        {
+            **CLM_0008_LINE_2_NO_CARC["adjustments"][0],
+            "carc": {
+                "value": "50",
+                "proof": {
+                    "kind": "reviewer",
+                    "reviewer_id": "STAFF-07",
+                    "entered_at": "2026-12-14T10:00:00Z",
+                },
+            },
+        }
+    ],
+}

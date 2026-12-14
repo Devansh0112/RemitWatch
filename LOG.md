@@ -12,3 +12,9 @@
 - **Decided:** RARCs stay on the remittance line, not on the adjustment (matches X12: remark codes sit beside adjustments, not inside them). The matcher pairs a line's supplemental RARCs with its denial; alert RARCs never explain one.
 - **Decided:** Remittance now carries `payer_id` and `remit_date` (required), so the matcher can compute appeal deadlines from the 835 alone. `remit_date` is derived from claim_no, not the RNG, so no other value moved. 12 tests pass.
 - **Next:** shared schema (plain models + Extracted[T] layer with source spans).
+
+## 2026-12-14: Remittance schema
+
+- **Shipped:** remittance schema: versioned reference tables, plain models, extraction layer with proof on every value, per-line review routing, and the design doc.
+- **Decided:** review is per line, not per EOB (only header or source problems send the whole EOB). Reviewer-entered values carry staff ID and time. High-level design docs carry no tech stack.
+- **Next:** extraction service and matcher, in parallel.

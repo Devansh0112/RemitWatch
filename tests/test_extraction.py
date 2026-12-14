@@ -1,7 +1,5 @@
 import hashlib
-import json
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -23,14 +21,6 @@ from tests.eob_fixtures import (
     extracted_clm_0019_no_allowed,
     span,
 )
-
-GOLDEN = Path(__file__).resolve().parent.parent / "data" / "golden" / "remittances.json"
-
-
-@pytest.fixture
-def golden_remits():
-    return {r["claim_id"]: Remittance.model_validate(r) for r in json.loads(GOLDEN.read_text())}
-
 
 def test_round_trip_matches_golden(golden_remits):
     assert extracted_clm_0019().to_plain() == golden_remits["CLM-0019"]
