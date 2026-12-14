@@ -227,9 +227,19 @@ def apply_verification(extracted: ExtractedRemittance, source: str) -> Verificat
 def assemble(header: dict, lines: list[dict], source: str) -> VerificationResult:
     ready: list[ExtractedRemitLine] = []
     in_review: list[LineInReview] = []
-    for data in lines:
-        item = line_or_review(data)
+    unidentified: list[str] = []
+    for i, data in enumerate(lines):
+        try:
+            item = line_or_review(data)
+        except KeyError:
+            unidentified.append(f"lines.{i}.line_number: Field required")
+            continue
+        except ValidationError as exc:
+            unidentified.append(f"lines.{i}.line_number: {exc.errors()[0]['msg']}")
+            continue
         (in_review if isinstance(item, LineInReview) else ready).append(item)
+    if unidentified:
+        return VerificationResult(remittance=None, header_problems=unidentified)
     try:
         extracted = ExtractedRemittance.model_validate(
             {

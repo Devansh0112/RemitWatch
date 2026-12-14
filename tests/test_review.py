@@ -134,3 +134,47 @@ def test_non_ascii_text_keeps_offsets():
     source = "Patient: SYN-Zoë Ito — Paid $12.00"
     s = span(source, "$12.00")
     assert Span(**s).verify(source)
+
+
+@pytest.mark.parametrize("bad", ["missing", 0, "abc"])
+def test_unidentifiable_line_sends_whole_eob_to_review(bad):
+    broken = {k: v for k, v in CLM_0008_LINE_2_NO_CARC.items() if k != "line_number"}
+    if bad != "missing":
+        broken["line_number"] = bad
+    result = assemble(CLM_0008_HEADER, [CLM_0008_LINE_1, broken], EOB_CLM_0008)
+    assert result.remittance is None
+    assert result.header_problems[0].startswith("lines.1.line_number")
+
+
+def _two_line_clm_0008():
+    return assemble(
+        CLM_0008_HEADER, [CLM_0008_LINE_1, CLM_0008_LINE_2_REVIEWED], EOB_CLM_0008
+    ).remittance
+
+
+def _tamper(line, field):
+    ex = getattr(line, field)
+    return line.model_copy(update={field: ex.model_copy(update={"proof": _shift(ex.proof)})})
+
+
+def test_failing_line_moves_and_other_line_stays_ready():
+    r = _two_line_clm_0008()
+    bad = r.model_copy(update={"lines": [_tamper(r.lines[0], "paid_amount"), r.lines[1]]})
+    out = apply_verification(bad, EOB_CLM_0008).remittance
+    assert [l.line_number for l in out.lines] == [2]
+    assert out.lines[0] == r.lines[1]
+    assert out.lines_in_review == [
+        LineInReview(line_number=1, problems=["paid_amount: span does not match source"])
+    ]
+
+
+def test_new_failure_merges_with_existing_review_sorted():
+    r = _two_line_clm_0008()
+    pre = LineInReview(line_number=2, problems=["adjustments.0.carc: Field required"])
+    bad = r.model_copy(
+        update={"lines": [_tamper(r.lines[0], "paid_amount")], "lines_in_review": [pre]}
+    )
+    out = apply_verification(bad, EOB_CLM_0008).remittance
+    assert out.lines == []
+    assert [x.line_number for x in out.lines_in_review] == [1, 2]
+    assert out.lines_in_review[1] == pre
