@@ -1,0 +1,15 @@
+Acme Health Plan - Provider Remittance Advice
+Remit date: 12/23/2025     Check: 0004443
+Payer claim control no: PCN0043121766
+Claim: CLM-0043
+Patient: SYN-Hayden Haddad    Member: M000043
+Provider: SYN RIVERSIDE FAMILY MEDICINE (NPI 0000000103)
+Date of service: 11/17/2025
+
+Ln | CPT   | Billed    | Allowed   | Paid      | Grp | Reason | Adj amount | Remark
+1  | 99214 | $220.00   | $131.00   | $91.00    | CO  | 45     | $89.00     |
+   |       |           |           |           | PR  | 3      | $40.00     |
+Totals    | $220.00   |           | $91.00    |
+
+Patient responsibility: $40.00
+Thank you for being an Acme Health Plan provider.

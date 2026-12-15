@@ -1,0 +1,22 @@
+BluePeak Insurance
+Provider Remittance Statement
+2200 Harbor Way, Suite 300, Portland, OR 97201
+Payment date: 23-Mar-2025          Check number: 0004406
+Payee: SYN Riverside Family Medicine    NPI: 0000000101
+
+Patient: SYN-Hayden Larsen     Member ID: M000006
+Claim number: CLM-0006          Payer control #: PCN0006266645
+Date of service: 03-Mar-2025
+
+Service 1
+  Procedure: 82306   Units: 1
+  Billed:    68.00
+  Allowed:   0.00
+  Adjustment: CO 50   68.00
+  Paid:      0.00
+
+Claim total billed: 68.00
+Claim total paid:   0.00
+Patient responsibility: 0.00
+
+Questions about this statement? Call 1-800-555-0190 or write to the address above.

@@ -1,0 +1,14 @@
+Acme Health Plan - Provider Remittance Advice
+Remit date: 06/29/2025     Check: 0004422
+Payer claim control no: PCN0022468255
+Claim: CLM-0022
+Patient: SYN-Rowan Fischer    Member: M000022
+Provider: SYN RIVERSIDE FAMILY MEDICINE (NPI 0000000102)
+Date of service: 06/09/2025
+
+Ln | CPT   | Billed    | Allowed   | Paid      | Grp | Reason | Adj amount | Remark
+1  | 99213 | $150.00   | —         | $0.00     | CO  | 16     | $150.00    | N290
+Totals    | $150.00   |           | $0.00     |
+
+Patient responsibility: $0.00
+Thank you for being an Acme Health Plan provider.

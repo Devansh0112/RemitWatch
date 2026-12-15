@@ -1,0 +1,30 @@
+BluePeak Insurance
+Provider Remittance Statement
+2200 Harbor Way, Suite 300, Portland, OR 97201
+Payment date: 13-Oct-2025          Check number: 0004421
+Payee: SYN Riverside Family Medicine    NPI: 0000000103
+
+Patient: SYN-Quinn Achebe     Member ID: M000021
+Claim number: CLM-0021          Payer control #: PCN0021905855
+Date of service: 15-Sep-2025
+
+Service 1
+  Procedure: 99213   Units: 1
+  Billed:    150.00
+  Allowed:   92.00
+  Adjustment: CO 45   58.00
+  Adjustment: PR 3    25.00
+  Paid:      67.00
+
+Service 2
+  Procedure: 93000   Units: 1
+  Billed:    80.00
+  Allowed:   17.00
+  Adjustment: CO 45   63.00
+  Paid:      17.00
+
+Claim total billed: 230.00
+Claim total paid:   84.00
+Patient responsibility: 25.00
+
+Questions about this statement? Call 1-800-555-0190 or write to the address above.

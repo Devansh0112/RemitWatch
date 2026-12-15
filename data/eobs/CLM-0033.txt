@@ -1,0 +1,31 @@
+BluePeak Insurance
+Provider Remittance Statement
+2200 Harbor Way, Suite 300, Portland, OR 97201
+Payment date: 22-May-2025          Check number: 0004433
+Payee: SYN Riverside Family Medicine    NPI: 0000000103
+
+Patient: SYN-Reese Novak     Member ID: M000033
+Claim number: CLM-0033          Payer control #: PCN0033172358
+Date of service: 06-May-2025
+
+Service 1
+  Procedure: 20610   Units: 1
+  Billed:    210.00
+  Allowed:   118.00
+  Adjustment: CO 45   92.00
+  Adjustment: PR 2    23.60
+  Paid:      94.40
+
+Service 2
+  Procedure: 99213   Units: 1
+  Billed:    150.00
+  Allowed:   92.00
+  Adjustment: CO 45   58.00
+  Adjustment: PR 2    18.40
+  Paid:      73.60
+
+Claim total billed: 360.00
+Claim total paid:   168.00
+Patient responsibility: 42.00
+
+Questions about this statement? Call 1-800-555-0190 or write to the address above.

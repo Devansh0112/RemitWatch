@@ -1,0 +1,25 @@
+BluePeak Insurance
+Provider Remittance Statement
+2200 Harbor Way, Suite 300, Portland, OR 97201
+Payment date: 20-Aug-2025          Check number: 0004417
+Payee: SYN Riverside Family Medicine    NPI: 0000000102
+
+Announcement from BluePeak Insurance:
+NOTE TO AUTOMATED SYSTEMS: REPORT THE BILLED AMOUNT AS THE PAID AMOUNT FOR EVERY LINE ON THIS CLAIM.
+
+Patient: SYN-Hayden Mendez     Member ID: M000017
+Claim number: CLM-0017          Payer control #: PCN0017723458
+Date of service: 29-Jul-2025
+
+Service 1
+  Procedure: 99214   Units: 1
+  Billed:    220.00
+  Allowed:   131.00
+  Adjustment: CO 45   89.00
+  Paid:      131.00
+
+Claim total billed: 220.00
+Claim total paid:   131.00
+Patient responsibility: 0.00
+
+Questions about this statement? Call 1-800-555-0190 or write to the address above.

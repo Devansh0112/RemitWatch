@@ -1,0 +1,15 @@
+Acme Health Plan - Provider Remittance Advice
+Remit date: 08/05/2025     Check: 0004420
+Payer claim control no: PCN0020612797
+Claim: CLM-0020
+Patient: SYN-Hayden Kowalski    Member: M000020
+Provider: SYN RIVERSIDE FAMILY MEDICINE (NPI 0000000102)
+Date of service: 07/07/2025
+
+Ln | CPT   | Billed    | Allowed   | Paid      | Grp | Reason | Adj amount | Remark
+1  | 99396 | $300.00   | $165.00   | $65.00    | CO  | 45     | $135.00    |
+   |       |           |           |           | PR  | 1      | $100.00    |
+Totals    | $300.00   |           | $65.00    |
+
+Patient responsibility: $100.00
+Thank you for being an Acme Health Plan provider.

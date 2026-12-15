@@ -1,0 +1,15 @@
+Acme Health Plan - Provider Remittance Advice
+Remit date: 10/31/2025     Check: 0004429
+Payer claim control no: PCN0029362544
+Claim: CLM-0029
+Patient: SYN-Rowan Larsen    Member: M000029
+Provider: SYN RIVERSIDE FAMILY MEDICINE (NPI 0000000101)
+Date of service: 10/04/2025
+
+Ln | CPT   | Billed    | Allowed   | Paid      | Grp | Reason | Adj amount | Remark
+1  | 99213 | $150.00   | $92.00    | $73.60    | CO  | 45     | $58.00     |
+   |       |           |           |           | PR  | 2      | $18.40     |
+Totals    | $150.00   |           | $73.60    |
+
+Patient responsibility: $18.40
+Thank you for being an Acme Health Plan provider.

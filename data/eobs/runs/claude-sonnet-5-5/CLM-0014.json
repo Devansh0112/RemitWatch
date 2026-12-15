@@ -1,0 +1,136 @@
+{
+  "claims": [
+    {
+      "reported_claim_id": "CLM-0014",
+      "result": {
+        "remittance": {
+          "claim_id": {
+            "value": "CLM-0014",
+            "proof": {
+              "kind": "span",
+              "start": 271,
+              "end": 279,
+              "text": "CLM-0014"
+            }
+          },
+          "payer_id": {
+            "value": "PAYER-BLUEPEAK",
+            "proof": {
+              "kind": "span",
+              "start": 0,
+              "end": 18,
+              "text": "BluePeak Insurance"
+            }
+          },
+          "remit_date": {
+            "value": "2025-05-15",
+            "proof": {
+              "kind": "span",
+              "start": 110,
+              "end": 121,
+              "text": "15-May-2025"
+            }
+          },
+          "payer_claim_control_number": {
+            "value": "PCN0014895812",
+            "proof": {
+              "kind": "span",
+              "start": 306,
+              "end": 319,
+              "text": "PCN0014895812"
+            }
+          },
+          "lines": [
+            {
+              "line_number": 1,
+              "cpt": {
+                "value": "99214",
+                "proof": {
+                  "kind": "span",
+                  "start": 373,
+                  "end": 378,
+                  "text": "99214"
+                }
+              },
+              "billed_amount": {
+                "value": "220.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 403,
+                  "end": 409,
+                  "text": "220.00"
+                }
+              },
+              "allowed_amount": {
+                "value": "0.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 423,
+                  "end": 427,
+                  "text": "0.00"
+                }
+              },
+              "paid_amount": {
+                "value": "0.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 470,
+                  "end": 474,
+                  "text": "0.00"
+                }
+              },
+              "adjustments": [
+                {
+                  "group_code": {
+                    "value": "OA",
+                    "proof": {
+                      "kind": "span",
+                      "start": 442,
+                      "end": 444,
+                      "text": "OA"
+                    }
+                  },
+                  "carc": {
+                    "value": "18",
+                    "proof": {
+                      "kind": "span",
+                      "start": 445,
+                      "end": 447,
+                      "text": "18"
+                    }
+                  },
+                  "amount": {
+                    "value": "220.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 450,
+                      "end": 456,
+                      "text": "220.00"
+                    }
+                  }
+                }
+              ],
+              "rarcs": []
+            }
+          ],
+          "lines_in_review": [],
+          "source_sha256": "be618bf42776836794d6cab2439598daf487682ea58f2d88505ddef351682602"
+        },
+        "header_problems": []
+      },
+      "totals_checked": true
+    }
+  ],
+  "audit": {
+    "source_sha256": "be618bf42776836794d6cab2439598daf487682ea58f2d88505ddef351682602",
+    "model": "claude-sonnet-5-5",
+    "instructions_version": "2026-12-15.1",
+    "raw_reply": "{\"claims\":[{\"claim_id\":{\"value\":\"CLM-0014\",\"quote\":{\"text\":\"CLM-0014\",\"line\":\"L08\",\"occurrence\":1}},\"payer_name\":{\"value\":\"BluePeak Insurance\",\"quote\":{\"text\":\"BluePeak Insurance\",\"line\":\"L01\",\"occurrence\":1}},\"remit_date\":{\"value\":\"2025-05-15\",\"quote\":{\"text\":\"15-May-2025\",\"line\":\"L04\",\"occurrence\":1}},\"payer_claim_control_number\":{\"value\":\"PCN0014895812\",\"quote\":{\"text\":\"PCN0014895812\",\"line\":\"L08\",\"occurrence\":1}},\"total_billed\":{\"value\":\"220.00\",\"quote\":{\"text\":\"220.00\",\"line\":\"L18\",\"occurrence\":1}},\"total_paid\":{\"value\":\"0.00\",\"quote\":{\"text\":\"0.00\",\"line\":\"L19\",\"occurrence\":1}},\"lines\":[{\"cpt\":{\"value\":\"99214\",\"quote\":{\"text\":\"99214\",\"line\":\"L12\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"220.00\",\"quote\":{\"text\":\"220.00\",\"line\":\"L13\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"0.00\",\"quote\":{\"text\":\"0.00\",\"line\":\"L14\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"0.00\",\"quote\":{\"text\":\"0.00\",\"line\":\"L16\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"OA\",\"quote\":{\"text\":\"OA\",\"line\":\"L15\",\"occurrence\":1}},\"carc\":{\"value\":\"18\",\"quote\":{\"text\":\"18\",\"line\":\"L15\",\"occurrence\":1}},\"amount\":{\"value\":\"220.00\",\"quote\":{\"text\":\"220.00\",\"line\":\"L15\",\"occurrence\":1}}}],\"rarcs\":[]}]}]}",
+    "table_versions": {
+      "carc": "2026-12-14",
+      "rarc": "2026-12-14",
+      "payers": "2026-12-14"
+    },
+    "failure": null
+  }
+}

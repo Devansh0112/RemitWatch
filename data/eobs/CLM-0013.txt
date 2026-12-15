@@ -1,0 +1,23 @@
+BluePeak Insurance
+Provider Remittance Statement
+2200 Harbor Way, Suite 300, Portland, OR 97201
+Payment date: 02-Apr-2025          Check number: 0004413
+Payee: SYN Riverside Family Medicine    NPI: 0000000102
+
+Patient: SYN-Sage Silva     Member ID: M000013
+Claim number: CLM-0013          Payer control #: PCN0013462403
+Date of service: 04-Mar-2025
+
+Service 1
+  Procedure: 99214   Units: 1
+  Billed:    220.00
+  Allowed:   131.00
+  Adjustment: CO 45   89.00
+  Adjustment: PR 3    30.00
+  Paid:      101.00
+
+Claim total billed: 220.00
+Claim total paid:   101.00
+Patient responsibility: 30.00
+
+Questions about this statement? Call 1-800-555-0190 or write to the address above.

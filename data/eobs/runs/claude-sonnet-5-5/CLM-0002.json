@@ -1,0 +1,26 @@
+{
+  "claims": [
+    {
+      "reported_claim_id": "CLM-0002",
+      "result": {
+        "remittance": null,
+        "header_problems": [
+          "claim totals: total_paid: quote '119.00' not found on L14"
+        ]
+      },
+      "totals_checked": true
+    }
+  ],
+  "audit": {
+    "source_sha256": "2fb2cb0293332ad9229befc2ce565584deab6befec8016b55c79f0ce7dc3be43",
+    "model": "claude-sonnet-5-5",
+    "instructions_version": "2026-12-15.1",
+    "raw_reply": "{\"claims\":[{\"claim_id\":{\"value\":\"CLM-0002\",\"quote\":{\"text\":\"CLM-0002\",\"line\":\"L08\",\"occurrence\":1}},\"payer_name\":{\"value\":\"NORTHWIND HEALTH\",\"quote\":{\"text\":\"NORTHWIND HEALTH\",\"line\":\"L01\",\"occurrence\":1}},\"remit_date\":{\"value\":\"2025-04-30\",\"quote\":{\"text\":\"04/30/2025\",\"line\":\"L02\",\"occurrence\":1}},\"payer_claim_control_number\":{\"value\":\"PCN0002725578\",\"quote\":{\"text\":\"PCN0002725578\",\"line\":\"L08\",\"occurrence\":1}},\"total_billed\":{\"value\":\"320.00\",\"quote\":{\"text\":\"320.00\",\"line\":\"L14\",\"occurrence\":1}},\"total_paid\":{\"value\":\"119.00\",\"quote\":{\"text\":\"119.00\",\"line\":\"L14\",\"occurrence\":2}},\"lines\":[{\"cpt\":{\"value\":\"99214\",\"quote\":{\"text\":\"99214\",\"line\":\"L09\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"220.00\",\"quote\":{\"text\":\"220.00\",\"line\":\"L09\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"131.00\",\"quote\":{\"text\":\"131.00\",\"line\":\"L09\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"104.80\",\"quote\":{\"text\":\"104.80\",\"line\":\"L09\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L09\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L09\",\"occurrence\":1}},\"amount\":{\"value\":\"89.00\",\"quote\":{\"text\":\"89.00\",\"line\":\"L09\",\"occurrence\":1}}},{\"group_code\":{\"value\":\"PR\",\"quote\":{\"text\":\"PR\",\"line\":\"L10\",\"occurrence\":1}},\"carc\":{\"value\":\"2\",\"quote\":{\"text\":\"2\",\"line\":\"L10\",\"occurrence\":1}},\"amount\":{\"value\":\"26.20\",\"quote\":{\"text\":\"26.20\",\"line\":\"L10\",\"occurrence\":1}}}],\"rarcs\":[]},{\"cpt\":{\"value\":\"80053\",\"quote\":{\"text\":\"80053\",\"line\":\"L11\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"75.00\",\"quote\":{\"text\":\"75.00\",\"line\":\"L11\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"14.00\",\"quote\":{\"text\":\"14.00\",\"line\":\"L11\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"11.20\",\"quote\":{\"text\":\"11.20\",\"line\":\"L11\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L11\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L11\",\"occurrence\":1}},\"amount\":{\"value\":\"61.00\",\"quote\":{\"text\":\"61.00\",\"line\":\"L11\",\"occurrence\":1}}},{\"group_code\":{\"value\":\"PR\",\"quote\":{\"text\":\"PR\",\"line\":\"L12\",\"occurrence\":1}},\"carc\":{\"value\":\"2\",\"quote\":{\"text\":\"2\",\"line\":\"L12\",\"occurrence\":1}},\"amount\":{\"value\":\"2.80\",\"quote\":{\"text\":\"2.80\",\"line\":\"L12\",\"occurrence\":1}}}],\"rarcs\":[]},{\"cpt\":{\"value\":\"36415\",\"quote\":{\"text\":\"36415\",\"line\":\"L13\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"25.00\",\"quote\":{\"text\":\"25.00\",\"line\":\"L13\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"3.00\",\"quote\":{\"text\":\"3.00\",\"line\":\"L13\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"3.00\",\"quote\":{\"text\":\"3.00\",\"line\":\"L13\",\"occurrence\":2}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L13\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L13\",\"occurrence\":1}},\"amount\":{\"value\":\"22.00\",\"quote\":{\"text\":\"22.00\",\"line\":\"L13\",\"occurrence\":1}}}],\"rarcs\":[]}]}]}",
+    "table_versions": {
+      "carc": "2026-12-14",
+      "rarc": "2026-12-14",
+      "payers": "2026-12-14"
+    },
+    "failure": null
+  }
+}

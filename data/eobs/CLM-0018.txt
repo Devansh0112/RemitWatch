@@ -1,0 +1,14 @@
+Acme Health Plan - Provider Remittance Advice
+Remit date: 05/26/2025     Check: 0004418
+Payer claim control no: PCN0018731291
+Claim: CLM-0018
+Patient: SYN-Avery Silva    Member: M000018
+Provider: SYN RIVERSIDE FAMILY MEDICINE (NPI 0000000102)
+Date of service: 05/12/2025
+
+Ln | CPT   | Billed    | Allowed   | Paid      | Grp | Reason | Adj amount | Remark
+1  | 20610 | $210.00   | $118.00   | $118.00   | CO  | 45     | $92.00     |
+Totals    | $210.00   |           | $118.00   |
+
+Patient responsibility: $0.00
+Thank you for being an Acme Health Plan provider.

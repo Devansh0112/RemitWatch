@@ -18,3 +18,11 @@
 - **Shipped:** remittance schema: versioned reference tables, plain models, extraction layer with proof on every value, per-line review routing, and the design doc.
 - **Decided:** review is per line, not per EOB (only header or source problems send the whole EOB). Reviewer-entered values carry staff ID and time. High-level design docs carry no tech stack.
 - **Next:** extraction service and matcher, in parallel.
+
+## 2026-12-15: Extraction service
+
+- **Shipped:** extraction service design doc, then the service built test-first. 50 golden remittances rendered as realistic pages in three payer layouts, each with an oracle reply used as the page key and as recorded replies. The service labels lines, the model quotes text and names the line, code finds positions, proves values, looks up the payer, calls assemble() with Span proofs only, then checks codes, line balance and claim totals. A per-field scorer counts right, wrong, wrong blank and held. 156 tests pass.
+- **Live runs:** Opus 5.5 at low effort cost $1.20 for 50 pages. 0 wrong values passed, 0 wrong blanks, 0% held after fixing how repeated text is counted (1% as first run). All five planted instruction pages were ignored. Sonnet 5.5 cost $0.83 with 0 wrong and 0 wrong blanks but 10.3% held, all from miscounting repeated text.
+- **Decided:** stay on Opus 5.5. Sonnet saves about 30% but holds 10% for review. Cost savings come later, when cost matters. Low-level design docs wait until RemitWatch goes to production. Every claim in a design doc gets a source in an appendix.
+- **Next:** open the PR for the extraction service, then the matcher.
+
