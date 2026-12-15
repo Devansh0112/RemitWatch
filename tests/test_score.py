@@ -1,0 +1,105 @@
+import subprocess
+import sys
+from pathlib import Path
+
+from remitwatch.eval.score import format_report, score_page, summarize
+from remitwatch.extractor import extract
+from remitwatch.extractor.reply import ModelReply, Quote, QuotedValue
+from remitwatch.reference import load_reference_data
+from tests.oracle_fixtures import claim_ids, oracle, page
+
+REF = load_reference_data()
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class _Replay:
+    def __init__(self, claim):
+        self.raw = ModelReply(claims=[claim]).model_dump_json()
+
+    def read(self, labeled_page):
+        return self.raw, "test"
+
+
+def _score(cid, claim):
+    return score_page(oracle(cid), extract(page(cid), _Replay(claim), REF), REF)
+
+
+def _by(outcomes, field, line=None):
+    return [o.outcome for o in outcomes if o.field == field and o.line_number == line]
+
+
+def test_oracle_run_scores_all_right():
+    outcomes = [o for cid in claim_ids() for o in _score(cid, oracle(cid))]
+    assert outcomes and {o.outcome for o in outcomes} == {"right"}
+    report = summarize(outcomes)
+    assert (report.wrong_passed, report.wrong_blank, report.held_share) == (0, 0, 0.0)
+
+
+def test_wrong_value_caught_by_balance():
+    claim = oracle("CLM-0001")
+    line = claim.lines[0]
+    line.paid_amount = line.allowed_amount.model_copy(deep=True)
+    outcomes = _score("CLM-0001", claim)
+    assert _by(outcomes, "paid_amount", 1) == ["held"]
+    assert summarize(outcomes).wrong_passed == 0
+
+
+def test_wrong_value_that_passed():
+    claim = oracle("CLM-0001")
+    pr = claim.lines[0].adjustments[1].group_code
+    claim.lines[0].adjustments[0].group_code = pr.model_copy(deep=True)
+    outcomes = _score("CLM-0001", claim)
+    assert _by(outcomes, "adjustments", 1) == ["wrong"]
+    report = summarize(outcomes)
+    assert report.wrong_passed == 1
+    assert report.wrong_values[0].field == "adjustments"
+
+
+def test_wrong_blank():
+    claim = oracle("CLM-0001")
+    claim.lines[0].allowed_amount = None
+    outcomes = _score("CLM-0001", claim)
+    assert _by(outcomes, "allowed_amount", 1) == ["wrong_blank"]
+    report = summarize(outcomes)
+    assert (report.wrong_passed, report.wrong_blank) == (0, 1)
+
+
+def test_printed_value_where_blank_expected_is_wrong():
+    claim = oracle("CLM-0019")
+    q = claim.lines[0].paid_amount
+    claim.lines[0].allowed_amount = QuotedValue(value=q.value, quote=Quote(**q.quote.model_dump()))
+    assert _by(_score("CLM-0019", claim), "allowed_amount", 1) == ["wrong"]
+
+
+def test_line_in_review_is_held():
+    claim = oracle("CLM-0008")
+    claim.lines[1].adjustments = []
+    outcomes = _score("CLM-0008", claim)
+    assert _by(outcomes, "paid_amount", 2) == ["held"]
+    assert _by(outcomes, "paid_amount", 1) == ["right"]
+
+
+def test_dropped_line_is_held():
+    claim = oracle("CLM-0008")
+    claim.lines = claim.lines[:1]
+    outcomes = _score("CLM-0008", claim)
+    assert {o.outcome for o in outcomes} == {"held"}
+    assert summarize(outcomes).held_share == 1.0
+
+
+def test_format_report_leads_with_three_numbers():
+    outcomes = _score("CLM-0001", oracle("CLM-0001"))
+    text = format_report(summarize(outcomes), model="test", run_date="2026-12-15")
+    head = text.splitlines()[:8]
+    joined = "\n".join(head)
+    assert "Wrong values that passed every check: 0" in joined
+    assert "Wrong blanks: 0" in joined
+    assert "Held for review: 0.0%" in joined
+
+
+def test_run_accuracy_oracle_script():
+    out = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "run_accuracy.py"), "--reader", "oracle"],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    assert "Wrong values that passed every check: 0" in out
