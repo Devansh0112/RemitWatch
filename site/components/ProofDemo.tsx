@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Section } from "@/components/Section";
 import { EOB_SHA256, EOB_TEXT, PROVEN_FIELDS, type ProvenField } from "@/lib/clm0019";
@@ -278,6 +279,16 @@ export function ProofDemo() {
         <p className="mt-5 text-[15px] text-faint">
           Tap, hover or tab through the values. The patient name and provider on the page are synthetic.
         </p>
+        <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <Link
+            href="/proof"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-6 text-[15px] font-medium text-accent transition-colors hover:bg-accent/20 hover:text-[#c9fff1]"
+          >
+            Open the proof viewer for all 50 pages
+            <span aria-hidden="true">&rarr;</span>
+          </Link>
+          <span className="text-[15px] text-faint">Both models, every span, checked in your browser.</span>
+        </div>
       </div>
     </Section>
   );
