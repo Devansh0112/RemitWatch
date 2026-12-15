@@ -89,7 +89,7 @@ function StatCard({ s, i }: { s: Stat; i: number }) {
         <CountUp value={s.value} decimals={s.decimals} prefix={s.prefix} suffix={s.suffix} />
       </p>
       <p className="relative mt-3 font-medium text-fg">{s.label}</p>
-      <p className="relative mt-2 text-sm leading-relaxed text-muted">{s.detail}</p>
+      <p className="relative mt-2 text-[15px] leading-7 text-muted">{s.detail}</p>
       <div className="relative mt-auto pt-5">
         <SourceLink href={s.source.href}>{s.source.label}</SourceLink>
       </div>
@@ -107,7 +107,7 @@ function Bar({ value, max, accent, label }: { value: number; max: number; accent
   const pct = Math.max((value / max) * 100, value === 0 ? 0 : 2);
   return (
     <div className="flex items-center gap-3">
-      <span className="w-16 shrink-0 font-mono text-xs text-muted">{label}</span>
+      <span className="w-16 shrink-0 font-mono text-[13px] text-muted">{label}</span>
       <div className="relative h-3 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
         <motion.div
           className={`absolute inset-y-0 left-0 rounded-full ${
@@ -143,7 +143,7 @@ export function Results() {
         { href: LINKS.reports, label: "docs/reports" },
       ]}
     >
-      <Reveal className="mb-10 flex gap-3 rounded-2xl border border-[#c2a8ff]/30 bg-[#c2a8ff]/[0.06] p-4 text-sm leading-relaxed text-[#ddd0ff] sm:p-5">
+      <Reveal className="mb-10 flex gap-3 rounded-2xl border border-[#c2a8ff]/30 bg-[#c2a8ff]/[0.06] p-4 text-[15px] leading-7 text-[#ddd0ff] sm:p-5">
         <span aria-hidden="true" className="mt-0.5 font-mono text-[#c2a8ff]">!</span>
         <p>
           All data is synthetic. Scores are on our own golden set and our own 3 payer layouts, not on real payer EOBs.
@@ -152,14 +152,14 @@ export function Results() {
         </p>
       </Reveal>
 
-      <h3 className="mb-5 font-mono text-xs uppercase tracking-[0.18em] text-faint">Golden set and matcher</h3>
+      <h3 className="mb-5 font-mono text-[13px] uppercase tracking-[0.1em] text-faint">Golden set and matcher</h3>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {golden.map((s, i) => (
           <StatCard key={s.label} s={s} i={i} />
         ))}
       </div>
 
-      <h3 className="mb-5 mt-14 font-mono text-xs uppercase tracking-[0.18em] text-faint">
+      <h3 className="mb-5 mt-14 font-mono text-[13px] uppercase tracking-[0.1em] text-faint">
         Extraction, live run with Opus 5.5 on 50 pages
       </h3>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -172,12 +172,12 @@ export function Results() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h3 className="text-2xl font-semibold tracking-tight text-fg">Opus 5.5 or Sonnet 5.5</h3>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+            <p className="mt-2 max-w-xl text-[15px] leading-7 text-muted">
               Both read every value right. Sonnet costs about 30% less but holds 10.3% for review, all from miscounting
               repeated text. Every held line costs a person&apos;s time, so RemitWatch stays on Opus for now.
             </p>
           </div>
-          <div className="flex gap-4 font-mono text-xs text-muted">
+          <div className="flex gap-4 font-mono text-[13px] text-muted">
             <span className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-accent" /> Opus 5.5
             </span>
@@ -189,8 +189,8 @@ export function Results() {
         <div className="mt-8 grid gap-8 md:grid-cols-3">
           {compare.map((c) => (
             <div key={c.metric}>
-              <p className="text-sm text-fg">{c.metric}</p>
-              <div className="mt-1 flex items-baseline gap-3 font-mono text-sm">
+              <p className="text-[15px] text-fg">{c.metric}</p>
+              <div className="mt-1 flex items-baseline gap-3 font-mono text-[15px]">
                 <span className="text-accent">{c.fmt(c.opus)}</span>
                 <span className="text-faint">vs</span>
                 <span className="text-muted">{c.fmt(c.sonnet)}</span>

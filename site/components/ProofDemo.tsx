@@ -130,13 +130,13 @@ export function ProofDemo() {
                 <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                 <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                 <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                <span className="ml-3 font-mono text-xs text-muted">CLM-0019.txt</span>
+                <span className="ml-3 font-mono text-[13px] text-muted">CLM-0019.txt</span>
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-faint">EOB page, synthetic</span>
+              <span className="font-mono text-xs uppercase tracking-wider text-faint">EOB page, synthetic</span>
             </div>
             <pre
               ref={preRef}
-              className="relative overflow-x-auto p-4 font-mono text-[10.5px] leading-6 text-white/60 sm:p-5 sm:text-[11.5px]"
+              className="relative overflow-x-auto p-4 font-mono text-xs leading-6 text-white/75 sm:p-5 md:text-[13px] lg:text-[11.5px]"
               aria-label="Synthetic EOB page for claim CLM-0019 from Acme Health Plan"
             >
               {segments.map((s, i) => {
@@ -167,12 +167,12 @@ export function ProofDemo() {
           {/* Extracted JSON */}
           <div className="card flex flex-col overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
-              <span className="font-mono text-xs text-muted">extracted remittance</span>
-              <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent">
+              <span className="font-mono text-[13px] text-muted">extracted remittance</span>
+              <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-xs uppercase tracking-wider text-accent">
                 every span checked
               </span>
             </div>
-            <pre className="overflow-x-auto p-4 font-mono text-[11px] leading-6 text-white/55 sm:p-5 sm:text-[12px]">
+            <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-6 text-white/70 sm:p-5">
               {"{\n  "}
               <Key>&quot;claim_id&quot;</Key>: <ValueButton k="claim_id" active={active} onPick={pick}>&quot;CLM-0019&quot;</ValueButton>
               {",\n  "}
@@ -226,7 +226,7 @@ export function ProofDemo() {
                 value={isBlank ? "no span" : `chars ${field.start} to ${field.end}`}
                 accent={!isBlank}
               />
-              <p className="text-sm leading-relaxed text-muted">{NOTES[active]}</p>
+              <p className="text-[15px] leading-7 text-muted">{NOTES[active]}</p>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -234,8 +234,8 @@ export function ProofDemo() {
         {/* Matcher answer */}
         <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.25fr]">
           <div className="card p-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-faint">Then the matcher answers, with no LLM</p>
-            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <p className="font-mono text-xs uppercase tracking-[0.1em] text-faint">Then the matcher answers, with no LLM</p>
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-[15px]">
               <dt className="text-muted">Status</dt>
               <dd className="font-medium text-accent">Denied</dd>
               <dt className="text-muted">Denial</dt>
@@ -249,21 +249,21 @@ export function ProofDemo() {
               <dt className="text-muted">Appeal deadline</dt>
               <dd className="font-mono text-fg">2025-10-14</dd>
             </dl>
-            <p className="mt-4 text-xs leading-relaxed text-faint">
+            <p className="mt-4 text-[13px] leading-7 text-faint">
               The deadline is the remittance date, 2025-06-16, plus Acme&apos;s 120 day appeal window.
             </p>
           </div>
           <div className="card p-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-faint">How a biller would fix it</p>
-            <p className="mt-4 text-sm leading-relaxed text-muted">
+            <p className="font-mono text-xs uppercase tracking-[0.1em] text-faint">How a biller would fix it</p>
+            <p className="mt-4 text-[15px] leading-7 text-muted">
               The visit (99213) was billed the same day as a joint injection on CLM-0018, with no modifier 25. If the
               visit was significant and separately documented, submit a corrected claim with modifier 25. Otherwise
               accept the bundling.
             </p>
-            <p className="mt-4 break-all font-mono text-[10.5px] text-faint">page fingerprint sha256 {EOB_SHA256}</p>
+            <p className="mt-4 break-all font-mono text-xs text-faint">page fingerprint sha256 {EOB_SHA256}</p>
           </div>
         </div>
-        <p className="mt-5 text-sm text-faint">
+        <p className="mt-5 text-[15px] text-faint">
           Hover, tap or tab through the values. The patient name and provider on the page are synthetic.
         </p>
       </div>
@@ -274,8 +274,8 @@ export function ProofDemo() {
 function Readout({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
   return (
     <div>
-      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-faint">{label}</p>
-      <p className={`mt-1 font-mono text-sm ${accent ? "text-accent" : "text-fg"}`}>{value}</p>
+      <p className="font-mono text-xs uppercase tracking-[0.1em] text-faint">{label}</p>
+      <p className={`mt-1 font-mono text-[15px] ${accent ? "text-accent" : "text-fg"}`}>{value}</p>
     </div>
   );
 }

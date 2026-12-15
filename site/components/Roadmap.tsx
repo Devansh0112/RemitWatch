@@ -44,7 +44,7 @@ export function Roadmap() {
     >
       <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
         <div>
-          <h3 className="font-mono text-xs uppercase tracking-[0.18em] text-faint">Built, December 2026</h3>
+          <h3 className="font-mono text-[13px] uppercase tracking-[0.1em] text-faint">Built, December 2026</h3>
           <ol className="relative mt-6 space-y-6 border-l border-white/10 pl-6">
             {built.map((b, i) => (
               <Reveal as="li" key={b.title} delay={i * 0.06} className="relative">
@@ -52,20 +52,20 @@ export function Roadmap() {
                     aria-hidden="true"
                     className="absolute -left-[29px] top-1.5 h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_12px_rgb(62_230_193/0.8)]"
                   />
-                  <p className="font-mono text-xs text-accent">{b.date}</p>
+                  <p className="font-mono text-[13px] text-accent">{b.date}</p>
                   <p className="mt-1 font-medium text-fg">{b.title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted">{b.body}</p>
+                  <p className="mt-1 text-[15px] leading-7 text-muted">{b.body}</p>
               </Reveal>
             ))}
           </ol>
         </div>
         <div>
-          <h3 className="font-mono text-xs uppercase tracking-[0.18em] text-faint">Next</h3>
+          <h3 className="font-mono text-[13px] uppercase tracking-[0.1em] text-faint">Next</h3>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
             {next.map((n, i) => (
               <Reveal as="li" key={n.title} delay={(i % 2) * 0.06} className="card p-5">
                   <p className="font-medium text-fg">{n.title}</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">{n.body}</p>
+                  <p className="mt-1.5 text-[15px] leading-7 text-muted">{n.body}</p>
               </Reveal>
             ))}
           </ul>
@@ -75,16 +75,16 @@ export function Roadmap() {
       <Reveal className="card relative mt-14 overflow-hidden p-6 sm:p-8">
         <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgb(62_230_193/0.12),transparent_60%)]" />
         <h3 className="relative text-2xl font-semibold tracking-tight text-fg">The long term vision</h3>
-        <p className="relative mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+        <p className="relative mt-2 max-w-2xl text-[15px] leading-7 text-muted">
           One neutral workbench where a billing team can see, compare and audit every denial tool it uses. No vendor will
           grade itself against its competitors.
         </p>
         <ol className="relative mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {vision.map((v, i) => (
             <li key={v.title} className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
-              <p className="font-mono text-xs text-accent">Level {i + 1}</p>
+              <p className="font-mono text-[13px] text-accent">Level {i + 1}</p>
               <p className="mt-2 font-medium text-fg">{v.title}</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">{v.body}</p>
+              <p className="mt-1.5 text-[15px] leading-7 text-muted">{v.body}</p>
             </li>
           ))}
         </ol>

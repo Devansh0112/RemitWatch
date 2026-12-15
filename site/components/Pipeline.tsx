@@ -13,7 +13,7 @@ const steps: Step[] = [
     tag: "input",
     body: "Remittance text arrives and is stored unchanged. Code puts a label on every line.",
     visual: (
-      <div className="space-y-1 font-mono text-[10px] leading-4 text-white/50">
+      <div className="space-y-1 font-mono text-xs leading-5 text-white/70">
         <div><span className="text-accent/80">L01</span> Acme Health Plan</div>
         <div><span className="text-accent/80">L04</span> Claim CLM-0019</div>
         <div><span className="text-accent/80">L10</span> 99213 $150.00 CO 97</div>
@@ -26,7 +26,7 @@ const steps: Step[] = [
     tag: "LLM reads",
     body: "The model copies the text it read and names its line. It never counts characters.",
     visual: (
-      <div className="font-mono text-[10px] leading-4 text-white/50">
+      <div className="font-mono text-xs leading-5 text-white/70">
         <div>{"{ value \"97\","}</div>
         <div className="pl-2">{"quote \"97\", line \"L10\" }"}</div>
       </div>
@@ -38,7 +38,7 @@ const steps: Step[] = [
     tag: "span check",
     body: "Code finds each quote on its line and records the span. Then it checks codes, line balance and claim totals.",
     visual: (
-      <div className="font-mono text-[10px] leading-4 text-white/50">
+      <div className="font-mono text-xs leading-5 text-white/70">
         <div>
           <span className="rounded bg-accent/25 px-1 text-[#c9fff1]">97</span> at 411 to 413
         </div>
@@ -52,7 +52,7 @@ const steps: Step[] = [
     tag: "no LLM",
     body: "Fixed rules and versioned lookup tables. It never sees a span or the page. Same input, same answer.",
     visual: (
-      <div className="font-mono text-[10px] leading-4 text-white/50">
+      <div className="font-mono text-xs leading-5 text-white/70">
         <div>CO + reason 97</div>
         <div>
           is a denial. <span className="text-accent">bundling</span>
@@ -91,13 +91,13 @@ function StepCard({ step, i }: { step: Step; i: number }) {
       className="card group relative flex flex-col p-5 transition-colors hover:border-accent/40"
     >
       <div className="flex items-center justify-between">
-        <span className="font-mono text-xs text-faint">{step.n}</span>
-        <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent">
+        <span className="font-mono text-[13px] text-faint">{step.n}</span>
+        <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-xs uppercase tracking-wider text-accent">
           {step.tag}
         </span>
       </div>
       <h3 className="mt-4 text-lg font-semibold tracking-tight text-fg">{step.title}</h3>
-      <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
+      <p className="mt-2 text-[15px] leading-7 text-muted">{step.body}</p>
       <div className="mt-auto pt-5">
         <div className="rounded-lg border border-white/[0.06] bg-black/30 p-3">{step.visual}</div>
       </div>
@@ -170,7 +170,7 @@ export function Pipeline() {
                 }`}
               >
                 <p className="font-semibold text-fg">{o.title}</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted">{o.body}</p>
+                <p className="mt-1.5 text-[15px] leading-7 text-muted">{o.body}</p>
               </motion.li>
             ))}
           </ul>

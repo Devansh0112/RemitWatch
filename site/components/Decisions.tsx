@@ -79,21 +79,24 @@ export function Decisions() {
               aria-hidden="true"
               className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-accent/0 blur-3xl transition-colors duration-500 group-hover:bg-accent/20"
             />
-            <span className="relative w-fit rounded-md border border-accent/25 bg-accent/10 px-2 py-1 font-mono text-xs text-accent">
+            <span className="relative w-fit rounded-md border border-accent/25 bg-accent/10 px-2 py-1 font-mono text-[13px] text-accent">
               {d.glyph}
             </span>
             <h3 className="relative mt-5 text-lg font-semibold tracking-tight text-fg">{d.title}</h3>
-            <div className="relative mt-4 space-y-3 text-sm leading-relaxed">
-              <p className="text-fg/90">
-                <span className="mr-2 font-mono text-[10px] uppercase tracking-wider text-accent">Chosen</span>
-                {d.chose}
-              </p>
-              <p className="text-muted">
-                <span className="mr-2 font-mono text-[10px] uppercase tracking-wider text-faint">Over</span>
-                <span className="line-through decoration-white/20">{d.over}</span>
-              </p>
-              <p className="text-muted">{d.why}</p>
-            </div>
+            <dl className="relative mt-4 space-y-4 text-[15px] leading-7">
+              <div>
+                <dt className="font-mono text-xs uppercase tracking-[0.1em] text-accent">Chosen</dt>
+                <dd className="mt-1 text-fg">{d.chose}</dd>
+              </div>
+              <div>
+                <dt className="font-mono text-xs uppercase tracking-[0.1em] text-faint">Instead of</dt>
+                <dd className="mt-1 text-muted">{d.over}</dd>
+              </div>
+              <div>
+                <dt className="font-mono text-xs uppercase tracking-[0.1em] text-faint">Why</dt>
+                <dd className="mt-1 text-muted">{d.why}</dd>
+              </div>
+            </dl>
             <div className="relative mt-auto pt-6">
               <SourceLink href={d.href}>{d.doc}</SourceLink>
             </div>

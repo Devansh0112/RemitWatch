@@ -15,7 +15,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease }}
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-muted"
+          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-xs uppercase tracking-[0.1em] text-muted"
         >
           <span className="relative flex h-1.5 w-1.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />
@@ -40,7 +40,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.18, ease }}
-          className="mt-7 max-w-xl text-lg leading-relaxed text-muted"
+          className="mt-7 max-w-xl text-lg leading-7 text-muted"
         >
           AI tools that read remittances can return confident values that were never on the page. RemitWatch makes
           every value prove the exact characters it came from. Then plain code finds the denials, with no LLM in the
@@ -74,7 +74,7 @@ export function Hero() {
           </div>
         </motion.div>
 
-        <p className="mt-6 max-w-xl text-sm text-faint">
+        <p className="mt-6 max-w-xl text-[15px] text-faint">
           All data in this project is synthetic. No real patients, providers or payers appear anywhere.
         </p>
       </div>

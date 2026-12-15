@@ -28,9 +28,9 @@ export function HeroBackground() {
         style={{ animationDelay: "-6s" }}
       />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-ink" />
-      <div className="absolute right-[-120px] top-24 hidden w-[620px] rotate-[-4deg] opacity-[0.22] md:block xl:right-[-40px] [mask-image:linear-gradient(90deg,transparent,black_30%,black_80%,transparent)]">
+      <div className="absolute right-[-120px] top-24 hidden w-[620px] rotate-[-4deg] opacity-[0.14] xl:block xl:right-[-150px] [mask-image:linear-gradient(90deg,transparent,black_30%,black_80%,transparent)]">
         <div className="relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] p-5">
-          <pre className="font-mono text-[11px] leading-6 text-white/70">
+          <pre className="font-mono text-xs leading-6 text-white/70">
             <PageWithSpans />
           </pre>
           <div className="anim-scan absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-accent/25 to-transparent" />

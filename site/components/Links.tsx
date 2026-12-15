@@ -16,7 +16,7 @@ const base =
 
 const sizes = {
   sm: "h-9 px-3.5 text-[13px]",
-  md: "h-11 px-5 text-sm",
+  md: "h-11 px-5 text-[15px]",
   lg: "h-12 px-6 text-[15px]",
 };
 
@@ -65,7 +65,7 @@ export function SourceLink({ href, children }: { href: string; children: React.R
   return (
     <ExtLink
       href={href}
-      className="group inline-flex items-center gap-1.5 font-mono text-xs text-muted underline decoration-white/20 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent/60"
+      className="group inline-flex items-center gap-1.5 font-mono text-[13px] text-muted underline decoration-white/20 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent/60"
     >
       <span>{children}</span>
       <ArrowIcon className="h-3 w-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
