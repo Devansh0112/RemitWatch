@@ -43,25 +43,6 @@ export function Hero() {
           <GitHubButton size="lg" label="View on GitHub" />
           <ProblemButton size="lg" />
         </div>
-
-        <div
-          style={{ animationDelay: "450ms" }}
-          className="hero-in mt-14 flex max-w-xl flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[1.25rem] border border-white/[0.08] bg-white/[0.02] px-4 py-3 text-[14px] text-muted"
-        >
-          <span className="text-fg">Paid amount</span>
-          <span className="font-mono text-fg">0.00</span>
-          <span className="text-faint">proved by the text</span>
-          <span className="rounded bg-accent/20 px-1.5 font-mono text-[#c9fff1]">$0.00</span>
-          <span className="text-faint">at characters 393 to 398 of the page</span>
-        </div>
-
-        <div className="mt-6 max-w-xl space-y-2 text-[15px] leading-7 text-faint">
-          <p>
-            Built so far is the referee. It reads remittances and finds denials on synthetic data. Grading real AI tools
-            against it comes next.
-          </p>
-          <p>All data in this project is synthetic. No real patients, providers or payers appear anywhere.</p>
-        </div>
       </div>
     </section>
   );
