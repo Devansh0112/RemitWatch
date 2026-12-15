@@ -2,7 +2,8 @@
 
   --reader oracle            replay the oracle replies (no model, no cost)
   --reader claude            call the model; needs `ant auth login` or ANTHROPIC_API_KEY
-  --replay DIR               re-score saved results in DIR without calling anything
+  --replay DIR               re-run extraction on the raw model replies saved in DIR,
+                             with the current code, without calling the model
 
 A claude run saves each ExtractionResult to data/eobs/runs/<model>/<claim>.json
 and writes docs/reports/extraction-accuracy-<model>.md. A replay rewrites the
@@ -18,12 +19,28 @@ from pathlib import Path
 
 from remitwatch.eval.score import format_report, score_page, summarize
 from remitwatch.extractor import ExtractionResult, extract
-from remitwatch.extractor.readers import ClaudeReader, OracleReader
+from remitwatch.extractor.locate import label_lines
+from remitwatch.extractor.readers import ClaudeReader, OracleReader, ReaderError
 from remitwatch.extractor.reply import ModelReply
 from remitwatch.reference import load_reference_data
 
 ROOT = Path(__file__).resolve().parent.parent
 EOBS = ROOT / "data" / "eobs"
+
+
+class SavedReplyReader:
+    """Replays the raw model reply saved for each page, so code changes can be re-scored for free."""
+
+    def __init__(self, pages: dict[str, str], saved: dict[str, ExtractionResult]) -> None:
+        self._by_page = {
+            label_lines(pages[cid]): (r.audit.raw_reply, r.audit.model) for cid, r in saved.items()
+        }
+
+    def read(self, labeled_page: str) -> tuple[str, str]:
+        raw, model = self._by_page[labeled_page]
+        if raw is None:
+            raise ReaderError("no reply was saved for this page")
+        return raw, model or "unknown"
 
 
 def main() -> None:
@@ -38,8 +55,10 @@ def main() -> None:
     pages = {cid: (EOBS / f"{cid}.txt").read_text(encoding="utf-8") for cid in sorted(oracle)}
 
     if args.replay:
-        results = {cid: ExtractionResult.model_validate_json((args.replay / f"{cid}.json").read_text())
-                   for cid in pages}
+        saved = {cid: ExtractionResult.model_validate_json((args.replay / f"{cid}.json").read_text())
+                 for cid in pages}
+        reader = SavedReplyReader(pages, saved)
+        results = {cid: extract(text, reader, ref) for cid, text in pages.items()}
         label = args.replay.name
     else:
         reader = OracleReader(pages, oracle) if args.reader == "oracle" else ClaudeReader(model=args.model)

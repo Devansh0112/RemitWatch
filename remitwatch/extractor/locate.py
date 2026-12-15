@@ -53,6 +53,26 @@ def _joins(line: str, i: int, step: int) -> bool:
     return False
 
 
+def appearances(line_text: str, text: str) -> list[int]:
+    """Start offsets (within the line) of every appearance of text, token or not.
+
+    The model sometimes counts occurrences this way. The one picked must still
+    be a whole token.
+    """
+    if not text:
+        return []
+    starts: list[int] = []
+    i = line_text.find(text)
+    while i != -1:
+        starts.append(i)
+        i = line_text.find(text, i + 1)
+    return starts
+
+
+def is_token(line_text: str, start: int, text: str) -> bool:
+    return not _joins(line_text, start - 1, -1) and not _joins(line_text, start + len(text), 1)
+
+
 def count_tokens(line_text: str, text: str) -> list[int]:
     """Start offsets (within the line) of whole-token matches of text."""
     if not text:
@@ -68,7 +88,7 @@ def count_tokens(line_text: str, text: str) -> list[int]:
 
 
 def find_quote(source: str, line: str, text: str, occurrence: int) -> Span | None:
-    """Find the occurrence-th whole-token match of text on the labelled line."""
+    """Find the occurrence-th match of text on the labelled line, as a whole token."""
     m = _LABEL.match(line or "")
     if m is None or not text or occurrence < 1:
         return None
@@ -77,8 +97,16 @@ def find_quote(source: str, line: str, text: str, occurrence: int) -> Span | Non
     if not 0 <= index < len(bounds):
         return None
     start, end = bounds[index]
-    starts = count_tokens(source[start:end], text)
-    if occurrence > len(starts):
-        return None
-    s = start + starts[occurrence - 1]
-    return Span(start=s, end=s + len(text), text=text)
+    line_text = source[start:end]
+    # Models count occurrences two ways: among whole tokens only, or among every
+    # appearance. Every candidate is the same text, so both give the same value;
+    # only the span's column can differ. Try whole tokens first, then every appearance.
+    tokens = count_tokens(line_text, text)
+    if occurrence <= len(tokens):
+        pos = tokens[occurrence - 1]
+    else:
+        every = appearances(line_text, text)
+        if occurrence > len(every) or not is_token(line_text, every[occurrence - 1], text):
+            return None
+        pos = every[occurrence - 1]
+    return Span(start=start + pos, end=start + pos + len(text), text=text)

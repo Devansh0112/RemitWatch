@@ -128,3 +128,24 @@ def test_extra_claim_on_page_is_wrong():
     # the extra claim's ID is not proven by the page, so it went to review: held, not passed
     assert [o.outcome for o in outcomes if o.field == "extra_claim"] == ["held"]
     assert {o.outcome for o in outcomes if o.field != "extra_claim"} == {"right"}
+
+
+def test_replay_reruns_extraction_on_saved_replies(tmp_path):
+    from remitwatch.extractor.readers import OracleReader
+    from tests.oracle_fixtures import oracle_reply
+
+    ids = claim_ids()
+    reader = OracleReader({c: page(c) for c in ids}, {c: oracle_reply(c) for c in ids})
+    runs = tmp_path / "saved-model"
+    runs.mkdir()
+    for cid in ids:
+        result = extract(page(cid), reader, REF)
+        # make the saved result itself look held, so only a re-run can score it right
+        held = result.model_copy(update={"claims": []})
+        (runs / f"{cid}.json").write_text(held.model_dump_json())
+    out = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "run_accuracy.py"), "--replay", str(runs)],
+        check=True, capture_output=True, text=True, cwd=tmp_path,
+    ).stdout
+    assert "Held for review: 0.0%" in out
+    (ROOT / "docs" / "reports" / "extraction-accuracy-saved-model.md").unlink()
