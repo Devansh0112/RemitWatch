@@ -1,0 +1,82 @@
+"""The extraction service: page text in, checked extracted remittances out.
+
+The model only reads. Code proves every value, calls assemble() with Span
+proofs only, then checks codes, line balance and claim totals.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from remitwatch.extraction import VerificationResult, source_hash
+from remitwatch.extractor.build import build_and_assemble
+from remitwatch.extractor.checks import check_lines, check_totals
+from remitwatch.extractor.locate import label_lines
+from remitwatch.extractor.readers import INSTRUCTIONS_VERSION, PageReader, ReaderError
+from remitwatch.extractor.reply import ModelReply
+from remitwatch.reference import ReferenceData
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ClaimResult(_Out):
+    reported_claim_id: str | None
+    result: VerificationResult
+    totals_checked: bool
+
+
+class AuditRecord(_Out):
+    source_sha256: str
+    model: str | None
+    instructions_version: str
+    raw_reply: str | None
+    table_versions: dict[str, str]
+    failure: str | None
+
+
+class ExtractionResult(_Out):
+    claims: list[ClaimResult]
+    audit: AuditRecord
+
+
+def extract(source: str, reader: PageReader, ref: ReferenceData) -> ExtractionResult:
+    audit = {
+        "source_sha256": source_hash(source),
+        "model": None,
+        "instructions_version": INSTRUCTIONS_VERSION,
+        "raw_reply": None,
+        "table_versions": ref.versions,
+        "failure": None,
+    }
+
+    def failed(reason: str) -> ExtractionResult:
+        return ExtractionResult(claims=[], audit=AuditRecord(**{**audit, "failure": reason}))
+
+    try:
+        raw, model = reader.read(label_lines(source))
+    except ReaderError as exc:
+        return failed(f"reader failed: {exc}")
+    audit.update(model=model, raw_reply=raw)
+    try:
+        reply = ModelReply.model_validate_json(raw)
+    except ValidationError as exc:
+        return failed(f"reply has the wrong shape: {exc.error_count()} errors")
+    if not reply.claims:
+        return failed("reply holds no claims")
+
+    claims: list[ClaimResult] = []
+    for claim in reply.claims:
+        result = build_and_assemble(claim, source, ref)
+        checked, problem = check_totals(claim, source)
+        if problem:
+            result = VerificationResult(
+                remittance=None, header_problems=[*result.header_problems, problem]
+            )
+        else:
+            result = check_lines(result, ref)
+        claims.append(
+            ClaimResult(reported_claim_id=claim.claim_id.value, result=result, totals_checked=checked)
+        )
+    return ExtractionResult(claims=claims, audit=AuditRecord(**audit))
