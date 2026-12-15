@@ -1,0 +1,136 @@
+{
+  "claims": [
+    {
+      "reported_claim_id": "CLM-0027",
+      "result": {
+        "remittance": {
+          "claim_id": {
+            "value": "CLM-0027",
+            "proof": {
+              "kind": "span",
+              "start": 792,
+              "end": 800,
+              "text": "CLM-0027"
+            }
+          },
+          "payer_id": {
+            "value": "PAYER-NORTHWIND",
+            "proof": {
+              "kind": "span",
+              "start": 0,
+              "end": 16,
+              "text": "NORTHWIND HEALTH"
+            }
+          },
+          "remit_date": {
+            "value": "2025-09-11",
+            "proof": {
+              "kind": "span",
+              "start": 142,
+              "end": 152,
+              "text": "09/11/2025"
+            }
+          },
+          "payer_claim_control_number": {
+            "value": "PCN0027100468",
+            "proof": {
+              "kind": "span",
+              "start": 806,
+              "end": 819,
+              "text": "PCN0027100468"
+            }
+          },
+          "lines": [
+            {
+              "line_number": 1,
+              "cpt": {
+                "value": "99213",
+                "proof": {
+                  "kind": "span",
+                  "start": 858,
+                  "end": 863,
+                  "text": "99213"
+                }
+              },
+              "billed_amount": {
+                "value": "150.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 873,
+                  "end": 879,
+                  "text": "150.00"
+                }
+              },
+              "allowed_amount": {
+                "value": "0.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 885,
+                  "end": 889,
+                  "text": "0.00"
+                }
+              },
+              "paid_amount": {
+                "value": "0.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 930,
+                  "end": 934,
+                  "text": "0.00"
+                }
+              },
+              "adjustments": [
+                {
+                  "group_code": {
+                    "value": "CO",
+                    "proof": {
+                      "kind": "span",
+                      "start": 907,
+                      "end": 909,
+                      "text": "CO"
+                    }
+                  },
+                  "carc": {
+                    "value": "27",
+                    "proof": {
+                      "kind": "span",
+                      "start": 910,
+                      "end": 912,
+                      "text": "27"
+                    }
+                  },
+                  "amount": {
+                    "value": "150.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 917,
+                      "end": 923,
+                      "text": "150.00"
+                    }
+                  }
+                }
+              ],
+              "rarcs": []
+            }
+          ],
+          "lines_in_review": [],
+          "source_sha256": "debea2f3da9c3e075b59201f3fc27da7e7567171198834c9898eea1419d54092"
+        },
+        "header_problems": []
+      },
+      "totals_checked": true
+    }
+  ],
+  "audit": {
+    "source_sha256": "debea2f3da9c3e075b59201f3fc27da7e7567171198834c9898eea1419d54092",
+    "model": "claude-opus-5-5",
+    "instructions_version": "2026-12-15.1",
+    "raw_reply": "{\"claims\":[{\"claim_id\":{\"value\":\"CLM-0027\",\"quote\":{\"text\":\"CLM-0027\",\"line\":\"L13\",\"occurrence\":1}},\"payer_name\":{\"value\":\"NORTHWIND HEALTH\",\"quote\":{\"text\":\"NORTHWIND HEALTH\",\"line\":\"L01\",\"occurrence\":1}},\"remit_date\":{\"value\":\"2025-09-11\",\"quote\":{\"text\":\"09/11/2025\",\"line\":\"L02\",\"occurrence\":1}},\"payer_claim_control_number\":{\"value\":\"PCN0027100468\",\"quote\":{\"text\":\"PCN0027100468\",\"line\":\"L13\",\"occurrence\":1}},\"total_billed\":{\"value\":\"150.00\",\"quote\":{\"text\":\"150.00\",\"line\":\"L15\",\"occurrence\":1}},\"total_paid\":{\"value\":\"0.00\",\"quote\":{\"text\":\"0.00\",\"line\":\"L15\",\"occurrence\":5}},\"lines\":[{\"cpt\":{\"value\":\"99213\",\"quote\":{\"text\":\"99213\",\"line\":\"L14\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"150.00\",\"quote\":{\"text\":\"150.00\",\"line\":\"L14\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"0.00\",\"quote\":{\"text\":\"0.00\",\"line\":\"L14\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"0.00\",\"quote\":{\"text\":\"0.00\",\"line\":\"L14\",\"occurrence\":4}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L14\",\"occurrence\":1}},\"carc\":{\"value\":\"27\",\"quote\":{\"text\":\"27\",\"line\":\"L14\",\"occurrence\":1}},\"amount\":{\"value\":\"150.00\",\"quote\":{\"text\":\"150.00\",\"line\":\"L14\",\"occurrence\":2}}}],\"rarcs\":[]}]}]}",
+    "table_versions": {
+      "carc": "2026-12-14",
+      "rarc": "2026-12-14",
+      "payers": "2026-12-14"
+    },
+    "failure": null
+  }
+}

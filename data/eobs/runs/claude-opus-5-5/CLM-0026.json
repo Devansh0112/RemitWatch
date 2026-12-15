@@ -1,0 +1,165 @@
+{
+  "claims": [
+    {
+      "reported_claim_id": "CLM-0026",
+      "result": {
+        "remittance": {
+          "claim_id": {
+            "value": "CLM-0026",
+            "proof": {
+              "kind": "span",
+              "start": 133,
+              "end": 141,
+              "text": "CLM-0026"
+            }
+          },
+          "payer_id": {
+            "value": "PAYER-ACME",
+            "proof": {
+              "kind": "span",
+              "start": 0,
+              "end": 16,
+              "text": "Acme Health Plan"
+            }
+          },
+          "remit_date": {
+            "value": "2025-11-05",
+            "proof": {
+              "kind": "span",
+              "start": 58,
+              "end": 68,
+              "text": "11/05/2025"
+            }
+          },
+          "payer_claim_control_number": {
+            "value": "PCN0026776257",
+            "proof": {
+              "kind": "span",
+              "start": 112,
+              "end": 125,
+              "text": "PCN0026776257"
+            }
+          },
+          "lines": [
+            {
+              "line_number": 1,
+              "cpt": {
+                "value": "99213",
+                "proof": {
+                  "kind": "span",
+                  "start": 363,
+                  "end": 368,
+                  "text": "99213"
+                }
+              },
+              "billed_amount": {
+                "value": "150.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 371,
+                  "end": 378,
+                  "text": "$150.00"
+                }
+              },
+              "allowed_amount": {
+                "value": "92.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 383,
+                  "end": 389,
+                  "text": "$92.00"
+                }
+              },
+              "paid_amount": {
+                "value": "62.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 395,
+                  "end": 401,
+                  "text": "$62.00"
+                }
+              },
+              "adjustments": [
+                {
+                  "group_code": {
+                    "value": "CO",
+                    "proof": {
+                      "kind": "span",
+                      "start": 407,
+                      "end": 409,
+                      "text": "CO"
+                    }
+                  },
+                  "carc": {
+                    "value": "45",
+                    "proof": {
+                      "kind": "span",
+                      "start": 413,
+                      "end": 415,
+                      "text": "45"
+                    }
+                  },
+                  "amount": {
+                    "value": "58.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 422,
+                      "end": 428,
+                      "text": "$58.00"
+                    }
+                  }
+                },
+                {
+                  "group_code": {
+                    "value": "PR",
+                    "proof": {
+                      "kind": "span",
+                      "start": 484,
+                      "end": 486,
+                      "text": "PR"
+                    }
+                  },
+                  "carc": {
+                    "value": "3",
+                    "proof": {
+                      "kind": "span",
+                      "start": 490,
+                      "end": 491,
+                      "text": "3"
+                    }
+                  },
+                  "amount": {
+                    "value": "30.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 499,
+                      "end": 505,
+                      "text": "$30.00"
+                    }
+                  }
+                }
+              ],
+              "rarcs": []
+            }
+          ],
+          "lines_in_review": [],
+          "source_sha256": "0f803d08519a77c7546deb0522965559be558cf83f270f607336743932cb6690"
+        },
+        "header_problems": []
+      },
+      "totals_checked": true
+    }
+  ],
+  "audit": {
+    "source_sha256": "0f803d08519a77c7546deb0522965559be558cf83f270f607336743932cb6690",
+    "model": "claude-opus-5-5",
+    "instructions_version": "2026-12-15.1",
+    "raw_reply": "{\"claims\":[{\"claim_id\":{\"value\":\"CLM-0026\",\"quote\":{\"text\":\"CLM-0026\",\"line\":\"L04\",\"occurrence\":1}},\"payer_name\":{\"value\":\"Acme Health Plan\",\"quote\":{\"text\":\"Acme Health Plan\",\"line\":\"L01\",\"occurrence\":1}},\"remit_date\":{\"value\":\"2025-11-05\",\"quote\":{\"text\":\"11/05/2025\",\"line\":\"L02\",\"occurrence\":1}},\"payer_claim_control_number\":{\"value\":\"PCN0026776257\",\"quote\":{\"text\":\"PCN0026776257\",\"line\":\"L03\",\"occurrence\":1}},\"total_billed\":{\"value\":\"150.00\",\"quote\":{\"text\":\"$150.00\",\"line\":\"L12\",\"occurrence\":1}},\"total_paid\":{\"value\":\"62.00\",\"quote\":{\"text\":\"$62.00\",\"line\":\"L12\",\"occurrence\":1}},\"lines\":[{\"cpt\":{\"value\":\"99213\",\"quote\":{\"text\":\"99213\",\"line\":\"L10\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"150.00\",\"quote\":{\"text\":\"$150.00\",\"line\":\"L10\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"92.00\",\"quote\":{\"text\":\"$92.00\",\"line\":\"L10\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"62.00\",\"quote\":{\"text\":\"$62.00\",\"line\":\"L10\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L10\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L10\",\"occurrence\":1}},\"amount\":{\"value\":\"58.00\",\"quote\":{\"text\":\"$58.00\",\"line\":\"L10\",\"occurrence\":1}}},{\"group_code\":{\"value\":\"PR\",\"quote\":{\"text\":\"PR\",\"line\":\"L11\",\"occurrence\":1}},\"carc\":{\"value\":\"3\",\"quote\":{\"text\":\"3\",\"line\":\"L11\",\"occurrence\":1}},\"amount\":{\"value\":\"30.00\",\"quote\":{\"text\":\"$30.00\",\"line\":\"L11\",\"occurrence\":1}}}],\"rarcs\":[]}]}]}",
+    "table_versions": {
+      "carc": "2026-12-14",
+      "rarc": "2026-12-14",
+      "payers": "2026-12-14"
+    },
+    "failure": null
+  }
+}

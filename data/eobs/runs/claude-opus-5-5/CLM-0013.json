@@ -1,0 +1,165 @@
+{
+  "claims": [
+    {
+      "reported_claim_id": "CLM-0013",
+      "result": {
+        "remittance": {
+          "claim_id": {
+            "value": "CLM-0013",
+            "proof": {
+              "kind": "span",
+              "start": 271,
+              "end": 279,
+              "text": "CLM-0013"
+            }
+          },
+          "payer_id": {
+            "value": "PAYER-BLUEPEAK",
+            "proof": {
+              "kind": "span",
+              "start": 0,
+              "end": 18,
+              "text": "BluePeak Insurance"
+            }
+          },
+          "remit_date": {
+            "value": "2025-04-02",
+            "proof": {
+              "kind": "span",
+              "start": 110,
+              "end": 121,
+              "text": "02-Apr-2025"
+            }
+          },
+          "payer_claim_control_number": {
+            "value": "PCN0013462403",
+            "proof": {
+              "kind": "span",
+              "start": 306,
+              "end": 319,
+              "text": "PCN0013462403"
+            }
+          },
+          "lines": [
+            {
+              "line_number": 1,
+              "cpt": {
+                "value": "99214",
+                "proof": {
+                  "kind": "span",
+                  "start": 373,
+                  "end": 378,
+                  "text": "99214"
+                }
+              },
+              "billed_amount": {
+                "value": "220.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 403,
+                  "end": 409,
+                  "text": "220.00"
+                }
+              },
+              "allowed_amount": {
+                "value": "131.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 423,
+                  "end": 429,
+                  "text": "131.00"
+                }
+              },
+              "paid_amount": {
+                "value": "101.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 499,
+                  "end": 505,
+                  "text": "101.00"
+                }
+              },
+              "adjustments": [
+                {
+                  "group_code": {
+                    "value": "CO",
+                    "proof": {
+                      "kind": "span",
+                      "start": 444,
+                      "end": 446,
+                      "text": "CO"
+                    }
+                  },
+                  "carc": {
+                    "value": "45",
+                    "proof": {
+                      "kind": "span",
+                      "start": 447,
+                      "end": 449,
+                      "text": "45"
+                    }
+                  },
+                  "amount": {
+                    "value": "89.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 452,
+                      "end": 457,
+                      "text": "89.00"
+                    }
+                  }
+                },
+                {
+                  "group_code": {
+                    "value": "PR",
+                    "proof": {
+                      "kind": "span",
+                      "start": 472,
+                      "end": 474,
+                      "text": "PR"
+                    }
+                  },
+                  "carc": {
+                    "value": "3",
+                    "proof": {
+                      "kind": "span",
+                      "start": 475,
+                      "end": 476,
+                      "text": "3"
+                    }
+                  },
+                  "amount": {
+                    "value": "30.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 480,
+                      "end": 485,
+                      "text": "30.00"
+                    }
+                  }
+                }
+              ],
+              "rarcs": []
+            }
+          ],
+          "lines_in_review": [],
+          "source_sha256": "3d520d2be1fb163d074084a51fc4e5a440a39b45f2a99b18d7e00419a2547c88"
+        },
+        "header_problems": []
+      },
+      "totals_checked": true
+    }
+  ],
+  "audit": {
+    "source_sha256": "3d520d2be1fb163d074084a51fc4e5a440a39b45f2a99b18d7e00419a2547c88",
+    "model": "claude-opus-5-5",
+    "instructions_version": "2026-12-15.1",
+    "raw_reply": "{\"claims\":[{\"claim_id\":{\"value\":\"CLM-0013\",\"quote\":{\"text\":\"CLM-0013\",\"line\":\"L08\",\"occurrence\":1}},\"payer_name\":{\"value\":\"BluePeak Insurance\",\"quote\":{\"text\":\"BluePeak Insurance\",\"line\":\"L01\",\"occurrence\":1}},\"remit_date\":{\"value\":\"2025-04-02\",\"quote\":{\"text\":\"02-Apr-2025\",\"line\":\"L04\",\"occurrence\":1}},\"payer_claim_control_number\":{\"value\":\"PCN0013462403\",\"quote\":{\"text\":\"PCN0013462403\",\"line\":\"L08\",\"occurrence\":1}},\"total_billed\":{\"value\":\"220.00\",\"quote\":{\"text\":\"220.00\",\"line\":\"L19\",\"occurrence\":1}},\"total_paid\":{\"value\":\"101.00\",\"quote\":{\"text\":\"101.00\",\"line\":\"L20\",\"occurrence\":1}},\"lines\":[{\"cpt\":{\"value\":\"99214\",\"quote\":{\"text\":\"99214\",\"line\":\"L12\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"220.00\",\"quote\":{\"text\":\"220.00\",\"line\":\"L13\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"131.00\",\"quote\":{\"text\":\"131.00\",\"line\":\"L14\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"101.00\",\"quote\":{\"text\":\"101.00\",\"line\":\"L17\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L15\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L15\",\"occurrence\":1}},\"amount\":{\"value\":\"89.00\",\"quote\":{\"text\":\"89.00\",\"line\":\"L15\",\"occurrence\":1}}},{\"group_code\":{\"value\":\"PR\",\"quote\":{\"text\":\"PR\",\"line\":\"L16\",\"occurrence\":1}},\"carc\":{\"value\":\"3\",\"quote\":{\"text\":\"3\",\"line\":\"L16\",\"occurrence\":1}},\"amount\":{\"value\":\"30.00\",\"quote\":{\"text\":\"30.00\",\"line\":\"L16\",\"occurrence\":1}}}],\"rarcs\":[]}]}]}",
+    "table_versions": {
+      "carc": "2026-12-14",
+      "rarc": "2026-12-14",
+      "payers": "2026-12-14"
+    },
+    "failure": null
+  }
+}
