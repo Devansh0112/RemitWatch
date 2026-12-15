@@ -15,9 +15,9 @@ The full problem statement, the market today and where RemitWatch fits are in [H
 | Part | What it does | Status |
 |---|---|---|
 | Golden dataset | 50 synthetic claims and remittances with an answer key. Every tool is scored against it. | Done |
-| Shared schema | Plain models, the extraction layer with spans, and reference tables for codes and payers. | In design |
-| Extraction service | Messy EOB text in, typed remittance with source spans out. | Not started |
-| Deterministic matcher | Reads plain values and finds denials. No LLM. | Not started |
+| Shared schema | Plain models, the extraction layer with spans, and reference tables for codes and payers. | Done |
+| Extraction service | Messy EOB text in, typed remittance with source spans out. | Done |
+| Deterministic matcher | Reads plain values and finds denials. No LLM. | Done |
 
 ## Golden dataset
 
@@ -56,6 +56,7 @@ docs/problem-and-solutions.md  problem statement, market and vision
 docs/design/                design documents
 docs/superpowers/specs/     build specs
 LOG.md                      daily build log
+site/                       landing page (Next.js), deployed on Vercel with Root Directory = site
 ```
 
 ## Design
