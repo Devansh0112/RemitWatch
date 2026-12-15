@@ -1,0 +1,17 @@
+Acme Health Plan - Provider Remittance Advice
+Remit date: 03/24/2025     Check: 0004441
+Payer claim control no: PCN0041556211
+Claim: CLM-0041
+Patient: SYN-Reese Novak    Member: M000041
+Provider: SYN RIVERSIDE FAMILY MEDICINE (NPI 0000000101)
+Date of service: 03/01/2025
+
+Ln | CPT   | Billed    | Allowed   | Paid      | Grp | Reason | Adj amount | Remark
+1  | 99214 | $220.00   | $131.00   | $64.80    | CO  | 45     | $89.00     |
+   |       |           |           |           | PR  | 1      | $40.00     |
+   |       |           |           |           | PR  | 2      | $26.20     |
+2  | 93000 | $80.00    | $17.00    | $17.00    | CO  | 45     | $63.00     |
+Totals    | $300.00   |           | $81.80    |
+
+Patient responsibility: $66.20
+Thank you for being an Acme Health Plan provider.

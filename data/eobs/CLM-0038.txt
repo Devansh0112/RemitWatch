@@ -1,0 +1,22 @@
+BluePeak Insurance
+Provider Remittance Statement
+2200 Harbor Way, Suite 300, Portland, OR 97201
+Payment date: 25-Jul-2025          Check number: 0004438
+Payee: SYN Riverside Family Medicine    NPI: 0000000103
+
+Patient: SYN-Casey Fischer     Member ID: M000038
+Claim number: CLM-0038          Payer control #: PCN0038847696
+Date of service: 02-Jul-2025
+
+Service 1
+  Procedure: 71046   Units: 1
+  Billed:    120.00
+  Allowed:   38.00
+  Adjustment: CO 45   82.00
+  Paid:      38.00
+
+Claim total billed: 120.00
+Claim total paid:   38.00
+Patient responsibility: 0.00
+
+Questions about this statement? Call 1-800-555-0190 or write to the address above.

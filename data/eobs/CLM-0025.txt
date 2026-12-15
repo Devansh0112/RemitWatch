@@ -1,0 +1,14 @@
+Acme Health Plan - Provider Remittance Advice
+Remit date: 07/23/2025     Check: 0004425
+Payer claim control no: PCN0025399518
+Claim: CLM-0025
+Patient: SYN-Parker Ito    Member: M000025
+Provider: SYN RIVERSIDE FAMILY MEDICINE (NPI 0000000103)
+Date of service: 07/01/2025
+
+Ln | CPT   | Billed    | Allowed   | Paid      | Grp | Reason | Adj amount | Remark
+1  | 71046 | $120.00   | —         | $0.00     | CO  | 11     | $120.00    |
+Totals    | $120.00   |           | $0.00     |
+
+Patient responsibility: $0.00
+Thank you for being an Acme Health Plan provider.

@@ -1,0 +1,26 @@
+BluePeak Insurance
+Provider Remittance Statement
+2200 Harbor Way, Suite 300, Portland, OR 97201
+Payment date: 10-Nov-2025          Check number: 0004450
+Payee: SYN Riverside Family Medicine    NPI: 0000000102
+
+Patient: SYN-Jordan Brandt     Member ID: M000050
+Claim number: CLM-0050          Payer control #: PCN0050170751
+Date of service: 12-Oct-2025
+
+Service 1
+  Procedure: 99213   Units: 1
+  Billed:    150.00
+  Allowed:   92.00
+  Adjustment: CO 45   58.00
+  Adjustment: PR 3    30.00
+  Paid:      62.00
+
+Notes
+  Line 1: MA01 - Notice of appeal rights
+
+Claim total billed: 150.00
+Claim total paid:   62.00
+Patient responsibility: 30.00
+
+Questions about this statement? Call 1-800-555-0190 or write to the address above.

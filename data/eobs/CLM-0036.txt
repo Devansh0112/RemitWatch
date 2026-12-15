@@ -1,0 +1,36 @@
+BluePeak Insurance
+Provider Remittance Statement
+2200 Harbor Way, Suite 300, Portland, OR 97201
+Payment date: 01-Jul-2025          Check number: 0004436
+Payee: SYN Riverside Family Medicine    NPI: 0000000101
+
+Patient: SYN-Emerson Kowalski     Member ID: M000036
+Claim number: CLM-0036          Payer control #: PCN0036992472
+Date of service: 09-Jun-2025
+
+Service 1
+  Procedure: 80053   Units: 1
+  Billed:    75.00
+  Allowed:   14.00
+  Adjustment: CO 45   61.00
+  Paid:      14.00
+
+Service 2
+  Procedure: 85025   Units: 1
+  Billed:    45.00
+  Allowed:   10.00
+  Adjustment: CO 45   35.00
+  Paid:      10.00
+
+Service 3
+  Procedure: 36415   Units: 1
+  Billed:    25.00
+  Allowed:   3.00
+  Adjustment: CO 45   22.00
+  Paid:      3.00
+
+Claim total billed: 145.00
+Claim total paid:   27.00
+Patient responsibility: 0.00
+
+Questions about this statement? Call 1-800-555-0190 or write to the address above.

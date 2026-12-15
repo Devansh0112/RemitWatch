@@ -1,0 +1,15 @@
+Acme Health Plan - Provider Remittance Advice
+Remit date: 11/05/2025     Check: 0004426
+Payer claim control no: PCN0026776257
+Claim: CLM-0026
+Patient: SYN-Parker Okafor    Member: M000026
+Provider: SYN RIVERSIDE FAMILY MEDICINE (NPI 0000000103)
+Date of service: 10/08/2025
+
+Ln | CPT   | Billed    | Allowed   | Paid      | Grp | Reason | Adj amount | Remark
+1  | 99213 | $150.00   | $92.00    | $62.00    | CO  | 45     | $58.00     |
+   |       |           |           |           | PR  | 3      | $30.00     |
+Totals    | $150.00   |           | $62.00    |
+
+Patient responsibility: $30.00
+Thank you for being an Acme Health Plan provider.
