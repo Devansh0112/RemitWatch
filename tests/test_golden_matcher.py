@@ -1,5 +1,6 @@
 """The matcher on all 50 golden claims, graded exactly against expected.json."""
 import json
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -64,6 +65,7 @@ def test_alerts_explain_nothing(results, claim_id, alert):
 def test_partial_claim(results):
     r = results["CLM-0008"]
     assert r.status == "partially_paid"
+    assert r.appeal_deadline == date(2025, 10, 13)  # BluePeak, 60 days from 2025-08-14
     assert [(d.group_code, d.carc) for d in r.lines[1].denials] == [("CO", "50")]
 
 
@@ -72,20 +74,20 @@ def test_near_misses_stay_paid(results, claim_id):
     assert results[claim_id].status == "paid"
 
 
-@pytest.mark.parametrize("claim_id, group, carc, category, remarks", [
-    ("CLM-0003", "CO", "197", "prior_auth", []),
-    ("CLM-0006", "CO", "50", "medical_necessity", []),
-    ("CLM-0010", "CO", "29", "timely_filing", []),
-    ("CLM-0014", "OA", "18", "duplicate", []),
-    ("CLM-0019", "CO", "97", "bundling", ["M80"]),
-    ("CLM-0022", "CO", "16", "missing_info", ["N290"]),
-    ("CLM-0025", "CO", "11", "coding_mismatch", []),
-    ("CLM-0027", "CO", "27", "eligibility", []),
+@pytest.mark.parametrize("claim_id, group, carc, category, remarks, deadline", [
+    ("CLM-0003", "CO", "197", "prior_auth", [], date(2025, 8, 30)),
+    ("CLM-0006", "CO", "50", "medical_necessity", [], date(2025, 5, 22)),
+    ("CLM-0010", "CO", "29", "timely_filing", [], date(2026, 9, 2)),
+    ("CLM-0014", "OA", "18", "duplicate", [], date(2025, 7, 14)),
+    ("CLM-0019", "CO", "97", "bundling", ["M80"], date(2025, 10, 14)),
+    ("CLM-0022", "CO", "16", "missing_info", ["N290"], date(2025, 10, 27)),
+    ("CLM-0025", "CO", "11", "coding_mismatch", [], date(2025, 11, 20)),
+    ("CLM-0027", "CO", "27", "eligibility", [], date(2026, 3, 10)),
 ])
-def test_planted_denials(results, claim_id, group, carc, category, remarks):
+def test_planted_denials(results, claim_id, group, carc, category, remarks, deadline):
     r = results[claim_id]
     assert r.status == "denied"
-    assert r.appeal_deadline is not None
+    assert r.appeal_deadline == deadline
     (line,) = r.lines
     assert [(d.group_code, d.carc, d.category) for d in line.denials] == [(group, carc, category)]
     assert line.remarks == remarks
