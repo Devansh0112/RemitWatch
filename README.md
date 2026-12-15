@@ -56,6 +56,7 @@ docs/problem-and-solutions.md  problem statement, market and vision
 docs/design/                design documents
 docs/superpowers/specs/     build specs
 LOG.md                      daily build log
+site/                       landing page (Next.js), deployed on Vercel with Root Directory = site
 ```
 
 ## Design

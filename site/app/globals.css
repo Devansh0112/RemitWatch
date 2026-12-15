@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #07080a;
+  --color-panel: #0c0e11;
+  --color-raised: #12151a;
+  --color-fg: #eef1f4;
+  --color-muted: #a3acb6;
+  --color-faint: #7d8691;
+  --color-accent: #3ee6c1;
+  --color-accent-deep: #1aa88a;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  background: var(--color-ink);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.glow-text {
+  background: linear-gradient(180deg, #ffffff 20%, #b9c3cc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.accent-text {
+  background: linear-gradient(90deg, #7ff5da, var(--color-accent) 50%, #22c3a0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.card {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.01));
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 1.25rem;
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4%, -6%, 0) scale(1.08); }
+}
+
+@keyframes scan {
+  0% { transform: translateY(-10%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(110%); opacity: 0; }
+}
+
+@keyframes span-pulse {
+  0%, 100% { background-color: transparent; box-shadow: none; color: inherit; }
+  40%, 60% {
+    background-color: color-mix(in oklab, var(--color-accent) 28%, transparent);
+    box-shadow: 0 0 18px color-mix(in oklab, var(--color-accent) 45%, transparent);
+    color: #eafff9;
+  }
+}
+
+@keyframes travel-x {
+  0% { left: 0%; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+
+@keyframes travel-y {
+  0% { top: 0%; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+
+.anim-drift { animation: drift 18s ease-in-out infinite; }
+.anim-scan { animation: scan 7s linear infinite; }
+.anim-span { animation: span-pulse 6s ease-in-out infinite; border-radius: 3px; }
+.anim-travel-x { animation: travel-x 5s linear infinite; }
+.anim-travel-y { animation: travel-y 5s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .anim-drift,
+  .anim-scan,
+  .anim-span,
+  .anim-travel-x,
+  .anim-travel-y {
+    animation: none !important;
+  }
+  .anim-scan,
+  .anim-travel-x,
+  .anim-travel-y {
+    display: none;
+  }
+}
