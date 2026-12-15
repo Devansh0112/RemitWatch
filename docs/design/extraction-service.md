@@ -11,7 +11,7 @@
 
 Build the service that reads the text of a provider remittance and returns an extracted remittance in the shared schema. Every value it returns points to the exact characters it was read from, and every value is checked against the page before anything reaches the matcher. A line the service cannot prove goes to review. It is never guessed.
 
-The service uses an LLM to read the page, because every payer lays out its remittance differently and fixed rules break when a layout changes ([why](#a2-why-fixed-rules-break)). The LLM only reads. Code finds where each value sits on the page, looks up the payer, and decides what passes. So the trust RemitWatch sells rests on checks in code, not on the model being right.
+The service uses an LLM to read the page, because every payer lays out its remittance differently and fixed rules break when a layout changes ([A2](#a2-why-fixed-rules-break)). The LLM only reads. Code finds where each value sits on the page, looks up the payer, and decides what passes. So the trust RemitWatch sells rests on checks in code, not on the model being right.
 
 The objective of this doc covers the following points.
 
@@ -26,7 +26,7 @@ The objective of this doc covers the following points.
 What this service must do.
 
 - **Prove every value.** The service returns no value without a span. For example, the paid amount `67.00` comes with the text `67.00` at the exact characters where it sits on the page.
-- **Let code find the positions.** The model copies the text it read and names the line it read it from. Code finds that text on that line and works out the positions. Models are good at copying text and bad at counting characters ([why](#a1-why-code-finds-the-positions)).
+- **Let code find the positions.** The model copies the text it read and names the line it read it from. Code finds that text on that line and works out the positions. Models are good at copying text and bad at counting characters ([A1](#a1-why-code-finds-the-positions)).
 - **Send doubt to review, one line at a time.** A line goes to review when a span is not found, a code is not in the lookup tables, or the line does not balance (billed equals paid plus adjustments). The other lines go on to the matcher. If the lines do not add up to the claim totals printed on the page, a line was likely left out, and the whole remittance goes to review.
 - **Let the lookup tables decide the payer.** The model copies the payer name as printed. The payer table says which payer that name belongs to. An unknown name sends the whole remittance to review.
 - **Treat the page as data.** Text on the page that reads like an instruction is never followed. The checks above catch a real value placed in the wrong field, whether the model slipped or the page tried to steer it.
@@ -73,7 +73,7 @@ flowchart LR
 
 The renderer reads the golden remittances and writes one remittance text per claim. It never changes the golden files. It also writes a page key that records what each page shows, which is what the scorer counts as the right answer. The two usually agree. They differ only where a layout leaves a value off the page, such as an allowed amount a payer does not print. The page key then expects a blank, even though the golden remittance has a number.
 
-Real remittances are dense rather than noisy. The text is clean, but it is packed into abbreviated columns, with the same amounts repeated in totals and the same codes repeated in a glossary ([why](#a3-what-real-remittances-look-like)). The renderer follows those conventions, with one layout per payer.
+Real remittances are dense rather than noisy. The text is clean, but it is packed into abbreviated columns, with the same amounts repeated in totals and the same codes repeated in a glossary ([A3](#a3-what-real-remittances-look-like)). The renderer follows those conventions, with one layout per payer.
 
 - **Northwind Health** follows the Medicare paper remittance closely. Abbreviated columns, group code and reason code printed together with the amount (`CO-45 58.00`), compact dates, and a glossary at the end.
 - **BluePeak Insurance** prints one block per service line, with each value on its own labeled row, and remark codes in a notes section under the claim.
@@ -160,9 +160,9 @@ Each decision below lists the options we weighed with their pros and cons, follo
 | Option | Pros | Cons |
 |---|---|---|
 | **The model quotes the text and names its line, and code finds the positions (chosen)** | Code counts positions exactly. A wrong quote is simply not found, so it fails on its own. | The same text can appear more than once on a line, so the model must say which one it means. |
-| The model returns the positions itself | No search step. | Models do not see single characters, so positions come out wrong and correct values go to review ([why](#a1-why-code-finds-the-positions)). |
+| The model returns the positions itself | No search step. | Models do not see single characters, so positions come out wrong and correct values go to review ([A1](#a1-why-code-finds-the-positions)). |
 | Code finds candidate values first, and the model picks from a numbered list | Every span is right by construction. | Code has to spot every value ahead of time, which is the hard part we wanted the model for. It breaks on any layout the rules did not expect. |
-| The model API's own citation feature | Positions come from the API, not the model. | On plain text it cites whole sentences, not single values, and it cannot be combined with a fixed reply shape ([why](#a4-why-not-the-citation-feature)). |
+| The model API's own citation feature | Positions come from the API, not the model. | On plain text it cites whole sentences, not single values, and it cannot be combined with a fixed reply shape ([A4](#a4-why-not-the-citation-feature)). |
 
 Letting the model read and letting code count splits the work by what each does reliably. The citation feature does the counting for us, but a sentence is too coarse when one line holds a billed amount, an allowed amount and a paid amount side by side.
 
@@ -211,17 +211,17 @@ The payer decides the appeal deadline, so a wrong payer is a costly silent error
 | **Check that the lines add up to the claim totals printed on the page (chosen)** | Uses what the page already says, with no layout rules. A dropped line breaks the sum. The same check later catches a line read under the wrong claim. | A page that prints no claim totals cannot be checked this way. |
 | Compare the number of lines with the claim the provider sent | Uses a source independent of the page. | Payers split, merge and drop lines, so correct remittances would go to review. Ties the extractor to claims data it does not otherwise need. |
 
-A dropped denied line is a missed denial, the costliest failure RemitWatch can have, and none of the line checks can see a line that is not there. Paper remittances print totals for each claim ([why](#a3-what-real-remittances-look-like)), so checking the lines against them is one more check in code against what the page says. Leaving it to the accuracy score was not an option, because the score only exists while we test against the golden set.
+A dropped denied line is a missed denial, the costliest failure RemitWatch can have, and none of the line checks can see a line that is not there. Paper remittances print totals for each claim ([A3](#a3-what-real-remittances-look-like)), so checking the lines against them is one more check in code against what the page says. Leaving it to the accuracy score was not an option, because the score only exists while we test against the golden set.
 
 ### How text that tries to steer the model is handled
 
 | Option | Pros | Cons |
 |---|---|---|
 | **The page is marked as data, then code checks spans, codes and balance, and planted attacks are part of the test set (chosen)** | Catches a real value placed in the wrong field, whether an attack or an honest slip caused it. Measured, not assumed. | The balance check is new work in this service. A wrong code that still balances gets through the checks and shows up only in the score. |
-| Scan the page for text that reads like an instruction, and send it to review | Stops obvious attempts before the model reads them. | Real remittances carry free text such as payer announcements, so innocent pages get flagged ([why](#a3-what-real-remittances-look-like)). Reworded attacks get past it. |
+| Scan the page for text that reads like an instruction, and send it to review | Stops obvious attempts before the model reads them. | Real remittances carry free text such as payer announcements, so innocent pages get flagged ([A3](#a3-what-real-remittances-look-like)). Reworded attacks get past it. |
 | Rely on the span check alone | No extra work. | Does not catch a real value in the wrong field, which is exactly what an attack would aim for. |
 
-No method reliably stops a model from following text in its input, so the goal is to limit the damage ([why](#a5-why-checks-after-the-model)). Here the only damage possible is a wrong value, and checking values in code is something we can do reliably. A scan before the model would guess at intent, while the checks after it test facts.
+No method reliably stops a model from following text in its input, so the goal is to limit the damage ([A5](#a5-why-checks-after-the-model)). Here the only damage possible is a wrong value, and checking values in code is something we can do reliably. A scan before the model would guess at intent, while the checks after it test facts.
 
 ### How accuracy is scored
 
@@ -231,13 +231,13 @@ No method reliably stops a model from following text in its input, so the goal i
 | One accuracy percentage per field, with review counted as wrong | One easy number. | Punishes the extractor for holding back when unsure, so tuning for the score pushes it to guess. |
 | Whole claim right or wrong | Strict and simple. | Hides which field fails, so it does not say what to fix. |
 
-Scoring that gives no credit for holding back rewards guessing ([why](#a6-why-review-is-not-counted-as-wrong)). RemitWatch exists to stop guessed values from reaching the matcher, so its own score must not reward them.
+Scoring that gives no credit for holding back rewards guessing ([A6](#a6-why-review-is-not-counted-as-wrong)). RemitWatch exists to stop guessed values from reaching the matcher, so its own score must not reward them.
 
 ## Cross-cutting concerns
 
 ### Privacy
 
-The page the model reads is the raw remittance, so it carries the patient's name and member ID. Sending it to a model provider shares patient data with that provider. Under HIPAA a provider that receives and processes this data for us is a business associate, so real remittances can only go to a model provider that has signed a business associate agreement (BAA) ([why](#a7-why-the-model-provider-needs-a-baa)). This project uses synthetic data only.
+The page the model reads is the raw remittance, so it carries the patient's name and member ID. Sending it to a model provider shares patient data with that provider. Under HIPAA a provider that receives and processes this data for us is a business associate, so real remittances can only go to a model provider that has signed a business associate agreement (BAA) ([A7](#a7-why-the-model-provider-needs-a-baa)). This project uses synthetic data only.
 
 The reply has no place for a name. Its fixed shape holds the claim ID, the payer, dates, codes and amounts, so the model has nowhere to put a name even if it reads one. What leaves the service follows the same rule as the schema, a patient ID and never a name.
 
@@ -255,7 +255,7 @@ With these, a past result can be rerun and explained, even after the model, the 
 
 ### Repeatable results
 
-A model can give different replies to the same page on different runs, even with settings meant to stop that ([why](#a8-why-replies-can-change-between-runs)). So nothing that has to be exact depends on the model. Finding positions, the payer lookup, the checks and the review rules are all code, and the same reply always gives the same result. The tests use recorded model replies for that reason. The live accuracy run uses the real model, and it saves every reply so the score can be explained later.
+A model can give different replies to the same page on different runs, even with settings meant to stop that ([A8](#a8-why-replies-can-change-between-runs)). So nothing that has to be exact depends on the model. Finding positions, the payer lookup, the checks and the review rules are all code, and the same reply always gives the same result. The tests use recorded model replies for that reason. The live accuracy run uses the real model, and it saves every reply so the score can be explained later.
 
 ### When the model call fails
 
@@ -309,7 +309,7 @@ The run saves every reply. A later run with a different model or new instruction
 | **A wrong code that still balances** | The model reads `CO-97` as `CO-50` on a line where the amount is the same. The span is real, the code is in the table and the line balances, so every check passes. | The accuracy run counts these as wrong values that passed, the number we watch most. If it is not zero, a check that compares the line's codes with a second independent read is future work. |
 | **Our layouts are tidier than real ones** | The three layouts follow documented conventions, but real payers vary far more. A high score here could drop on real pages. | Report the score as a score on our layouts only. Add layouts built from real remittances as they become available, and track the review rate per payer. |
 | **Instructions tuned to our layouts** | The instructions to the model get adjusted until the three layouts score well, and then fail on a fourth. | Keep the instructions free of anything specific to one layout. Hold back one layout from tuning once there are more than three. |
-| **Lines that should not balance** | Real remittances can put an adjustment at the claim level instead of on a line, so a line that is correct on the page does not balance on its own and goes to review. | Line level balance is what the paper remittance rules require ([why](#a9-why-lines-should-balance)), so this should be rare. The review reason names the gap, and a per payer review rate shows it if a payer does it often. Claim level adjustments in the schema are future work. |
+| **Lines that should not balance** | Real remittances can put an adjustment at the claim level instead of on a line, so a line that is correct on the page does not balance on its own and goes to review. | Line level balance is what the paper remittance rules require ([A9](#a9-why-lines-should-balance)), so this should be rare. The review reason names the gap, and a per payer review rate shows it if a payer does it often. Claim level adjustments in the schema are future work. |
 | **A printed value reported as blank** | The model reports a printed allowed amount or payer claim number as blank. A blank has no span, so no check catches it. | Neither field feeds the matcher. The scorer counts wrong blanks on their own. If either field starts to feed the matcher, a blank in it goes to review. |
 | **A page with no claim totals** | A payer prints no totals for each claim, so a line left out by the model cannot be caught. | Paper remittances normally print them. A remittance checked without totals is marked so in its audit record, and the per payer rate of such remittances shows if a payer never prints them. |
 | **Payer names change** | A payer prints its name a new way and every remittance from it goes to review until the table is updated. | Each one goes to review rather than being guessed. The per payer review rate shows a jump the same day. |
