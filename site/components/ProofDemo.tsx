@@ -14,13 +14,13 @@ const NOTES: Record<string, string> = {
   payer_id: "The model quotes the name as printed. The payer table, not the model, turns it into PAYER-ACME.",
   remit_date: "Printed as 06/16/2025 and stored as 2025-06-16. Code checks that both say the same date.",
   payer_claim_control_number: "The payer's own number for this claim, quoted exactly as printed.",
-  cpt: "The procedure code for the office visit.",
+  cpt: "The CPT code, the standard code for what was done. 99213 is the office visit.",
   billed_amount: "$150.00 on the page and 150.00 in the data agree. A value that disagrees with its quote gets no span.",
   paid_amount: "The payer paid nothing on this line.",
-  group_code: "CO is a contractual obligation. CO with any reason code other than 45 is a denial.",
-  carc: "Found as a whole token on the named line, so 97 can never match inside another number.",
+  group_code: "CO is the group code for a contractual obligation. CO with any reason code other than 45 is a denial.",
+  carc: "Reason code 97 means paid as part of another service. It is matched as a whole token, so 97 never matches inside another number.",
   amount: "The line balances. 150.00 billed equals 0.00 paid plus 150.00 in adjustments.",
-  rarc: "M80 sits on the line beside the adjustment, as in X12. The matcher pairs it with the denial.",
+  rarc: "M80 is a remark code. It says the service is not covered when done with another the same day. It sits on the line, as in the X12 code standard.",
   [BLANK_KEY]: "This layout prints a blank here. It is stored as blank, never as zero. A blank has no text, so it has no span.",
 };
 
@@ -63,21 +63,32 @@ export function ProofDemo() {
   const segments = useMemo(buildSegments, []);
   const [active, setActive] = useState<string>("carc");
   const [touched, setTouched] = useState(false);
+  const [wide, setWide] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-120px" });
   const reduce = useReducedMotion();
 
+  // Auto advance only on wider screens. On a phone the demo waits for a tap.
   useEffect(() => {
-    if (touched || reduce || !inView) return;
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (touched || reduce || !inView || !wide) return;
     const id = window.setInterval(() => {
       setActive((cur) => ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length]);
     }, 2400);
     return () => window.clearInterval(id);
-  }, [touched, reduce, inView]);
+  }, [touched, reduce, inView, wide]);
 
   const preRef = useRef<HTMLPreElement>(null);
   useEffect(() => {
     const pre = preRef.current;
+    if (!touched && !wide) return;
     const el = pre?.querySelector<HTMLElement>("[data-active='true']");
     if (!pre || !el || pre.scrollWidth <= pre.clientWidth) return;
     const left = el.offsetLeft;
@@ -85,7 +96,7 @@ export function ProofDemo() {
     if (left < pre.scrollLeft + 16 || right > pre.scrollLeft + pre.clientWidth - 16) {
       pre.scrollTo({ left: Math.max(0, left - pre.clientWidth / 2 + el.offsetWidth / 2), behavior: reduce ? "auto" : "smooth" });
     }
-  }, [active, reduce]);
+  }, [active, reduce, touched, wide]);
 
   const pick = (key: string) => {
     setTouched(true);
@@ -101,14 +112,15 @@ export function ProofDemo() {
       eyebrow="03 / Proof on every value"
       title={
         <>
-          Hover any value. <span className="accent-text">See where it came from.</span>
+          Pick any value. <span className="accent-text">See where it came from.</span>
         </>
       }
       intro={
         <p>
-          This is a real golden example, CLM-0019. An office visit was bundled into a joint injection paid on another
-          claim, so the payer denied it with CO-97 and remark M80. The output on the right is the live Opus 5.5 run.
-          Each value lights up the exact characters it was read from.
+          This is claim CLM-0019 from the synthetic golden set. An office visit was bundled into a joint injection paid
+          on another claim, so the payer denied it with group code CO and reason code 97 (written CO-97), plus remark code M80. CO-97 is a contractual
+          adjustment for a bundled service, one the payer says is already paid as part of another. Next to the page is
+          the saved output of the live Opus 5.5 run. Each value lights up the exact characters it was read from.
         </p>
       }
       source={[
@@ -120,9 +132,9 @@ export function ProofDemo() {
       <div ref={ref} className="relative">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-10 -top-10 bottom-0 rounded-[3rem] bg-[radial-gradient(ellipse_at_center,rgb(62_230_193/0.12),transparent_65%)]"
+          className="pointer-events-none absolute inset-x-0 -top-10 bottom-0 rounded-[3rem] bg-[radial-gradient(ellipse_at_center,rgb(62_230_193/0.12),transparent_65%)]"
         />
-        <div className="relative grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+        <div className="relative grid gap-5 lg:grid-cols-[1.9fr_1fr]">
           {/* EOB page */}
           <div className="card overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
@@ -136,7 +148,7 @@ export function ProofDemo() {
             </div>
             <pre
               ref={preRef}
-              className="relative overflow-x-auto p-4 font-mono text-xs leading-6 text-white/75 sm:p-5 md:text-[13px] lg:text-[11.5px]"
+              className="relative overflow-x-auto p-4 font-mono text-xs leading-6 text-white/75 sm:p-5 md:text-[13px]"
               aria-label="Synthetic EOB page for claim CLM-0019 from Acme Health Plan"
             >
               {segments.map((s, i) => {
@@ -208,7 +220,7 @@ export function ProofDemo() {
         </div>
 
         {/* Readout */}
-        <div className="card relative mt-5 overflow-hidden p-5" aria-live="polite">
+        <div className="card relative mt-5 min-h-[22rem] overflow-hidden p-5 md:min-h-[8.5rem]" aria-live="polite">
           <AnimatePresence mode="wait">
             <motion.div
               key={active}
@@ -216,17 +228,17 @@ export function ProofDemo() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2 }}
-              className="grid gap-4 md:grid-cols-[repeat(4,auto)_1fr] md:items-center md:gap-8"
+              className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-[repeat(4,auto)_1fr] md:items-center md:gap-8"
             >
-              <Readout label="field" value={field ? field.path : "lines[0].allowed_amount"} />
+              <Readout className="col-span-2 md:col-span-1" label="field" value={field ? field.path : "lines[0].allowed_amount"} />
               <Readout label="value" value={field ? field.value : "blank"} />
-              <Readout label="page text" value={field ? JSON.stringify(field.text) : "none"} />
               <Readout
                 label="span"
                 value={isBlank ? "no span" : `chars ${field.start} to ${field.end}`}
                 accent={!isBlank}
               />
-              <p className="text-[15px] leading-7 text-muted">{NOTES[active]}</p>
+              <Readout className="col-span-2 md:col-span-1" label="page text" value={field ? JSON.stringify(field.text) : "none"} />
+              <p className="col-span-2 text-[15px] leading-7 text-muted md:col-span-1">{NOTES[active]}</p>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -256,26 +268,36 @@ export function ProofDemo() {
           <div className="card p-5">
             <p className="font-mono text-xs uppercase tracking-[0.1em] text-faint">How a biller would fix it</p>
             <p className="mt-4 text-[15px] leading-7 text-muted">
-              The visit (99213) was billed the same day as a joint injection on CLM-0018, with no modifier 25. If the
-              visit was significant and separately documented, submit a corrected claim with modifier 25. Otherwise
-              accept the bundling.
+              The visit (99213) was billed the same day as a joint injection on CLM-0018, with no modifier 25 on the
+              visit. A near miss in the golden set, CLM-0033, has modifier 25 on the visit and was paid. If the visit was significant and separately documented,
+              submit a corrected claim with modifier 25. Otherwise accept the bundling.
             </p>
             <p className="mt-4 break-all font-mono text-xs text-faint">page fingerprint sha256 {EOB_SHA256}</p>
           </div>
         </div>
         <p className="mt-5 text-[15px] text-faint">
-          Hover, tap or tab through the values. The patient name and provider on the page are synthetic.
+          Tap, hover or tab through the values. The patient name and provider on the page are synthetic.
         </p>
       </div>
     </Section>
   );
 }
 
-function Readout({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
+function Readout({
+  label,
+  value,
+  accent = false,
+  className = "",
+}: {
+  label: string;
+  value: string;
+  accent?: boolean;
+  className?: string;
+}) {
   return (
-    <div>
+    <div className={`min-w-0 ${className}`}>
       <p className="font-mono text-xs uppercase tracking-[0.1em] text-faint">{label}</p>
-      <p className={`mt-1 font-mono text-[15px] ${accent ? "text-accent" : "text-fg"}`}>{value}</p>
+      <p className={`mt-1 break-words font-mono text-[15px] ${accent ? "text-accent" : "text-fg"}`}>{value}</p>
     </div>
   );
 }

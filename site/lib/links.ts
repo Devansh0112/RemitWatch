@@ -18,6 +18,7 @@ export const LINKS = {
   sonnetReport: `${BLOB}/docs/reports/extraction-accuracy-claude-sonnet-5-5.md`,
   golden: `${BLOB}/data/golden/README.md`,
   goldenTest: `${BLOB}/tests/test_golden_matcher.py`,
+  eob7: `${BLOB}/data/eobs/CLM-0007.txt`,
   eob19: `${BLOB}/data/eobs/CLM-0019.txt`,
   run19: `${BLOB}/data/eobs/runs/claude-opus-5-5/CLM-0019.json`,
 } as const;

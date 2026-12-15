@@ -19,7 +19,7 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={`relative py-24 sm:py-32 ${className}`}>
+    <section id={id} aria-labelledby={`${id}-title`} className={`relative overflow-x-clip border-t border-white/[0.04] py-20 sm:py-24 ${className}`}>
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <Reveal>
           <p className="font-mono text-[13px] uppercase tracking-[0.12em] text-accent">{eyebrow}</p>
@@ -38,7 +38,7 @@ export function Section({
             </div>
           ) : null}
         </Reveal>
-        <div className="mt-14">{children}</div>
+        <div className="mt-12">{children}</div>
       </div>
     </section>
   );

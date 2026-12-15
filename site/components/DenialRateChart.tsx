@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 // Experian Health State of Claims, as quoted in docs/problem-and-solutions.md.
 const data = [
@@ -12,6 +12,7 @@ const data = [
 
 export function DenialRateChart() {
   const max = 50;
+  const reduce = useReducedMotion();
   return (
     <figure className="card p-6 sm:p-8">
       <figcaption className="text-[15px] text-muted">
@@ -30,7 +31,7 @@ export function DenialRateChart() {
               initial={{ height: 0 }}
               whileInView={{ height: `${(d.value / max) * 100}%` }}
               viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 1.1, delay: 0.12 * i, ease: [0.22, 1, 0.36, 1] }}
+              transition={reduce ? { duration: 0 } : { duration: 1.1, delay: 0.12 * i, ease: [0.22, 1, 0.36, 1] }}
             />
             <span className="font-mono text-[13px] text-faint">{d.year}</span>
           </div>

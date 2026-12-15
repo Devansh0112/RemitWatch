@@ -32,8 +32,9 @@ export function Problem() {
       title="Denials pile up. AI agents promise to work them. Providers don't trust the results."
       intro={
         <p>
-          A payer can deny a claim for a reason code. A billing specialist then works each denial by hand. Denials
-          arrive faster than teams can clear them, so some sit until the filing deadline passes and the money is lost.
+          A payer can refuse to pay all or part of a claim. That is a denial, and it always comes with a reason code, a
+          short standard code that says why. A billing specialist then works each denial by hand. Denials arrive faster
+          than teams can clear them, so some sit until the filing deadline passes and the money is lost.
         </p>
       }
       source={[{ href: LINKS.problem, label: "docs/problem-and-solutions.md" }]}
@@ -51,11 +52,11 @@ export function Problem() {
             </div>
           </Reveal>
           <Reveal className="card p-6" delay={0.08}>
-            <p className="text-[15px] text-muted">Yearly cost of reworking denials in the US</p>
+            <p className="text-[15px] text-muted">Spent reworking denials in the US</p>
             <p className="mt-3 text-4xl font-semibold tracking-tight text-fg sm:text-5xl">
-              ~<CountUp value={20} prefix="$" suffix="B" />
+              <CountUp value={20} prefix="$" suffix="B" />
             </p>
-            <p className="mt-2 text-[15px] text-muted">nearly $20 billion every year</p>
+            <p className="mt-2 text-[15px] text-muted">nearly this much every year</p>
             <div className="mt-4">
               <Cite href={HFMA}>HFMA 2024</Cite>
             </div>
@@ -66,7 +67,7 @@ export function Problem() {
             <p className="mt-3 text-4xl font-semibold tracking-tight text-accent sm:text-5xl">
               <CountUp value={5} suffix="%" />
             </p>
-            <p className="mt-2 text-[15px] text-muted">of providers surveyed</p>
+            <p className="mt-2 text-[15px] text-muted">of 200 healthcare decision makers surveyed</p>
             <div className="mt-4">
               <Cite href={EXPERIAN_AI}>Experian Health 2025</Cite>
             </div>
@@ -76,7 +77,7 @@ export function Problem() {
             <p className="mt-3 text-4xl font-semibold tracking-tight text-fg sm:text-5xl">
               <CountUp value={41} suffix="%" />
             </p>
-            <p className="mt-2 text-[15px] text-muted">of providers surveyed</p>
+            <p className="mt-2 text-[15px] text-muted">of 200 healthcare decision makers surveyed</p>
             <div className="mt-4">
               <Cite href={EXPERIAN_AI}>Experian Health 2025</Cite>
             </div>
@@ -84,7 +85,8 @@ export function Problem() {
         </div>
         <Reveal className="lg:col-span-2" delay={0.1}>
           <DenialRateChart />
-          <div className="mt-3 text-right">
+          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <span className="text-[13px] text-faint">Survey of 204 healthcare staff</span>
             <Cite href={EXPERIAN_CLAIMS}>Experian Health, State of Claims 2026</Cite>
           </div>
         </Reveal>
@@ -95,8 +97,8 @@ export function Problem() {
           <h3 className="text-2xl font-semibold tracking-tight text-fg">Why the trust gap exists</h3>
           <p className="mt-4 leading-7 text-muted">
             AI agents now read the payer&apos;s response, pick a fix and resubmit the claim on their own. They return
-            clean, confident output. But nothing shows where a value came from, and the only proof of accuracy is the
-            vendor&apos;s own report.
+            clean, confident output. But nothing shows where a value came from, and independent proof of accuracy is
+            still limited.
           </p>
         </div>
         <ul className="space-y-3">

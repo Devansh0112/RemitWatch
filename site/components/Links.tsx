@@ -37,10 +37,12 @@ export function ProblemButton({
   size = "md",
   label = "Read the problem statement",
   shortLabel,
+  shortUntil = "sm",
 }: {
   size?: keyof typeof sizes;
   label?: string;
   shortLabel?: string;
+  shortUntil?: "sm" | "xl";
 }) {
   return (
     <ExtLink
@@ -51,8 +53,8 @@ export function ProblemButton({
       <DocIcon />
       {shortLabel ? (
         <>
-          <span className="sm:hidden">{shortLabel}</span>
-          <span className="hidden sm:inline">{label}</span>
+          <span className={shortUntil === "xl" ? "xl:hidden" : "sm:hidden"}>{shortLabel}</span>
+          <span className={shortUntil === "xl" ? "hidden xl:inline" : "hidden sm:inline"}>{label}</span>
         </>
       ) : (
         <span>{label}</span>

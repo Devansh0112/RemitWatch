@@ -5,7 +5,7 @@ import { MotionProvider } from "@/components/MotionProvider";
 import "./globals.css";
 
 const description =
-  "RemitWatch is an open source trust layer for AI denial tools in healthcare billing. Every extracted value proves the exact characters it came from, and denials are found by plain code with no LLM.";
+  "RemitWatch is an open source project building a trust layer for AI denial tools in healthcare billing. Every extracted value proves the exact characters it came from, and denials are found by plain code with no LLM.";
 
 export const metadata: Metadata = {
   title: "RemitWatch | A trust layer for AI denial tools",
@@ -24,6 +24,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+      <head>
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html: '<style>[style*="opacity:0"]{opacity:1!important;transform:none!important}</style>',
+          }}
+        />
+      </head>
       <body className="font-sans">
         <MotionProvider>{children}</MotionProvider>
       </body>
