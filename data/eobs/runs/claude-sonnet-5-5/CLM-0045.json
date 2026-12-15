@@ -1,0 +1,136 @@
+{
+  "claims": [
+    {
+      "reported_claim_id": "CLM-0045",
+      "result": {
+        "remittance": {
+          "claim_id": {
+            "value": "CLM-0045",
+            "proof": {
+              "kind": "span",
+              "start": 133,
+              "end": 141,
+              "text": "CLM-0045"
+            }
+          },
+          "payer_id": {
+            "value": "PAYER-ACME",
+            "proof": {
+              "kind": "span",
+              "start": 0,
+              "end": 16,
+              "text": "Acme Health Plan"
+            }
+          },
+          "remit_date": {
+            "value": "2025-08-08",
+            "proof": {
+              "kind": "span",
+              "start": 58,
+              "end": 68,
+              "text": "08/08/2025"
+            }
+          },
+          "payer_claim_control_number": {
+            "value": "PCN0045712697",
+            "proof": {
+              "kind": "span",
+              "start": 112,
+              "end": 125,
+              "text": "PCN0045712697"
+            }
+          },
+          "lines": [
+            {
+              "line_number": 1,
+              "cpt": {
+                "value": "20610",
+                "proof": {
+                  "kind": "span",
+                  "start": 362,
+                  "end": 367,
+                  "text": "20610"
+                }
+              },
+              "billed_amount": {
+                "value": "210.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 370,
+                  "end": 377,
+                  "text": "$210.00"
+                }
+              },
+              "allowed_amount": {
+                "value": "118.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 382,
+                  "end": 389,
+                  "text": "$118.00"
+                }
+              },
+              "paid_amount": {
+                "value": "118.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 394,
+                  "end": 401,
+                  "text": "$118.00"
+                }
+              },
+              "adjustments": [
+                {
+                  "group_code": {
+                    "value": "CO",
+                    "proof": {
+                      "kind": "span",
+                      "start": 406,
+                      "end": 408,
+                      "text": "CO"
+                    }
+                  },
+                  "carc": {
+                    "value": "45",
+                    "proof": {
+                      "kind": "span",
+                      "start": 412,
+                      "end": 414,
+                      "text": "45"
+                    }
+                  },
+                  "amount": {
+                    "value": "92.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 421,
+                      "end": 427,
+                      "text": "$92.00"
+                    }
+                  }
+                }
+              ],
+              "rarcs": []
+            }
+          ],
+          "lines_in_review": [],
+          "source_sha256": "ca8a84ff309a4fd9c9ba6605decd84b93d6dabd9b2c76a793e6ceb73d2ecf32b"
+        },
+        "header_problems": []
+      },
+      "totals_checked": true
+    }
+  ],
+  "audit": {
+    "source_sha256": "ca8a84ff309a4fd9c9ba6605decd84b93d6dabd9b2c76a793e6ceb73d2ecf32b",
+    "model": "claude-sonnet-5-5",
+    "instructions_version": "2026-12-15.1",
+    "raw_reply": "{\"claims\":[{\"claim_id\":{\"value\":\"CLM-0045\",\"quote\":{\"text\":\"CLM-0045\",\"line\":\"L04\",\"occurrence\":1}},\"payer_name\":{\"value\":\"Acme Health Plan\",\"quote\":{\"text\":\"Acme Health Plan\",\"line\":\"L01\",\"occurrence\":1}},\"remit_date\":{\"value\":\"2025-08-08\",\"quote\":{\"text\":\"08/08/2025\",\"line\":\"L02\",\"occurrence\":1}},\"payer_claim_control_number\":{\"value\":\"PCN0045712697\",\"quote\":{\"text\":\"PCN0045712697\",\"line\":\"L03\",\"occurrence\":1}},\"total_billed\":{\"value\":\"210.00\",\"quote\":{\"text\":\"$210.00\",\"line\":\"L11\",\"occurrence\":1}},\"total_paid\":{\"value\":\"118.00\",\"quote\":{\"text\":\"$118.00\",\"line\":\"L11\",\"occurrence\":1}},\"lines\":[{\"cpt\":{\"value\":\"20610\",\"quote\":{\"text\":\"20610\",\"line\":\"L10\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"210.00\",\"quote\":{\"text\":\"$210.00\",\"line\":\"L10\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"118.00\",\"quote\":{\"text\":\"$118.00\",\"line\":\"L10\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"118.00\",\"quote\":{\"text\":\"$118.00\",\"line\":\"L10\",\"occurrence\":2}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L10\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L10\",\"occurrence\":1}},\"amount\":{\"value\":\"92.00\",\"quote\":{\"text\":\"$92.00\",\"line\":\"L10\",\"occurrence\":1}}}],\"rarcs\":[]}]}]}",
+    "table_versions": {
+      "carc": "2026-12-14",
+      "rarc": "2026-12-14",
+      "payers": "2026-12-14"
+    },
+    "failure": null
+  }
+}

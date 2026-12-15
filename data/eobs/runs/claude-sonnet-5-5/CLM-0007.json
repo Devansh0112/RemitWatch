@@ -1,0 +1,26 @@
+{
+  "claims": [
+    {
+      "reported_claim_id": "CLM-0007",
+      "result": {
+        "remittance": null,
+        "header_problems": [
+          "claim totals: total_paid: quote '108.00' not found on L17"
+        ]
+      },
+      "totals_checked": true
+    }
+  ],
+  "audit": {
+    "source_sha256": "ae7c68d53b87c96c6a4dec0042d56575e3a318a02b9c747c64699416d3d300dd",
+    "model": "claude-sonnet-5-5",
+    "instructions_version": "2026-12-15.1",
+    "raw_reply": "{\"claims\":[{\"claim_id\":{\"value\":\"CLM-0007\",\"quote\":{\"text\":\"CLM-0007\",\"line\":\"L13\",\"occurrence\":1}},\"payer_name\":{\"value\":\"NORTHWIND HEALTH\",\"quote\":{\"text\":\"NORTHWIND HEALTH\",\"line\":\"L01\",\"occurrence\":1}},\"remit_date\":{\"value\":\"2025-12-16\",\"quote\":{\"text\":\"12/16/2025\",\"line\":\"L02\",\"occurrence\":1}},\"payer_claim_control_number\":{\"value\":\"PCN0007853302\",\"quote\":{\"text\":\"PCN0007853302\",\"line\":\"L13\",\"occurrence\":1}},\"total_billed\":{\"value\":\"300.00\",\"quote\":{\"text\":\"300.00\",\"line\":\"L17\",\"occurrence\":1}},\"total_paid\":{\"value\":\"108.00\",\"quote\":{\"text\":\"108.00\",\"line\":\"L17\",\"occurrence\":2}},\"lines\":[{\"cpt\":{\"value\":\"99214\",\"quote\":{\"text\":\"99214\",\"line\":\"L14\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"220.00\",\"quote\":{\"text\":\"220.00\",\"line\":\"L14\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"131.00\",\"quote\":{\"text\":\"131.00\",\"line\":\"L14\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"91.00\",\"quote\":{\"text\":\"91.00\",\"line\":\"L14\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L14\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L14\",\"occurrence\":1}},\"amount\":{\"value\":\"89.00\",\"quote\":{\"text\":\"89.00\",\"line\":\"L14\",\"occurrence\":1}}},{\"group_code\":{\"value\":\"PR\",\"quote\":{\"text\":\"PR\",\"line\":\"L15\",\"occurrence\":1}},\"carc\":{\"value\":\"3\",\"quote\":{\"text\":\"3\",\"line\":\"L15\",\"occurrence\":1}},\"amount\":{\"value\":\"40.00\",\"quote\":{\"text\":\"40.00\",\"line\":\"L15\",\"occurrence\":1}}}],\"rarcs\":[]},{\"cpt\":{\"value\":\"93000\",\"quote\":{\"text\":\"93000\",\"line\":\"L16\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"80.00\",\"quote\":{\"text\":\"80.00\",\"line\":\"L16\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"17.00\",\"quote\":{\"text\":\"17.00\",\"line\":\"L16\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"17.00\",\"quote\":{\"text\":\"17.00\",\"line\":\"L16\",\"occurrence\":2}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L16\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L16\",\"occurrence\":1}},\"amount\":{\"value\":\"63.00\",\"quote\":{\"text\":\"63.00\",\"line\":\"L16\",\"occurrence\":1}}}],\"rarcs\":[]}]}]}",
+    "table_versions": {
+      "carc": "2026-12-14",
+      "rarc": "2026-12-14",
+      "payers": "2026-12-14"
+    },
+    "failure": null
+  }
+}

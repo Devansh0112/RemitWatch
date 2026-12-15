@@ -1,0 +1,278 @@
+{
+  "claims": [
+    {
+      "reported_claim_id": "CLM-0036",
+      "result": {
+        "remittance": {
+          "claim_id": {
+            "value": "CLM-0036",
+            "proof": {
+              "kind": "span",
+              "start": 277,
+              "end": 285,
+              "text": "CLM-0036"
+            }
+          },
+          "payer_id": {
+            "value": "PAYER-BLUEPEAK",
+            "proof": {
+              "kind": "span",
+              "start": 0,
+              "end": 18,
+              "text": "BluePeak Insurance"
+            }
+          },
+          "remit_date": {
+            "value": "2025-07-01",
+            "proof": {
+              "kind": "span",
+              "start": 110,
+              "end": 121,
+              "text": "01-Jul-2025"
+            }
+          },
+          "payer_claim_control_number": {
+            "value": "PCN0036992472",
+            "proof": {
+              "kind": "span",
+              "start": 312,
+              "end": 325,
+              "text": "PCN0036992472"
+            }
+          },
+          "lines": [
+            {
+              "line_number": 1,
+              "cpt": {
+                "value": "80053",
+                "proof": {
+                  "kind": "span",
+                  "start": 379,
+                  "end": 384,
+                  "text": "80053"
+                }
+              },
+              "billed_amount": {
+                "value": "75.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 409,
+                  "end": 414,
+                  "text": "75.00"
+                }
+              },
+              "allowed_amount": {
+                "value": "14.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 428,
+                  "end": 433,
+                  "text": "14.00"
+                }
+              },
+              "paid_amount": {
+                "value": "14.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 475,
+                  "end": 480,
+                  "text": "14.00"
+                }
+              },
+              "adjustments": [
+                {
+                  "group_code": {
+                    "value": "CO",
+                    "proof": {
+                      "kind": "span",
+                      "start": 448,
+                      "end": 450,
+                      "text": "CO"
+                    }
+                  },
+                  "carc": {
+                    "value": "45",
+                    "proof": {
+                      "kind": "span",
+                      "start": 451,
+                      "end": 453,
+                      "text": "45"
+                    }
+                  },
+                  "amount": {
+                    "value": "61.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 456,
+                      "end": 461,
+                      "text": "61.00"
+                    }
+                  }
+                }
+              ],
+              "rarcs": []
+            },
+            {
+              "line_number": 2,
+              "cpt": {
+                "value": "85025",
+                "proof": {
+                  "kind": "span",
+                  "start": 505,
+                  "end": 510,
+                  "text": "85025"
+                }
+              },
+              "billed_amount": {
+                "value": "45.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 535,
+                  "end": 540,
+                  "text": "45.00"
+                }
+              },
+              "allowed_amount": {
+                "value": "10.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 554,
+                  "end": 559,
+                  "text": "10.00"
+                }
+              },
+              "paid_amount": {
+                "value": "10.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 601,
+                  "end": 606,
+                  "text": "10.00"
+                }
+              },
+              "adjustments": [
+                {
+                  "group_code": {
+                    "value": "CO",
+                    "proof": {
+                      "kind": "span",
+                      "start": 574,
+                      "end": 576,
+                      "text": "CO"
+                    }
+                  },
+                  "carc": {
+                    "value": "45",
+                    "proof": {
+                      "kind": "span",
+                      "start": 577,
+                      "end": 579,
+                      "text": "45"
+                    }
+                  },
+                  "amount": {
+                    "value": "35.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 582,
+                      "end": 587,
+                      "text": "35.00"
+                    }
+                  }
+                }
+              ],
+              "rarcs": []
+            },
+            {
+              "line_number": 3,
+              "cpt": {
+                "value": "36415",
+                "proof": {
+                  "kind": "span",
+                  "start": 631,
+                  "end": 636,
+                  "text": "36415"
+                }
+              },
+              "billed_amount": {
+                "value": "25.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 661,
+                  "end": 666,
+                  "text": "25.00"
+                }
+              },
+              "allowed_amount": {
+                "value": "3.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 680,
+                  "end": 684,
+                  "text": "3.00"
+                }
+              },
+              "paid_amount": {
+                "value": "3.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 726,
+                  "end": 730,
+                  "text": "3.00"
+                }
+              },
+              "adjustments": [
+                {
+                  "group_code": {
+                    "value": "CO",
+                    "proof": {
+                      "kind": "span",
+                      "start": 699,
+                      "end": 701,
+                      "text": "CO"
+                    }
+                  },
+                  "carc": {
+                    "value": "45",
+                    "proof": {
+                      "kind": "span",
+                      "start": 702,
+                      "end": 704,
+                      "text": "45"
+                    }
+                  },
+                  "amount": {
+                    "value": "22.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 707,
+                      "end": 712,
+                      "text": "22.00"
+                    }
+                  }
+                }
+              ],
+              "rarcs": []
+            }
+          ],
+          "lines_in_review": [],
+          "source_sha256": "36920f694216ff8c63f730b69c76f2850812398dd713e88de3575edde120a6d4"
+        },
+        "header_problems": []
+      },
+      "totals_checked": true
+    }
+  ],
+  "audit": {
+    "source_sha256": "36920f694216ff8c63f730b69c76f2850812398dd713e88de3575edde120a6d4",
+    "model": "claude-sonnet-5-5",
+    "instructions_version": "2026-12-15.1",
+    "raw_reply": "{\"claims\":[{\"claim_id\":{\"value\":\"CLM-0036\",\"quote\":{\"text\":\"CLM-0036\",\"line\":\"L08\",\"occurrence\":1}},\"payer_name\":{\"value\":\"BluePeak Insurance\",\"quote\":{\"text\":\"BluePeak Insurance\",\"line\":\"L01\",\"occurrence\":1}},\"remit_date\":{\"value\":\"2025-07-01\",\"quote\":{\"text\":\"01-Jul-2025\",\"line\":\"L04\",\"occurrence\":1}},\"payer_claim_control_number\":{\"value\":\"PCN0036992472\",\"quote\":{\"text\":\"PCN0036992472\",\"line\":\"L08\",\"occurrence\":1}},\"total_billed\":{\"value\":\"145.00\",\"quote\":{\"text\":\"145.00\",\"line\":\"L32\",\"occurrence\":1}},\"total_paid\":{\"value\":\"27.00\",\"quote\":{\"text\":\"27.00\",\"line\":\"L33\",\"occurrence\":1}},\"lines\":[{\"cpt\":{\"value\":\"80053\",\"quote\":{\"text\":\"80053\",\"line\":\"L12\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"75.00\",\"quote\":{\"text\":\"75.00\",\"line\":\"L13\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"14.00\",\"quote\":{\"text\":\"14.00\",\"line\":\"L14\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"14.00\",\"quote\":{\"text\":\"14.00\",\"line\":\"L16\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L15\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L15\",\"occurrence\":1}},\"amount\":{\"value\":\"61.00\",\"quote\":{\"text\":\"61.00\",\"line\":\"L15\",\"occurrence\":1}}}],\"rarcs\":[]},{\"cpt\":{\"value\":\"85025\",\"quote\":{\"text\":\"85025\",\"line\":\"L19\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"45.00\",\"quote\":{\"text\":\"45.00\",\"line\":\"L20\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"10.00\",\"quote\":{\"text\":\"10.00\",\"line\":\"L21\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"10.00\",\"quote\":{\"text\":\"10.00\",\"line\":\"L23\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L22\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L22\",\"occurrence\":1}},\"amount\":{\"value\":\"35.00\",\"quote\":{\"text\":\"35.00\",\"line\":\"L22\",\"occurrence\":1}}}],\"rarcs\":[]},{\"cpt\":{\"value\":\"36415\",\"quote\":{\"text\":\"36415\",\"line\":\"L26\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"25.00\",\"quote\":{\"text\":\"25.00\",\"line\":\"L27\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"3.00\",\"quote\":{\"text\":\"3.00\",\"line\":\"L28\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"3.00\",\"quote\":{\"text\":\"3.00\",\"line\":\"L30\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L29\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L29\",\"occurrence\":1}},\"amount\":{\"value\":\"22.00\",\"quote\":{\"text\":\"22.00\",\"line\":\"L29\",\"occurrence\":1}}}],\"rarcs\":[]}]}]}",
+    "table_versions": {
+      "carc": "2026-12-14",
+      "rarc": "2026-12-14",
+      "payers": "2026-12-14"
+    },
+    "failure": null
+  }
+}

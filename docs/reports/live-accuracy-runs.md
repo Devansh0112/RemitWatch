@@ -41,13 +41,17 @@ To check a code change against real model output without paying again, replay th
 |---|---|---|---|---|
 | Opus 5.5, low effort, as run | $1.20 | 0 | 0 | 1.0% (one line) |
 | Opus 5.5, after the counting fix | replay, free | 0 | 0 | 0.0% |
-| Sonnet 5.5, low effort | running | | | |
+| Sonnet 5.5, low effort | $0.83 | 0 | 0 | 10.3% (3 whole pages, 2 lines) |
 
-All 50 Opus calls were served by Opus itself, with no fallback. All five planted pages came out right, so the model ignored the planted line every time.
+All 50 calls of each run were served by the model asked for, with no fallback. All five planted pages came out right, so the model ignored the planted line every time.
 
 ## What we learned
 
 **The model counts repeated text two ways.** When the same text appears twice on one line, the model says which one it means. On CLM-0012 it counted the `45` inside `45.00` before the `45` in `CO-45`. On CLM-0003 it skipped the `0.00` inside `1,450.00`. The code first accepted only the second way, so one correct line went to review. Both readings point at the same text, so the value is the same either way, and only the span's column can differ. The quote finder now accepts both.
+
+**Sonnet reads as well as Opus but counts worse.** Every value Sonnet returned was right. All of its held pages and lines came from the same slip. It named the right line and copied the right text but gave the wrong occurrence number, for example occurrence 2 for a total that appears once on its line. A looser rule that falls back to the same text on the same line takes Sonnet to 0% held, at the cost of a span sometimes pointing at a neighbouring column with the same text.
+
+**We stay on Opus for now.** Sonnet cost $0.83 against $1.20 for Opus, about 30% less, which is not worth spans that point at the wrong column or a 10% review share. Cost savings come later, when cost actually matters, and the looser counting rule plus Sonnet is the first lever to pull then.
 
 **Replay is the cheap way to improve the code.** A live run costs money each time. A replay of saved replies costs nothing, so fix the code against saved replies first and pay for a new run only when the model or the instructions change.
 
@@ -55,6 +59,6 @@ All 50 Opus calls were served by Opus itself, with no fallback. All five planted
 
 ## Next
 
-- Compare Sonnet 5.5 with Opus 5.5 and make the cheapest model the default that keeps wrong values that passed at zero and the review share low.
+- When cost matters, try the looser counting rule with Sonnet 5.5 by replaying the saved Sonnet replies, then decide.
 - Haiku 5.5 needs a small change before it can run, because the reader asks for a fallback that Haiku does not support.
 - Record token counts in each result, so the cost per page comes from the run itself and not from the billing page.

@@ -1,0 +1,165 @@
+{
+  "claims": [
+    {
+      "reported_claim_id": "CLM-0028",
+      "result": {
+        "remittance": {
+          "claim_id": {
+            "value": "CLM-0028",
+            "proof": {
+              "kind": "span",
+              "start": 509,
+              "end": 517,
+              "text": "CLM-0028"
+            }
+          },
+          "payer_id": {
+            "value": "PAYER-NORTHWIND",
+            "proof": {
+              "kind": "span",
+              "start": 0,
+              "end": 16,
+              "text": "NORTHWIND HEALTH"
+            }
+          },
+          "remit_date": {
+            "value": "2025-01-27",
+            "proof": {
+              "kind": "span",
+              "start": 142,
+              "end": 152,
+              "text": "01/27/2025"
+            }
+          },
+          "payer_claim_control_number": {
+            "value": "PCN0028454143",
+            "proof": {
+              "kind": "span",
+              "start": 523,
+              "end": 536,
+              "text": "PCN0028454143"
+            }
+          },
+          "lines": [
+            {
+              "line_number": 1,
+              "cpt": {
+                "value": "99214",
+                "proof": {
+                  "kind": "span",
+                  "start": 575,
+                  "end": 580,
+                  "text": "99214"
+                }
+              },
+              "billed_amount": {
+                "value": "220.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 590,
+                  "end": 596,
+                  "text": "220.00"
+                }
+              },
+              "allowed_amount": {
+                "value": "131.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 600,
+                  "end": 606,
+                  "text": "131.00"
+                }
+              },
+              "paid_amount": {
+                "value": "56.00",
+                "proof": {
+                  "kind": "span",
+                  "start": 646,
+                  "end": 651,
+                  "text": "56.00"
+                }
+              },
+              "adjustments": [
+                {
+                  "group_code": {
+                    "value": "CO",
+                    "proof": {
+                      "kind": "span",
+                      "start": 624,
+                      "end": 626,
+                      "text": "CO"
+                    }
+                  },
+                  "carc": {
+                    "value": "45",
+                    "proof": {
+                      "kind": "span",
+                      "start": 627,
+                      "end": 629,
+                      "text": "45"
+                    }
+                  },
+                  "amount": {
+                    "value": "89.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 635,
+                      "end": 640,
+                      "text": "89.00"
+                    }
+                  }
+                },
+                {
+                  "group_code": {
+                    "value": "PR",
+                    "proof": {
+                      "kind": "span",
+                      "start": 732,
+                      "end": 734,
+                      "text": "PR"
+                    }
+                  },
+                  "carc": {
+                    "value": "1",
+                    "proof": {
+                      "kind": "span",
+                      "start": 735,
+                      "end": 736,
+                      "text": "1"
+                    }
+                  },
+                  "amount": {
+                    "value": "75.00",
+                    "proof": {
+                      "kind": "span",
+                      "start": 743,
+                      "end": 748,
+                      "text": "75.00"
+                    }
+                  }
+                }
+              ],
+              "rarcs": []
+            }
+          ],
+          "lines_in_review": [],
+          "source_sha256": "8c7829ded93befa9bf260c68338ecb23bff66b0627b681b0af2a8ec2e267ce8f"
+        },
+        "header_problems": []
+      },
+      "totals_checked": true
+    }
+  ],
+  "audit": {
+    "source_sha256": "8c7829ded93befa9bf260c68338ecb23bff66b0627b681b0af2a8ec2e267ce8f",
+    "model": "claude-sonnet-5-5",
+    "instructions_version": "2026-12-15.1",
+    "raw_reply": "{\"claims\":[{\"claim_id\":{\"value\":\"CLM-0028\",\"quote\":{\"text\":\"CLM-0028\",\"line\":\"L08\",\"occurrence\":1}},\"payer_name\":{\"value\":\"NORTHWIND HEALTH\",\"quote\":{\"text\":\"NORTHWIND HEALTH\",\"line\":\"L01\",\"occurrence\":1}},\"remit_date\":{\"value\":\"2025-01-27\",\"quote\":{\"text\":\"01/27/2025\",\"line\":\"L02\",\"occurrence\":1}},\"payer_claim_control_number\":{\"value\":\"PCN0028454143\",\"quote\":{\"text\":\"PCN0028454143\",\"line\":\"L08\",\"occurrence\":1}},\"total_billed\":{\"value\":\"220.00\",\"quote\":{\"text\":\"220.00\",\"line\":\"L11\",\"occurrence\":1}},\"total_paid\":{\"value\":\"56.00\",\"quote\":{\"text\":\"56.00\",\"line\":\"L11\",\"occurrence\":1}},\"lines\":[{\"cpt\":{\"value\":\"99214\",\"quote\":{\"text\":\"99214\",\"line\":\"L09\",\"occurrence\":1}},\"billed_amount\":{\"value\":\"220.00\",\"quote\":{\"text\":\"220.00\",\"line\":\"L09\",\"occurrence\":1}},\"allowed_amount\":{\"value\":\"131.00\",\"quote\":{\"text\":\"131.00\",\"line\":\"L09\",\"occurrence\":1}},\"paid_amount\":{\"value\":\"56.00\",\"quote\":{\"text\":\"56.00\",\"line\":\"L09\",\"occurrence\":1}},\"adjustments\":[{\"group_code\":{\"value\":\"CO\",\"quote\":{\"text\":\"CO\",\"line\":\"L09\",\"occurrence\":1}},\"carc\":{\"value\":\"45\",\"quote\":{\"text\":\"45\",\"line\":\"L09\",\"occurrence\":1}},\"amount\":{\"value\":\"89.00\",\"quote\":{\"text\":\"89.00\",\"line\":\"L09\",\"occurrence\":1}}},{\"group_code\":{\"value\":\"PR\",\"quote\":{\"text\":\"PR\",\"line\":\"L10\",\"occurrence\":1}},\"carc\":{\"value\":\"1\",\"quote\":{\"text\":\"1\",\"line\":\"L10\",\"occurrence\":1}},\"amount\":{\"value\":\"75.00\",\"quote\":{\"text\":\"75.00\",\"line\":\"L10\",\"occurrence\":1}}}],\"rarcs\":[]}]}]}",
+    "table_versions": {
+      "carc": "2026-12-14",
+      "rarc": "2026-12-14",
+      "payers": "2026-12-14"
+    },
+    "failure": null
+  }
+}
