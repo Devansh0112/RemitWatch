@@ -22,23 +22,34 @@ class GradeReport(_Strict):
         return self.claims_matching / self.claims if self.claims else 0.0
 
 
-def _describe(d: ExpectedDenial | None, with_category: bool = False) -> str:
-    if d is None:
-        return "none"
-    text = f"{d.group_code}-{d.carc}"
-    if d.rarcs:
-        text += f" with {', '.join(d.rarcs)}"
-    if with_category:
-        text += f" (category {d.category or 'blank'})"
-    return text
+# A denial as the key sees it: (group, reason code, supplemental remarks, category).
+# Plain values, not the key's model, because the key's model has no room for a
+# blank category and a blank must show up as a difference, not a crash.
+_KeyDenial = tuple[str, str, tuple[str, ...], str | None]
 
 
-def _as_expected_denial(line: MatchedLine) -> ExpectedDenial | None:
-    """The key's shape: one denial per line, with the line's supplemental remarks."""
+def _from_key(d: ExpectedDenial | None) -> _KeyDenial | None:
+    return None if d is None else (d.group_code, d.carc, tuple(d.rarcs), d.category)
+
+
+def _from_line(line: MatchedLine) -> _KeyDenial | None:
+    """One denial per line, with the line's supplemental remarks."""
     if not line.denials:
         return None
     d = line.denials[0]
-    return ExpectedDenial(group_code=d.group_code, carc=d.carc, rarcs=line.remarks, category=d.category)
+    return (d.group_code, d.carc, tuple(line.remarks), d.category)
+
+
+def _describe(d: _KeyDenial | None, with_category: bool = False) -> str:
+    if d is None:
+        return "none"
+    group, carc, rarcs, category = d
+    text = f"{group}-{carc}"
+    if rarcs:
+        text += f" with {', '.join(rarcs)}"
+    if with_category:
+        text += f" (category {category or 'blank'})"
+    return text
 
 
 def _compare(claim_id: str, result: MatchResult, expected: ExpectedClaim) -> list[str]:
@@ -62,12 +73,11 @@ def _compare(claim_id: str, result: MatchResult, expected: ExpectedClaim) -> lis
         if len(got.denials) > 1:
             diffs.append(f"{where}: {len(got.denials)} denials, the key allows one")
         else:
-            got_denial = _as_expected_denial(got)
-            if got_denial != exp.denial:
+            want, have = _from_key(exp.denial), _from_line(got)
+            if want != have:
                 # Show categories only when the codes and remarks alone read the same.
-                cat = _describe(exp.denial) == _describe(got_denial)
-                diffs.append(f"{where} denial: expected {_describe(exp.denial, cat)}, "
-                             f"got {_describe(got_denial, cat)}")
+                cat = _describe(want) == _describe(have)
+                diffs.append(f"{where} denial: expected {_describe(want, cat)}, got {_describe(have, cat)}")
         if got.patient_responsibility != exp.patient_responsibility:
             diffs.append(f"{where} patient responsibility: expected {exp.patient_responsibility}, "
                          f"got {got.patient_responsibility}")
