@@ -6,7 +6,7 @@ no globals: the tables arrive only as the `ref` argument.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from remitwatch.models import (
@@ -17,6 +17,7 @@ from remitwatch.models import (
     GroupCode,
     Money,
     RarcCode,
+    Remittance,
     RemitLine,
     _Strict,
 )
@@ -24,6 +25,7 @@ from remitwatch.reference import ReferenceData, UnknownCode
 
 DENIAL_GROUPS = frozenset({"CO", "OA", "PI"})
 CONTRACT_DISCOUNT = "45"
+HELD_BY_EXTRACTION = "held for review by extraction"
 
 
 class MatchedDenial(_Strict):
@@ -91,4 +93,48 @@ def match_line(line: RemitLine, ref: ReferenceData, on: date) -> MatchedLine | U
     return MatchedLine(
         line_number=line.line_number, denials=denials, remarks=remarks,
         alerts=alerts, patient_responsibility=owed,
+    )
+
+
+def match_remittance(remittance: Remittance, ref: ReferenceData) -> MatchResult:
+    """Match one remittance against the tables passed in. Pure: same input, same answer."""
+    held = [UnmatchedLine(line_number=n, reason=HELD_BY_EXTRACTION) for n in remittance.lines_in_review]
+
+    # Rule 1: the payer gives the appeal window. Unknown payer holds every ready line.
+    try:
+        payer = ref.payer(remittance.payer_id)
+    except UnknownCode:
+        reason = f"unknown payer {remittance.payer_id}"
+        unmatched = [UnmatchedLine(line_number=l.line_number, reason=reason) for l in remittance.lines]
+        return MatchResult(
+            claim_id=remittance.claim_id, status="waiting_on_review", appeal_deadline=None,
+            table_versions=ref.versions, lines=[],
+            lines_not_matched=sorted(unmatched + held, key=lambda u: u.line_number),
+        )
+
+    # Rules 2 to 5, line by line.
+    matched: list[MatchedLine] = []
+    unmatched = list(held)
+    for line in remittance.lines:
+        result = match_line(line, ref, remittance.remit_date)
+        (matched if isinstance(result, MatchedLine) else unmatched).append(result)
+
+    # Rule 6: status. Any unchecked line means the claim is not settled.
+    denied = [m for m in matched if m.denials]
+    if unmatched:
+        status = "waiting_on_review"
+    elif len(denied) == len(matched):
+        status = "denied"
+    elif denied:
+        status = "partially_paid"
+    else:
+        status = "paid"
+
+    # Rule 7: the clock on a denial already found is running, even while waiting on review.
+    deadline = remittance.remit_date + timedelta(days=payer.appeal_window_days) if denied else None
+
+    return MatchResult(
+        claim_id=remittance.claim_id, status=status, appeal_deadline=deadline,
+        table_versions=ref.versions, lines=matched,
+        lines_not_matched=sorted(unmatched, key=lambda u: u.line_number),
     )

@@ -1,10 +1,10 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
 
-from remitwatch.matcher import MatchedDenial, MatchedLine, UnmatchedLine, is_denial, match_line
-from remitwatch.models import Adjustment, RemitLine
+from remitwatch.matcher import MatchedDenial, MatchedLine, UnmatchedLine, is_denial, match_line, match_remittance
+from remitwatch.models import Adjustment, Remittance, RemitLine
 from remitwatch.reference import (
     CarcInfo,
     CarcTable,
@@ -125,3 +125,98 @@ def test_code_outside_valid_dates():
         CarcInfo(code="97", label="Bundled", category="bundling", valid_to=date(2024, 12, 31))])
     assert match_line(line(), retired, D).reason == "unknown reason code 97"
     assert match_line(line(), retired, date(2024, 6, 1)).denials[0].category == "bundling"
+
+
+# ---------- Task 3: a whole remittance ----------
+
+def to_review(remit, *line_numbers):
+    """The same remittance with some lines held back by extraction."""
+    return remit.model_copy(update={
+        "lines": [l for l in remit.lines if l.line_number not in line_numbers],
+        "lines_in_review": sorted(line_numbers),
+    })
+
+
+def test_clm_0019(golden_remits, ref):
+    r = match_remittance(golden_remits["CLM-0019"], ref)
+    assert r.claim_id == "CLM-0019"
+    assert r.status == "denied"
+    assert r.appeal_deadline == date(2025, 10, 14)
+    assert r.table_versions == ref.versions
+    assert [(d.group_code, d.carc, d.category) for d in r.lines[0].denials] == [("CO", "97", "bundling")]
+    assert r.lines[0].remarks == ["M80"]
+    assert r.lines_not_matched == []
+
+
+def test_clm_0003_deadline(golden_remits, ref):
+    assert match_remittance(golden_remits["CLM-0003"], ref).appeal_deadline == date(2025, 8, 30)
+
+
+def test_paid_claim_has_no_deadline(golden_remits, ref):
+    r = match_remittance(golden_remits["CLM-0011"], ref)
+    assert (r.status, r.appeal_deadline) == ("paid", None)
+
+
+def test_partially_paid(golden_remits, ref):
+    assert match_remittance(golden_remits["CLM-0008"], ref).status == "partially_paid"
+
+
+def test_line_in_review_waits(golden_remits, ref):
+    r = match_remittance(to_review(golden_remits["CLM-0008"], 2), ref)
+    assert (r.status, r.appeal_deadline) == ("waiting_on_review", None)
+    assert r.lines_not_matched == [UnmatchedLine(line_number=2, reason="held for review by extraction")]
+
+
+def test_waiting_claim_keeps_deadline(golden_remits, ref):
+    remit = golden_remits["CLM-0008"]
+    r = match_remittance(to_review(remit, 1), ref)
+    assert r.status == "waiting_on_review"
+    assert r.appeal_deadline == remit.remit_date + timedelta(days=60)  # BluePeak
+
+
+def test_only_lines_in_review(golden_remits, ref):
+    r = match_remittance(to_review(golden_remits["CLM-0008"], 1, 2), ref)
+    assert (r.status, r.lines, r.appeal_deadline) == ("waiting_on_review", [], None)
+    assert [u.line_number for u in r.lines_not_matched] == [1, 2]
+
+
+def test_unknown_code_waits(golden_remits, ref):
+    remit = golden_remits["CLM-0001"]
+    line1 = remit.lines[0]
+    bad = line1.model_copy(update={"adjustments": [
+        a.model_copy(update={"carc": "999"}) if a.group_code == "PR" else a for a in line1.adjustments]})
+    r = match_remittance(remit.model_copy(update={"lines": [bad]}), ref)
+    assert r.status == "waiting_on_review"
+    assert r.lines_not_matched == [UnmatchedLine(line_number=1, reason="unknown reason code 999")]
+
+
+def test_unknown_payer(golden_remits, ref):
+    remit = to_review(golden_remits["CLM-0008"], 2).model_copy(update={"payer_id": "PAYER-ZENITH"})
+    r = match_remittance(remit, ref)
+    assert r.lines == []
+    assert r.lines_not_matched == [
+        UnmatchedLine(line_number=1, reason="unknown payer PAYER-ZENITH"),
+        UnmatchedLine(line_number=2, reason="held for review by extraction"),
+    ]
+    assert (r.status, r.appeal_deadline, r.table_versions) == ("waiting_on_review", None, ref.versions)
+
+
+def denied_remit(remit_date):
+    return Remittance(
+        claim_id="CLM-TEST", payer_id="PAYER-TEST", remit_date=remit_date,
+        payer_claim_control_number=None, lines=[line()],
+    )
+
+
+def test_deadline_across_leap_day():
+    r = match_remittance(denied_remit(date(2024, 1, 1)), small_ref())
+    assert r.appeal_deadline == date(2024, 3, 1)
+
+
+def test_uses_tables_passed_in():
+    r = match_remittance(denied_remit(date(2024, 1, 1)), small_ref(carc_version="2030-01-01"))
+    assert r.table_versions == {"carc": "2030-01-01", "rarc": "2030-01-02", "payers": "2030-01-03"}
+
+
+def test_same_answer_twice(golden_remits, ref):
+    assert match_remittance(golden_remits["CLM-0019"], ref) == match_remittance(golden_remits["CLM-0019"], ref)
