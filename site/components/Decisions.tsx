@@ -11,7 +11,6 @@ const decisions = [
     why: "With the span on the value, the schema itself refuses a value without proof.",
     href: `${LINKS.schema}#how-proof-is-attached-to-extracted-values`,
     doc: "remittance-schema.md",
-    glyph: "[ 97 ]",
   },
   {
     title: "The model quotes, code counts",
@@ -20,7 +19,6 @@ const decisions = [
     why: "Models are good at copying text and bad at counting characters.",
     href: `${LINKS.extraction}#how-each-value-gets-its-span`,
     doc: "extraction-service.md",
-    glyph: "L10",
   },
   {
     title: "Remarks on the line",
@@ -29,7 +27,6 @@ const decisions = [
     why: "The page never says which adjustment a remark belongs to, and no span could prove a guess.",
     href: `${LINKS.schema}#where-remark-codes-sit`,
     doc: "remittance-schema.md",
-    glyph: "M80",
   },
   {
     title: "Blank is not zero",
@@ -38,7 +35,6 @@ const decisions = [
     why: "Filling in values the document never stated is exactly what RemitWatch exists to prevent.",
     href: `${LINKS.schema}#fields-the-eob-does-not-print`,
     doc: "remittance-schema.md",
-    glyph: "null",
   },
   {
     title: "Review one line at a time",
@@ -47,7 +43,6 @@ const decisions = [
     why: "A billing team wants the good lines worked now, not held up by one bad line.",
     href: `${LINKS.schema}#how-much-goes-to-review`,
     doc: "remittance-schema.md",
-    glyph: "line 2",
   },
   {
     title: "Patient ID only",
@@ -56,7 +51,6 @@ const decisions = [
     why: "Finding a denial needs codes and amounts, not a name. A name never stored cannot leak.",
     href: `${LINKS.schema}#patient-names`,
     doc: "remittance-schema.md",
-    glyph: "PT-027",
   },
 ];
 
@@ -72,31 +66,68 @@ export function Decisions() {
         { href: `${LINKS.extraction}#alternatives-considered`, label: "extraction-service.md" },
       ]}
     >
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {/* Desktop. One comparison table. */}
+      <Reveal className="card hidden overflow-hidden lg:block">
+        <table className="w-full text-left text-[15px] leading-7">
+          <caption className="sr-only">Design decisions, what we chose, what we chose it over, and why</caption>
+          <thead>
+            <tr className="border-b border-white/[0.08] font-mono text-xs uppercase tracking-[0.1em] text-faint">
+              <th scope="col" className="w-[16%] px-5 py-4 font-normal">Decision</th>
+              <th scope="col" className="w-[24%] px-5 py-4 font-normal text-accent">We chose</th>
+              <th scope="col" className="w-[24%] px-5 py-4 font-normal">Instead of</th>
+              <th scope="col" className="w-[24%] px-5 py-4 font-normal">Why</th>
+              <th scope="col" className="w-[12%] px-5 py-4 font-normal">Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {decisions.map((d) => (
+              <tr key={d.title} className="border-t border-white/[0.05] align-top transition-colors hover:bg-white/[0.02]">
+                <th scope="row" className="px-5 py-4 font-semibold tracking-tight text-fg">
+                  {d.title}
+                </th>
+                <td className="px-5 py-4 text-fg">{d.chose}</td>
+                <td className="px-5 py-4 text-muted">{d.over}</td>
+                <td className="px-5 py-4 text-muted">{d.why}</td>
+                <td className="whitespace-nowrap px-5 py-4">
+                  <SourceLink href={d.href}>{d.doc.startsWith("remittance") ? "schema doc" : "extraction doc"}</SourceLink>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Reveal>
+
+      {/* Mobile and tablet. One expandable row per decision. */}
+      <div className="space-y-3 lg:hidden">
         {decisions.map((d, i) => (
-          <Reveal key={d.title} delay={(i % 3) * 0.08} className="card group relative flex flex-col overflow-hidden p-6 transition-colors hover:border-accent/40">
-            <div
-              aria-hidden="true"
-              className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-accent/0 blur-3xl transition-colors duration-500 group-hover:bg-accent/20"
-            />
-            <span className="relative w-fit rounded-md border border-accent/25 bg-accent/10 px-2 py-1 font-mono text-xs text-accent">
-              {d.glyph}
-            </span>
-            <h3 className="relative mt-5 text-lg font-semibold tracking-tight text-fg">{d.title}</h3>
-            <div className="relative mt-4 space-y-3 text-sm leading-relaxed">
-              <p className="text-fg/90">
-                <span className="mr-2 font-mono text-[10px] uppercase tracking-wider text-accent">Chosen</span>
-                {d.chose}
-              </p>
-              <p className="text-muted">
-                <span className="mr-2 font-mono text-[10px] uppercase tracking-wider text-faint">Over</span>
-                <span className="line-through decoration-white/20">{d.over}</span>
-              </p>
-              <p className="text-muted">{d.why}</p>
-            </div>
-            <div className="relative mt-auto pt-6">
-              <SourceLink href={d.href}>{d.doc}</SourceLink>
-            </div>
+          <Reveal key={d.title} delay={(i % 3) * 0.05}>
+            <details className="card group p-5 open:border-accent/30">
+              <summary className="flex cursor-pointer list-none items-start justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                <span>
+                  <span className="block font-semibold tracking-tight text-fg">{d.title}</span>
+                  <span className="mt-1 block text-[15px] leading-7 text-muted">{d.chose}</span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="mt-1 shrink-0 font-mono text-lg leading-none text-accent transition-transform group-open:rotate-45"
+                >
+                  +
+                </span>
+              </summary>
+              <dl className="mt-4 space-y-3 border-t border-white/[0.06] pt-4 text-[15px] leading-7">
+                <div>
+                  <dt className="font-mono text-xs uppercase tracking-[0.1em] text-faint">Instead of</dt>
+                  <dd className="mt-1 text-muted">{d.over}</dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-xs uppercase tracking-[0.1em] text-faint">Why</dt>
+                  <dd className="mt-1 text-muted">{d.why}</dd>
+                </div>
+              </dl>
+              <div className="mt-4">
+                <SourceLink href={d.href}>{d.doc}</SourceLink>
+              </div>
+            </details>
           </Reveal>
         ))}
       </div>

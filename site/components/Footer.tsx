@@ -35,7 +35,7 @@ export function Footer() {
             </div>
           </div>
           <nav aria-label="Footer">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-faint">Read the source</p>
+            <p className="font-mono text-[13px] uppercase tracking-[0.1em] text-faint">Read the source</p>
             <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
               {links.map((l) => (
                 <li key={l.href}>
@@ -47,7 +47,7 @@ export function Footer() {
             </ul>
           </nav>
         </div>
-        <div className="mt-16 flex flex-col gap-3 border-t border-white/[0.06] pt-8 text-xs leading-relaxed text-faint sm:flex-row sm:justify-between">
+        <div className="mt-16 flex flex-col gap-3 border-t border-white/[0.06] pt-8 text-[13px] leading-7 text-faint sm:flex-row sm:justify-between">
           <p>All data is synthetic. No real patients, providers or payers appear anywhere.</p>
           <p>Scores are on our own golden set and 3 layouts, not on real payer EOBs.</p>
         </div>

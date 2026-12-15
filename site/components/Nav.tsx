@@ -6,6 +6,8 @@ const items = [
   { href: "#how", label: "How it works" },
   { href: "#proof", label: "Proof" },
   { href: "#results", label: "Results" },
+  { href: "#decisions", label: "Decisions" },
+  { href: "#safety", label: "Safety" },
   { href: "#roadmap", label: "Roadmap" },
 ];
 
@@ -18,7 +20,7 @@ export function Nav() {
           <span className="hidden min-[400px]:inline">RemitWatch</span>
           <span className="sr-only min-[400px]:hidden">RemitWatch home</span>
         </a>
-        <ul className="hidden items-center gap-7 text-[13px] text-muted lg:flex">
+        <ul className="hidden items-center gap-5 text-[13px] text-muted lg:flex xl:gap-6">
           {items.map((i) => (
             <li key={i.href}>
               <a href={i.href} className="transition-colors hover:text-fg">
@@ -28,7 +30,7 @@ export function Nav() {
           ))}
         </ul>
         <div className="flex items-center gap-2">
-          <ProblemButton size="sm" shortLabel="Problem statement" />
+          <ProblemButton size="sm" shortLabel="Problem statement" shortUntil="xl" />
           <GitHubButton size="sm" />
         </div>
       </nav>

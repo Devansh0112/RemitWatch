@@ -5,8 +5,8 @@
   --color-panel: #0c0e11;
   --color-raised: #12151a;
   --color-fg: #eef1f4;
-  --color-muted: #a3acb6;
-  --color-faint: #7d8691;
+  --color-muted: #c0c7cf;
+  --color-faint: #959eaa;
   --color-accent: #3ee6c1;
   --color-accent-deep: #1aa88a;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
@@ -50,7 +50,7 @@ body {
   color: transparent;
 }
 
-.card {
+@utility card {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.01));
   border: 1px solid rgb(255 255 255 / 0.08);
   border-radius: 1.25rem;
@@ -101,8 +101,17 @@ body {
 .anim-drift { animation: drift 18s ease-in-out infinite; }
 .anim-scan { animation: scan 7s linear infinite; }
 .anim-span { animation: span-pulse 6s ease-in-out infinite; border-radius: 3px; }
-.anim-travel-x { animation: travel-x 5s linear infinite; }
-.anim-travel-y { animation: travel-y 5s linear infinite; }
+.anim-travel-x { animation: travel-x 5s linear 3 both; }
+.anim-travel-y { animation: travel-y 5s linear 3 both; }
+
+@keyframes hero-in {
+  from { opacity: 0.001; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-in { animation: hero-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
