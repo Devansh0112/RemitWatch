@@ -124,3 +124,19 @@ def test_claude_reader_request_shape():
 def test_claude_reader_bad_stop_reasons(stop):
     with pytest.raises(ReaderError, match=stop):
         ClaudeReader(client=_fake_client(_FakeMessages(stop_reason=stop))).read("L01  x\n")
+
+
+def test_unexpected_reader_exception_is_page_failure():
+    out = extract(page("CLM-0001"), _Fixed(RuntimeError("boom")), REF)
+    assert out.claims == []
+    assert out.audit.failure == "reader failed: RuntimeError: boom"
+
+
+def test_claim_reported_twice_goes_to_review():
+    reply = oracle_reply("CLM-0007")
+    reply.claims = [reply.claims[0], reply.claims[0].model_copy(deep=True)]
+    out = extract(page("CLM-0007"), _Fixed(reply.model_dump_json()), REF)
+    assert len(out.claims) == 2
+    for claim in out.claims:
+        assert claim.result.remittance is None
+        assert claim.result.header_problems == ["claim_id: CLM-0007 is reported more than once on this page"]

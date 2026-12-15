@@ -7,6 +7,7 @@ likely left out, so the whole remittance goes to review.
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 
 from remitwatch.extraction import ExtractedRemitLine, LineInReview, VerificationResult
@@ -60,9 +61,15 @@ def check_lines(result: VerificationResult, ref: ReferenceData) -> VerificationR
     )
 
 
+_TOTALS_ROW = re.compile(r"\btotals?\b", re.IGNORECASE)
+
+
 def check_totals(claim: ReplyClaim, source: str) -> tuple[bool, str | None]:
     """(checked, problem). Not checked when the page prints no claim totals."""
     if claim.total_billed is None or claim.total_paid is None:
+        # The model must not be able to switch this check off by saying "no totals".
+        if _TOTALS_ROW.search(source):
+            return True, "claim totals: the page prints totals but the reply gave none"
         return False, None
     totals: dict[str, Decimal] = {}
     for name in ("total_billed", "total_paid"):

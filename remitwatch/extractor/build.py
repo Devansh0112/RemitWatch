@@ -45,6 +45,18 @@ def _line_input(n: int, line: ReplyLine, source: str) -> tuple[dict, list[str]]:
             return {"value": qv.value}  # no proof: assemble sends the line to review
         return data
 
+    def _adjustment(i: int, a) -> dict:
+        data = {
+            "group_code": take(a.group_code, "text", f"adjustments.{i}.group_code"),
+            "carc": take(a.carc, "text", f"adjustments.{i}.carc"),
+            "amount": take(a.amount, "money", f"adjustments.{i}.amount"),
+        }
+        # An adjustment is one printed unit: its three parts sit on one line.
+        if len({a.group_code.quote.line, a.carc.quote.line, a.amount.quote.line}) > 1:
+            notes.append(f"adjustments.{i}: group code, reason code and amount are not on one line")
+            data["group_code"] = {"value": a.group_code.value}  # no proof: line goes to review
+        return data
+
     data: dict = {
         "line_number": n,
         "cpt": take(line.cpt, "text", "cpt"),
@@ -54,14 +66,7 @@ def _line_input(n: int, line: ReplyLine, source: str) -> tuple[dict, list[str]]:
             else take(line.allowed_amount, "money", "allowed_amount")
         ),
         "paid_amount": take(line.paid_amount, "money", "paid_amount"),
-        "adjustments": [
-            {
-                "group_code": take(a.group_code, "text", f"adjustments.{i}.group_code"),
-                "carc": take(a.carc, "text", f"adjustments.{i}.carc"),
-                "amount": take(a.amount, "money", f"adjustments.{i}.amount"),
-            }
-            for i, a in enumerate(line.adjustments)
-        ],
+        "adjustments": [_adjustment(i, a) for i, a in enumerate(line.adjustments)],
         "rarcs": [take(r, "text", f"rarcs.{i}") for i, r in enumerate(line.rarcs)],
     }
     return data, notes

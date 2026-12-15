@@ -13,7 +13,7 @@ def test_parse_money():
 
 
 def test_parse_date_formats():
-    for q in ["11/03/2025", "110325", "03-Nov-2025", "2025-11-03"]:
+    for q in ["11/03/2025", "03-Nov-2025", "2025-11-03"]:
         assert parse_date(q) == date(2025, 11, 3)
     assert parse_date("13/45/2025") is None
     assert parse_date("") is None
@@ -35,3 +35,9 @@ def test_agrees_date():
 def test_agrees_text():
     assert agrees("text", "CO", "CO")
     assert not agrees("text", "CO", "PR")
+
+
+def test_compact_service_dates_are_not_remit_dates():
+    # MMDDYY is how service dates print; no layout prints a remit date that way
+    assert parse_date("111625") is None
+    assert not agrees("date", "2025-11-16", "111625")

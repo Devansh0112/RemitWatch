@@ -8,7 +8,9 @@ from decimal import Decimal
 from typing import Literal
 
 _MONEY = re.compile(r"^-?\d+(\.\d{1,2})?$")
-_DATE_FORMATS = ("%m/%d/%Y", "%m%d%y", "%d-%b-%Y", "%Y-%m-%d")
+# Remit date formats only. MMDDYY is how service dates print, so it is not accepted:
+# a service date must never prove a remit date.
+_DATE_FORMATS = ("%m/%d/%Y", "%d-%b-%Y", "%Y-%m-%d")
 
 Kind = Literal["money", "date", "text"]
 

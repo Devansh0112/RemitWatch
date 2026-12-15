@@ -18,7 +18,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from remitwatch.extraction import ExtractedRemittance
 from remitwatch.extractor.reply import QuotedValue, ReplyClaim, ReplyLine
 from remitwatch.extractor.service import ExtractionResult
 from remitwatch.models import RemitLine
@@ -92,11 +91,12 @@ def _compare(field: str, expected: str | None, got: str | None) -> Outcome:
     return "wrong"
 
 
-def _remittance(result: ExtractionResult, claim_id: str) -> ExtractedRemittance | None:
+def _split(result: ExtractionResult, claim_id: str):
+    """(the claim result scored against the page key, every other claim result)."""
     if not result.claims:
-        return None
+        return None, []
     match = next((c for c in result.claims if c.reported_claim_id == claim_id), result.claims[0])
-    return match.result.remittance
+    return match, [c for c in result.claims if c is not match]
 
 
 def score_page(expected: ReplyClaim, result: ExtractionResult, ref: ReferenceData) -> list[FieldOutcome]:
@@ -113,11 +113,17 @@ def score_page(expected: ReplyClaim, result: ExtractionResult, ref: ReferenceDat
         return FieldOutcome(claim_id=cid, field=field, line_number=line, outcome=outcome,
                             expected=exp, got=got)
 
-    extracted = _remittance(result, cid)
+    match, others = _split(result, cid)
+    # A claim the page key does not have: wrong if it passed every check, held if it went to review.
+    extras = [
+        out("extra_claim", None, "held" if c.result.remittance is None else "wrong", None, c.reported_claim_id)
+        for c in others
+    ]
+    extracted = None if match is None else match.result.remittance
     if extracted is None:
         return [out(f, None, "held", v) for f, v in want_header.items()] + [
             out(f, n, "held", v) for n, fields in want_lines.items() for f, v in fields.items()
-        ]
+        ] + extras
 
     plain = extracted.to_plain()
     got_header = {
@@ -139,7 +145,7 @@ def score_page(expected: ReplyClaim, result: ExtractionResult, ref: ReferenceDat
                 outcomes.append(out(f, n, "wrong", v))
     for n in sorted(set(ready) - set(want_lines)):
         outcomes.append(out("extra_line", n, "wrong", None, str(n)))
-    return outcomes
+    return outcomes + extras
 
 
 def summarize(outcomes: list[FieldOutcome]) -> Report:
@@ -169,7 +175,7 @@ def format_report(report: Report, model: str, run_date: str) -> str:
         "| Field | Right | Wrong | Wrong blank | Held |",
         "|---|---|---|---|---|",
     ]
-    order = [*HEADER_FIELDS, *LINE_FIELDS, "extra_line"]
+    order = [*HEADER_FIELDS, *LINE_FIELDS, "extra_line", "extra_claim"]
     for field in sorted(report.by_field, key=lambda f: order.index(f) if f in order else len(order)):
         c = report.by_field[field]
         rows.append(f"| {field} | {c['right']} | {c['wrong']} | {c['wrong_blank']} | {c['held']} |")

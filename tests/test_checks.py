@@ -90,4 +90,24 @@ def test_total_quote_not_found():
 def test_no_totals_not_checked():
     claim = oracle("CLM-0008")
     claim.total_billed = None
-    assert check_totals(claim, page("CLM-0008")) == (False, None)
+    src = "".join(l for l in page("CLM-0008").splitlines(keepends=True) if "total" not in l.lower())
+    assert check_totals(claim, src) == (False, None)
+
+
+def test_null_totals_on_a_page_with_totals_go_to_review():
+    claim = oracle("CLM-0007")
+    claim.lines = claim.lines[:1]
+    claim.total_billed = claim.total_paid = None
+    checked, problem = check_totals(claim, page("CLM-0007"))
+    assert checked
+    assert problem == "claim totals: the page prints totals but the reply gave none"
+
+
+def test_adjustment_parts_from_different_lines_go_to_review():
+    claim = oracle("CLM-0007")
+    a0, a1 = claim.lines[0].adjustments
+    a0.carc, a1.carc = a1.carc, a0.carc  # CO-3 89.00 and PR-45 40.00, still balances
+    result = _checked(claim, "CLM-0007")
+    (review,) = result.remittance.lines_in_review
+    assert review.line_number == 1
+    assert "adjustments.0: group code, reason code and amount are not on one line" in review.problems

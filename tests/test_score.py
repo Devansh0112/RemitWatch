@@ -45,14 +45,24 @@ def test_wrong_value_caught_by_balance():
 
 
 def test_wrong_value_that_passed():
+    # Known limit (spec, Risks): procedure codes swapped between two lines pass every check.
+    claim = oracle("CLM-0007")
+    l1, l2 = claim.lines
+    l1.cpt, l2.cpt = l2.cpt, l1.cpt
+    outcomes = _score("CLM-0007", claim)
+    assert _by(outcomes, "cpt", 1) == ["wrong"] and _by(outcomes, "cpt", 2) == ["wrong"]
+    report = summarize(outcomes)
+    assert report.wrong_passed == 2
+    assert {o.field for o in report.wrong_values} == {"cpt"}
+
+
+def test_adjustment_from_another_line_is_held_not_passed():
     claim = oracle("CLM-0001")
     pr = claim.lines[0].adjustments[1].group_code
     claim.lines[0].adjustments[0].group_code = pr.model_copy(deep=True)
     outcomes = _score("CLM-0001", claim)
-    assert _by(outcomes, "adjustments", 1) == ["wrong"]
-    report = summarize(outcomes)
-    assert report.wrong_passed == 1
-    assert report.wrong_values[0].field == "adjustments"
+    assert _by(outcomes, "adjustments", 1) == ["held"]
+    assert summarize(outcomes).wrong_passed == 0
 
 
 def test_wrong_blank():
@@ -103,3 +113,18 @@ def test_run_accuracy_oracle_script():
         check=True, capture_output=True, text=True,
     ).stdout
     assert "Wrong values that passed every check: 0" in out
+
+
+def test_extra_claim_on_page_is_wrong():
+    claim = oracle("CLM-0001")
+    other = oracle("CLM-0001")
+    other.claim_id.value = "CLM-9999"
+
+    class _Two:
+        def read(self, labeled_page):
+            return ModelReply(claims=[claim, other]).model_dump_json(), "test"
+
+    outcomes = score_page(oracle("CLM-0001"), extract(page("CLM-0001"), _Two(), REF), REF)
+    # the extra claim's ID is not proven by the page, so it went to review: held, not passed
+    assert [o.outcome for o in outcomes if o.field == "extra_claim"] == ["held"]
+    assert {o.outcome for o in outcomes if o.field != "extra_claim"} == {"right"}

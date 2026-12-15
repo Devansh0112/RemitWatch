@@ -103,7 +103,7 @@ The reply has a fixed shape, so a reply with a missing field or an extra one is 
 4. **Look up the payer.** The quoted payer name is looked up in the payer table, ignoring case and extra spaces. A name the table does not know sends the whole remittance to review.
 5. **Assemble.** Code hands the header values and the lines, each with its span, to the shared schema's assemble step. That step checks every span against the page and sends any line with a failing span or a missing field to review on its own. A missing or failing header value sends the whole remittance to review.
 6. **Check codes and balance.** Each reason code and remark code must be in the lookup tables on the remittance date. Each line must balance, so billed equals paid plus the sum of its adjustments. A line that fails either check goes to review with the reason, for example `line 2: does not balance, billed 68.00, paid 0.00 plus adjustments 50.00`.
-7. **Check the lines against the claim totals.** The model also quotes the claim's total billed and total paid as printed on the page, with spans like any other value. The billed amounts of the lines must add up to the total billed, and their paid amounts to the total paid. If they do not, a line was most likely left out, and the whole remittance goes to review, for example `claim totals: lines add up to billed 150.00, page shows 218.00`. A page that prints no claim totals is not checked this way. All three rendered layouts print them. The totals are kept in the audit record, not in the remittance, so the schema does not change.
+7. **Check the lines against the claim totals.** The model also quotes the claim's total billed and total paid as printed on the page, with spans like any other value. The billed amounts of the lines must add up to the total billed, and their paid amounts to the total paid. If they do not, a line was most likely left out, and the whole remittance goes to review, for example `claim totals: lines add up to billed 150.00, page shows 218.00`. A page that prints no claim totals is not checked this way. If the reply gives no totals but the page has a totals row, the whole remittance goes to review, so the model cannot switch this check off. All three rendered layouts print them. The totals are kept in the audit record, not in the remittance, so the schema does not change.
 
 ### Blank fields
 
@@ -118,12 +118,16 @@ For each remittance it reads, the service returns the result of the schema's ass
 | Problem | What goes to review |
 |---|---|
 | A value on a line has no span, or its value disagrees with its quote | That line |
+| An adjustment's group code, reason code and amount are quoted from different lines | That line |
 | A reason code or remark code is not in the lookup tables | That line |
 | A line does not balance | That line |
 | The claim ID, remittance date or payer name has no span | The whole remittance |
 | A payer claim number the model reports as printed has no span | The whole remittance, as the shared schema does for any header value |
 | The payer name is not in the payer table | The whole remittance |
 | The lines do not add up to the claim totals printed on the page | The whole remittance |
+| The page prints totals but the reply gives none | The whole remittance |
+| The same claim ID is reported more than once on the page | Every claim with that ID |
+| The reader fails in any way | The whole remittance |
 | The reply from the model is missing or has the wrong shape | The whole remittance |
 
 ### One remittance, end to end

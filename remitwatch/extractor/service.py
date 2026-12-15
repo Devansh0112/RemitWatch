@@ -6,6 +6,8 @@ proofs only, then checks codes, line balance and claim totals.
 
 from __future__ import annotations
 
+from collections import Counter
+
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from remitwatch.extraction import VerificationResult, source_hash
@@ -58,6 +60,8 @@ def extract(source: str, reader: PageReader, ref: ReferenceData) -> ExtractionRe
         raw, model = reader.read(label_lines(source))
     except ReaderError as exc:
         return failed(f"reader failed: {exc}")
+    except Exception as exc:  # a failed call is a page failure, never an exception
+        return failed(f"reader failed: {type(exc).__name__}: {exc}")
     audit.update(model=model, raw_reply=raw)
     try:
         reply = ModelReply.model_validate_json(raw)
@@ -66,8 +70,17 @@ def extract(source: str, reader: PageReader, ref: ReferenceData) -> ExtractionRe
     if not reply.claims:
         return failed("reply holds no claims")
 
+    seen = Counter(c.claim_id.value for c in reply.claims)
     claims: list[ClaimResult] = []
     for claim in reply.claims:
+        cid = claim.claim_id.value
+        if seen[cid] > 1:
+            result = VerificationResult(
+                remittance=None,
+                header_problems=[f"claim_id: {cid} is reported more than once on this page"],
+            )
+            claims.append(ClaimResult(reported_claim_id=cid, result=result, totals_checked=False))
+            continue
         result = build_and_assemble(claim, source, ref)
         checked, problem = check_totals(claim, source)
         if problem:
