@@ -48,3 +48,22 @@ def test_partial_run_never_passes():
     res = res.model_copy(update={"cases": 3})
     r = gate.evaluate(res)
     assert r.passed is False and "partial run (3/50 cases)" in r.reasons
+
+
+def test_explain_must_complete_all_denied_lines_in_both_modes():
+    from remitwatch.evalrun import report
+
+    for mode in ("fixture", "live"):
+        res = make_result(mode=mode, explain_completed=0, explain_pass_rate=0.0, explain_passed=0)
+        res = res.model_copy(update={"gate": gate.evaluate(res)})
+        assert res.gate.passed is False
+        assert "explain completed 0/9" in res.gate.reasons
+        line = report.stdout_lines(res)[-1]
+        assert line.startswith("GATE 1: FAIL (") and "explain completed 0/9" in line
+    # live still does not gate the explain RATE once all 9 completed
+    assert gate.evaluate(make_result(mode="live", explain_pass_rate=0.5)).passed is True
+
+
+def test_failed_phi_case_fails_even_without_leaks():
+    r = gate.evaluate(make_result(phi_leaks=0, phi_cases_failed=1))
+    assert r.passed is False and r.reasons == ["phi cases failed 1"]

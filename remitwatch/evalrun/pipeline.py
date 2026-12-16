@@ -1,8 +1,12 @@
 """Gate 1 eval pipeline (PLAN section 3.5).
 
 Order: build clients -> per case ingest/extract/match -> explain -> score_run (first read of the answer
-keys) -> PHI scan + PHI cases -> runaway cases -> gate. Stages backed by SWE-A/SWE-C code that is not
-built yet (NotImplementedError/ImportError) score None, and None always fails the gate.
+keys) -> runaway cases -> final differences + findings.md -> PHI scan (run files + every outbound prompt)
++ #8 PHI cases -> gate. Stages backed by SWE-A/SWE-C code that is not built yet
+(NotImplementedError/ImportError) score None, and None always fails the gate.
+
+finalize_run (the CLI's last step, after tracing is shut down) renders evals/latest.md and the history
+row in memory, scans them together with the finished trace, and writes exactly the bytes it scanned.
 """
 
 from __future__ import annotations
@@ -21,7 +25,8 @@ from remitwatch.agent import checks, runaway_eval, tools
 from remitwatch.agent.models import AgentOutcome
 from remitwatch.eval.score import FieldOutcome, score_page
 from remitwatch.evalrun import gate, metrics, report
-from remitwatch.evalrun.clients import Clients, build_clients
+from remitwatch.evalrun import history
+from remitwatch.evalrun.clients import Clients, build_clients, wrap
 from remitwatch.evalrun.gate import GateResult
 from remitwatch.extraction import ExtractedRemittance
 from remitwatch.extractor.llm_reader import LLMPageReader
@@ -57,6 +62,9 @@ class StageScores(_Strict):
     runaway_pass: float | None
     runaway_passed: int | None
     runaway_total: int | None
+    # Added after review (defaults keep older callers valid):
+    explain_completed: int | None = None   # denied lines with a completed, pending_approval proposal
+    phi_cases_failed: int | None = None    # #8 cases that failed (with or without a leak)
 
 
 class RunResult(_Strict):
@@ -174,6 +182,7 @@ class _Scored:
     lines_total: int
     differences: list[str]
     explain: object | None
+    explain_completed: int | None = None
 
 
 def score_run(run: _Run) -> _Scored:
@@ -187,22 +196,18 @@ def score_run(run: _Run) -> _Scored:
         outcomes += score_page(expected, run.extractions[cid], run.ref)
     graded = grade(run.matches, key)
     lines_ok, lines_total = metrics.line_matches(run.matches, key)
-    explain = None
+    explain = completed = None
     if run.outcomes is not None:
         explain = _stage(run, "explain", lambda: checks.score_explanations(run.outcomes, key))
+        denied = {(cid, line.line_number) for cid, claim in key.claims.items()
+                  for line in claim.lines if line.denial is not None}
+        done = {(o.task.claim_id, o.task.line_number) for o in run.outcomes
+                if o.status == "completed" and o.explanation is not None
+                and o.explanation.status == "pending_approval"}
+        completed = len(denied & done)
     return _Scored(fields=metrics.field_scores(outcomes), claims_matching=graded.claims_matching,
                    lines_matching=lines_ok, lines_total=lines_total, differences=list(graded.differences),
-                   explain=explain)
-
-
-def _phi(run: _Run, prompt_log: PromptLog, trace_file: Path | None, findings: str) -> int:
-    (run.out / "findings.md").write_text(findings, encoding="utf-8")
-    paths = [p for p in sorted(run.out.iterdir()) if p.is_file()]
-    if trace_file is not None and Path(trace_file).exists():
-        paths.insert(0, Path(trace_file))
-    hits = phi_scan.scan_run(paths, prompt_log.texts())
-    cases = importlib.import_module("remitwatch.phi_eval").run_phi_cases()
-    return len(hits) + int(cases.leaks)
+                   explain=explain, explain_completed=completed)
 
 
 def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = None,
@@ -226,21 +231,45 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
 
     injected = clients is not None
     with tracing.span("eval.run", run_id=run_id, mode=mode, model=model, cases=len(run.case_ids)) as root:
-        active = clients if injected else rebuild(None)
+        # injected inners are wrapped like every other client: redacted, metered, logged for the scan
+        active = (Clients(extract=wrap(clients.extract, prompt_log, ledger),
+                          explain=wrap(clients.explain, prompt_log, ledger)) if injected else rebuild(None))
         _extract_and_match(run, active)
         run.outcomes = _stage(run, "explain", lambda: _explain(run, active, explainer, injected, rebuild))
         scored = score_run(run)
-        differences = scored.differences + run.problems
-        findings = report.render_findings(differences, scored.fields.wrong_values)
-        phi_leaks = _stage(run, "phi scan", lambda: _phi(run, prompt_log, trace_file, findings))
         runaway = None
         if run.store is not None:
             runaway = _stage(run, "runaway", lambda: runaway_eval.run_runaway_cases(run.store, ref, RUNAWAY_CASES))
-        differences = scored.differences + run.problems  # problems from the later stages too
+
+        # #8 cases first: they do not read run files, and their failures belong in the final findings.
+        cases = _stage(run, "phi scan", lambda: importlib.import_module("remitwatch.phi_eval").run_phi_cases())
+        if cases is not None:
+            run.problems.extend(f"phi case: {f}" for f in cases.failures)
+
+        # Final free text, built once and written once; only then scanned. findings.md == latest.md's findings.
+        differences = scored.differences + run.problems
         if scored.explain is not None:
             differences += [f"explain: {f}" for f in scored.explain.failures]
         if runaway is not None:
             differences += [f"runaway: {f}" for f in runaway.failures]
+        findings_md = run.out / "findings.md"
+        findings_md.write_text(report.render_findings(differences, scored.fields.wrong_values), encoding="utf-8")
+        hits = None
+        if cases is not None:
+            before = len(run.problems)
+            # every file this run wrote (findings.md, proposals.jsonl) + every outbound prompt; the trace is
+            # scanned by finalize_run once it is complete
+            hits = _stage(run, "phi scan", lambda: phi_scan.scan_run(
+                [p for p in sorted(run.out.iterdir()) if p.is_file()], prompt_log.texts()))
+            if len(run.problems) > before:  # the scanner itself failed: record it (nothing to rescan with)
+                differences += run.problems[before:]
+                findings_md.write_text(report.render_findings(differences, scored.fields.wrong_values),
+                                       encoding="utf-8")
+        if cases is None or hits is None:
+            phi_leaks = phi_failed = None
+        else:
+            phi_leaks = len(hits) + int(cases.leaks)
+            phi_failed = int(cases.total) - int(cases.passed)
 
         f = scored.fields
         n = len(run.case_ids)
@@ -256,6 +285,8 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
             explain_passed=ex.passed if ex is not None else None,
             explain_total=ex.total if ex is not None else None,
             phi_leaks=phi_leaks,
+            phi_cases_failed=phi_failed,
+            explain_completed=scored.explain_completed,
             runaway_pass=(runaway.passed / runaway.total if runaway.total else 0.0) if runaway is not None else None,
             runaway_passed=runaway.passed if runaway is not None else None,
             runaway_total=runaway.total if runaway is not None else None,
@@ -273,3 +304,40 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
         result = result.model_copy(update={"gate": gate.evaluate(result)})
         root.set(gate="PASS" if result.gate.passed else "FAIL")
     return result
+
+
+def _with_phi(result: RunResult, phi_leaks: int) -> RunResult:
+    scores = result.scores.model_copy(update={"phi_leaks": phi_leaks})
+    updated = result.model_copy(update={"scores": scores})
+    return updated.model_copy(update={"gate": gate.evaluate(updated)})
+
+
+def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) -> RunResult:
+    """Last step of a run, after tracing is shut down (the trace is final).
+
+    Renders latest.md and the new history row in memory, scans them with the finished trace, and writes
+    exactly the text it scanned. A hit raises phi_leaks (so the gate fails) and the texts are rendered and
+    scanned again until the count is stable; PHI never comes from the numeric lines, so that takes at most
+    one extra pass. If the stage did not run (phi_leaks None) the gate already fails; the files are written
+    and the final scan is still attempted."""
+    base = result.scores.phi_leaks
+    trace = result.trace_file
+    current, row, extra = result, history.build_row(result), 0
+    for _ in range(4):
+        latest_text = report.render_latest_md(current)
+        row = history.rescore_row(row, current)
+        history_text, add = history.pending_text(history_path, row)
+        paths = [Path(trace)] if trace is not None and Path(trace).exists() else []
+        try:
+            hits = phi_scan.scan_run(paths, [latest_text, history_text])
+        except Exception:  # scanner not built or broken: phi_leaks stays as the run reported it
+            break
+        if base is None or len(hits) == extra:
+            break
+        extra = len(hits)
+        current = _with_phi(result, base + extra)
+    latest_path = Path(latest_path)
+    latest_path.parent.mkdir(parents=True, exist_ok=True)
+    latest_path.write_text(latest_text, encoding="utf-8")
+    history.write_pending(history_path, add)
+    return current

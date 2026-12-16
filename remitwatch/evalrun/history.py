@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -36,11 +37,11 @@ def _i(v: int | None) -> str:
     return "" if v is None else str(v)
 
 
-def append_row(path: Path, result: RunResult) -> dict[str, str]:
+def build_row(result: RunResult) -> dict[str, str]:
     s = result.scores
     sha = _git("rev-parse", "--short", "HEAD")
     status = _git("status", "--porcelain", "--untracked-files=no")
-    row = {
+    return {
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "git_sha": sha or "unknown",
         "git_dirty": "unknown" if status is None else ("true" if status else "false"),
@@ -60,11 +61,39 @@ def append_row(path: Path, result: RunResult) -> dict[str, str]:
         "cost_usd": "" if result.cost_usd is None else f"{result.cost_usd:.4f}",
         "notes": result.notes,
     }
+
+
+def rescore_row(row: dict[str, str], result: RunResult) -> dict[str, str]:
+    """Same row identity (timestamp, sha, dirty), scores taken from `result`."""
+    fresh = build_row(result)
+    return {**fresh, **{k: row[k] for k in ("timestamp_utc", "git_sha", "git_dirty")}}
+
+
+def format_row(row: dict[str, str]) -> str:
+    buf = io.StringIO()
+    csv.DictWriter(buf, fieldnames=COLUMNS, lineterminator="\n").writerow(row)
+    return buf.getvalue()
+
+
+def pending_text(path: Path, row: dict[str, str]) -> tuple[str, str]:
+    """(full file text after appending `row`, the exact text that will be appended)."""
+    path = Path(path)
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    add = ("" if old else HISTORY_HEADER + "\n") + format_row(row)
+    if old and not old.endswith("\n"):
+        add = "\n" + add
+    return old + add, add
+
+
+def write_pending(path: Path, add: str) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    new = not path.exists() or path.stat().st_size == 0
     with path.open("a", newline="", encoding="utf-8") as f:
-        if new:
-            f.write(HISTORY_HEADER + "\n")
-        csv.DictWriter(f, fieldnames=COLUMNS, lineterminator="\n").writerow(row)
+        f.write(add)
+
+
+def append_row(path: Path, result: RunResult) -> dict[str, str]:
+    row = build_row(result)
+    _, add = pending_text(path, row)
+    write_pending(path, add)
     return row

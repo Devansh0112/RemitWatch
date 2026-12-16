@@ -13,7 +13,14 @@ from remitwatch.llm.guard import PromptLog, RedactingClient
 from remitwatch.llm.live import LiveNotApproved
 from remitwatch.llm.usage import MeteredClient, UsageLedger
 from remitwatch.reference import load_reference_data
-from tests.eval_fixtures import FakeClient, fake_outcomes, install_not_built, install_stage_fakes
+from tests.eval_fixtures import (
+    FakeClient,
+    completed_outcomes,
+    denied_lines,
+    fake_outcomes,
+    install_not_built,
+    install_stage_fakes,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 RUN = ROOT / "data" / "eobs" / "runs" / "claude-opus-5-5"
@@ -97,7 +104,7 @@ def test_explainer_injected_fake(tmp_path, monkeypatch):
     assert call["proposals"].path == tmp_path / r.run_id / "proposals.jsonl"
     assert set(call["store"].pages) == set(call["matches"]) == {f"CLM-{i:04d}" for i in range(1, 51)}
     assert len(call["store"].claims) == 50
-    assert r.agent_outcomes == fake_outcomes()
+    assert r.agent_outcomes == completed_outcomes()
     assert (r.scores.explain_pass_rate, r.scores.explain_passed, r.scores.explain_total) == (1.0, 9, 9)
 
 
@@ -192,3 +199,105 @@ def test_case_subset(tmp_path):
     r = run_pipeline("fixture", out_dir=tmp_path, case_ids=["CLM-0001", "CLM-0003"])
     assert r.cases == 2 and r.scores.claims_matching == 2
     assert "partial run (2/50 cases)" in r.gate.reasons
+
+
+def test_failed_phi_case_without_leak_fails_gate(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch, cases_passed=12, cases_total=13, case_leaks=0,
+                               case_failures=["canary_page_extracts: functional check failed"])
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert r.scores.phi_leaks == 0 and r.scores.phi_cases_failed == 1
+    assert r.gate.passed is False and "phi cases failed 1" in r.gate.reasons
+    assert "phi case: canary_page_extracts: functional check failed" in r.differences
+
+
+def test_explain_completed_counts_denied_lines(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch)
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert r.scores.explain_completed == 9 == len(denied_lines())
+    seen = install_stage_fakes(monkeypatch, outcomes=fake_outcomes())  # completed but no proposal
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert r.scores.explain_completed == 0 and "explain completed 0/9" in r.gate.reasons
+
+
+def test_scan_sees_final_findings_after_runaway(tmp_path, monkeypatch):
+    from remitwatch.evalrun import report
+
+    seen = install_stage_fakes(monkeypatch, runaway_passed=5, runaway_failures=["endless_new_calls: too many"])
+    from remitwatch import phi_scan
+
+    real_scan = phi_scan.scan_run
+
+    def scan(paths, texts):
+        seen.setdefault("order", []).append("scan")
+        seen["findings_at_scan"] = (tmp_path / seen["run_id"] / "findings.md").read_text()
+        return real_scan(paths, texts)
+
+    monkeypatch.setattr(phi_scan, "scan_run", scan)
+    real_run = pipeline.run_pipeline
+
+    def run(*a, **k):
+        seen["run_id"] = k["run_id"]
+        return real_run(*a, **k)
+
+    r = run(mode="fixture", out_dir=tmp_path, explainer=seen["explainer"], run_id="RID")
+    assert seen["order"].index("runaway") < seen["order"].index("scan")
+    assert "runaway: endless_new_calls: too many" in r.differences
+    assert seen["findings_at_scan"] == report.render_findings(r.differences, r.wrong_values)
+    assert (tmp_path / "RID" / "findings.md").read_text() == seen["findings_at_scan"]
+
+
+def test_finalize_writes_exactly_what_it_scanned(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch)
+    trace = tmp_path / "t.jsonl"
+    trace.write_text('{"name": "eval.run"}\n')
+    r = run_pipeline("fixture", out_dir=tmp_path / "o", explainer=seen["explainer"], trace_file=trace)
+    hist = tmp_path / "h.csv"
+    hist.write_text("timestamp_utc,git_sha\nold,row\n")
+    latest = tmp_path / "evals" / "latest.md"
+    final = pipeline.finalize_run(r, latest_path=latest, history_path=hist)
+    paths, texts = seen["scans"][-1]
+    assert trace in paths
+    assert texts == [latest.read_text(), hist.read_text()]
+    assert hist.read_text().startswith("timestamp_utc,git_sha\nold,row\n")
+    assert final.gate.passed is True and "GATE 1: PASS" in latest.read_text()
+    # latest.md's findings section is byte-equal to the scanned findings.md
+    assert latest.read_text().endswith((tmp_path / "o" / r.run_id / "findings.md").read_text())
+
+
+def test_finalize_hit_fails_gate_and_files_say_so(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch)
+    r = run_pipeline("fixture", out_dir=tmp_path / "o", explainer=seen["explainer"])
+    from remitwatch import phi_scan
+
+    def scan(paths, texts):
+        seen.setdefault("final", []).append(list(texts))
+        return ["hit"] if any("Gate 1 eval" in t for t in texts) else []
+
+    monkeypatch.setattr(phi_scan, "scan_run", scan)
+    latest, hist = tmp_path / "latest.md", tmp_path / "h.csv"
+    final = pipeline.finalize_run(r, latest_path=latest, history_path=hist)
+    assert final.scores.phi_leaks == 1 and final.gate.passed is False
+    assert "GATE 1: FAIL (phi leaks 1 != 0)" in latest.read_text()
+    assert seen["final"][-1] == [latest.read_text(), hist.read_text()]
+    assert hist.read_text().splitlines()[1].split(",")[14] == "1"  # phi_leaks column
+
+
+def test_finalize_without_scanner_keeps_not_run(tmp_path, monkeypatch):
+    install_not_built(monkeypatch)
+    r = run_pipeline("fixture", out_dir=tmp_path / "o")
+    final = pipeline.finalize_run(r, latest_path=tmp_path / "l.md", history_path=tmp_path / "h.csv")
+    assert final.scores.phi_leaks is None and "phi scan not run" in final.gate.reasons
+    assert (tmp_path / "l.md").exists() and (tmp_path / "h.csv").exists()
+
+
+def test_injected_clients_are_wrapped(tmp_path, monkeypatch):
+    from remitwatch.llm.replay import ReplayClient, load_extraction_replays
+
+    install_not_built(monkeypatch)
+    calls = []
+    real = guard.RedactingClient.complete
+    monkeypatch.setattr(guard.RedactingClient, "complete", lambda self, req: calls.append(1) or real(self, req))
+    replies, model = load_extraction_replays(RUN)
+    r = run_pipeline("fixture", out_dir=tmp_path,
+                     clients=Clients(extract=ReplayClient(replies, model), explain=FakeClient()))
+    assert len(calls) == 50 and r.scores.field_right == 584

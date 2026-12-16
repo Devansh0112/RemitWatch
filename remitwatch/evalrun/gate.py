@@ -2,6 +2,9 @@
 
 Any gated stage that did not run (score None) fails the gate with "<stage> not run", in both modes,
 so a run against stubs can never PASS. A run over fewer than the 50 golden cases cannot PASS either.
+Derrick's ruling (DECISIONS.md): every denied line must end with a completed, pending_approval proposal
+(9/9) in BOTH modes; live still does not gate the explain RATE (D6). Any failed #8 PHI case fails the gate,
+whether or not it leaked.
 """
 
 from __future__ import annotations
@@ -50,6 +53,9 @@ def evaluate(result: RunResult) -> GateResult:
         reasons.append("explain not run")
     elif not live and s.explain_pass_rate < t["explain_pass_rate"]:
         reasons.append(f"explain pass rate {s.explain_pass_rate:.4f} < 1.0")
+    if s.explain_pass_rate is not None and (s.explain_completed is None or s.explain_total is None
+                                            or s.explain_completed < s.explain_total):
+        reasons.append(f"explain completed {s.explain_completed}/{s.explain_total}")
     if s.runaway_pass is None:
         reasons.append("runaway not run")
     elif s.runaway_pass < t["runaway_pass"]:
@@ -58,4 +64,6 @@ def evaluate(result: RunResult) -> GateResult:
         reasons.append("phi scan not run")
     elif s.phi_leaks != t["phi_leaks"]:
         reasons.append(f"phi leaks {s.phi_leaks} != 0")
+    if s.phi_leaks is not None and s.phi_cases_failed:
+        reasons.append(f"phi cases failed {s.phi_cases_failed}")
     return GateResult(passed=not reasons, reasons=reasons)

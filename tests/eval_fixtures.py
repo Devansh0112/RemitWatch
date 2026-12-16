@@ -57,7 +57,8 @@ def good_scores(**over):
     base = dict(field_accuracy=1.0, field_right=584, field_total=584, extraction_wrong_passed=0,
                 extraction_wrong_blank=0, extraction_held_share=0.0, match_accuracy_claims=1.0, claims_matching=50,
                 match_accuracy_lines=1.0, lines_matching=64, lines_total=64, explain_pass_rate=1.0, explain_passed=9,
-                explain_total=9, phi_leaks=0, runaway_pass=1.0, runaway_passed=6, runaway_total=6)
+                explain_total=9, phi_leaks=0, runaway_pass=1.0, runaway_passed=6, runaway_total=6,
+                explain_completed=9, phi_cases_failed=0)
     return StageScores(**{**base, **over})
 
 
@@ -86,6 +87,33 @@ class FakeProposalStore:
         self.path = path
 
 
+def denied_lines() -> list[tuple[str, int]]:
+    from pathlib import Path
+
+    from remitwatch.models import AnswerKey
+
+    key = AnswerKey.model_validate_json(
+        (Path(__file__).resolve().parent.parent / "data" / "golden" / "expected.json").read_text())
+    return sorted((cid, l.line_number) for cid, c in key.claims.items() for l in c.lines if l.denial is not None)
+
+
+def completed_outcomes():
+    """One completed, pending_approval outcome per denied line in the answer key (shape only)."""
+    from remitwatch.agent.models import AgentOutcome, Citation, DenialExplanation, DenialTask, ProposedFix
+
+    out = []
+    for cid, n in denied_lines():
+        task = DenialTask(claim_id=cid, line_number=n, group_code="CO", carc="197", rarcs=[], category="prior_auth")
+        exp = DenialExplanation(
+            claim_id=cid, line_number=n, group_code="CO", carc="197", rarcs=[], category="prior_auth",
+            explanation="CO-197", citations=[Citation(source="reference_table", ref="carc:197", quote="q")],
+            fix=ProposedFix(action="retro_auth_or_appeal", detail="d"), idempotency_key="0" * 64,
+            agent_run_id="r", steps_used=3, tokens_used=0)
+        out.append(AgentOutcome(task=task, status="completed", terminated_by="final_answer", model_calls=3,
+                                tool_calls=2, tokens_used=0, explanation=exp))
+    return out
+
+
 def fake_outcomes(n=9):
     from remitwatch.agent.models import AgentOutcome, DenialTask
 
@@ -96,7 +124,8 @@ def fake_outcomes(n=9):
 
 
 def install_stage_fakes(monkeypatch, *, explain=True, phi=True, runaway=True, phi_hits=0, case_leaks=0,
-                        runaway_passed=6):
+                        runaway_passed=6, cases_passed=13, cases_total=13, case_failures=(),
+                        runaway_failures=(), outcomes=None):
     """Replace every A/C entry point the pipeline calls with a thin fake. Returns a dict of captured calls."""
     import sys
     from types import SimpleNamespace
@@ -109,24 +138,31 @@ def install_stage_fakes(monkeypatch, *, explain=True, phi=True, runaway=True, ph
     monkeypatch.setitem(sys.modules, "remitwatch.agent.proposals", SimpleNamespace(ProposalStore=FakeProposalStore))
     monkeypatch.setattr(scripted, "golden_client", lambda store, ref: FakeClient(model="scripted"))
     if explain:
+        prepared = completed_outcomes() if outcomes is None else outcomes  # read the key now, not mid-run
+
         def explainer(matches, *, client, store, ref, model, proposals, run_id, **kw):
             seen["explain"] = dict(client=client, store=store, proposals=proposals, run_id=run_id, matches=matches)
-            return fake_outcomes()
+            return prepared
 
         seen["explainer"] = explainer
         monkeypatch.setattr(checks, "score_explanations",
                             lambda outcomes, key: checks.ExplainScore(passed=len(outcomes), total=9, failures=[]))
     if phi:
         def scan_run(paths, texts):
-            seen["scan"] = (list(paths), list(texts))
+            seen.setdefault("scans", []).append((list(paths), list(texts)))
+            seen["scan"] = seen["scans"][0]
             return ["hit"] * phi_hits
 
         monkeypatch.setattr(phi_scan, "scan_run", scan_run)
         monkeypatch.setitem(sys.modules, "remitwatch.phi_eval",
-                            SimpleNamespace(run_phi_cases=lambda: SimpleNamespace(leaks=case_leaks)))
+                            SimpleNamespace(run_phi_cases=lambda: SimpleNamespace(
+                                leaks=case_leaks, passed=cases_passed, total=cases_total,
+                                failures=list(case_failures))))
     if runaway:
         monkeypatch.setattr(runaway_eval, "run_runaway_cases",
-                            lambda store, ref, cases_path=None: runaway_eval.RunawayReport(passed=runaway_passed, total=6, failures=[]))
+                            lambda store, ref, cases_path=None: seen.setdefault("order", []).append("runaway") or
+                            runaway_eval.RunawayReport(passed=runaway_passed, total=6,
+                                                       failures=list(runaway_failures)))
     return seen
 
 
