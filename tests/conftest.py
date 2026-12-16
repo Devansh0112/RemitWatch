@@ -30,3 +30,6 @@ def _no_api_key(monkeypatch):
     """No test sees a real API key or the live-run approval."""
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("EVAL_LIVE_APPROVED", raising=False)
+    from remitwatch.llm import live
+
+    monkeypatch.setattr(live, "_confirmed", False)  # a "y" in one test never carries into another

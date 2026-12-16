@@ -1,5 +1,9 @@
 """LLM client seam types (PLAN section 3.1). Frozen at T0: change only with EM sign-off.
 
+Amended (DECISIONS.md, Elena + Derrick rulings): ThinkingBlock carries the provider's thinking blocks so
+replayed assistant turns send them back unchanged; RedactedThinkingBlock does the same for opaque ones.
+The outbound redactor passes both through untouched.
+
 case_id: extraction = claim id ("CLM-0001"); explainer = f"{claim_id}#L{line_number}#{group_code}-{carc}".
 """
 
@@ -32,6 +36,18 @@ class TextBlock(_Strict):
     text: str
 
 
+class ThinkingBlock(_Strict):
+    type: Literal["thinking"] = "thinking"
+    thinking: str = ""
+    signature: str
+
+
+class RedactedThinkingBlock(_Strict):
+    """Opaque provider thinking; sent back unchanged like ThinkingBlock."""
+    type: Literal["redacted_thinking"] = "redacted_thinking"
+    data: str
+
+
 class ToolUseBlock(_Strict):
     type: Literal["tool_use"] = "tool_use"
     id: str
@@ -46,7 +62,8 @@ class ToolResultBlock(_Strict):
     is_error: bool = False
 
 
-Block = Annotated[TextBlock | ToolUseBlock | ToolResultBlock, Field(discriminator="type")]
+Block = Annotated[TextBlock | ThinkingBlock | RedactedThinkingBlock | ToolUseBlock | ToolResultBlock,
+                  Field(discriminator="type")]
 
 
 class Message(_Strict):

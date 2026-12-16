@@ -8,7 +8,9 @@ from remitwatch.llm.types import (
     LLMResponse,
     Message,
     Purpose,
+    RedactedThinkingBlock,
     TextBlock,
+    ThinkingBlock,
     ToolResultBlock,
     ToolSpec,
     ToolUseBlock,
@@ -16,6 +18,6 @@ from remitwatch.llm.types import (
 )
 
 __all__ = [
-    "Block", "LLMClient", "LLMError", "LLMRequest", "LLMResponse", "Message", "Purpose",
-    "TextBlock", "ToolResultBlock", "ToolSpec", "ToolUseBlock", "Usage",
+    "Block", "LLMClient", "LLMError", "LLMRequest", "LLMResponse", "Message", "Purpose", "RedactedThinkingBlock",
+    "TextBlock", "ThinkingBlock", "ToolResultBlock", "ToolSpec", "ToolUseBlock", "Usage",
 ]

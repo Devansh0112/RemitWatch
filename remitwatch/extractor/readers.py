@@ -84,43 +84,18 @@ class OracleReader:
 
 
 class ClaudeReader:
-    def __init__(self, model: str = "claude-opus-5-5", client=None, effort: str = "low") -> None:
-        if client is None:
-            import anthropic
+    """Ad-hoc live reader. Every call goes through the redacting guard (non-negotiable 5);
+    without an injected client it needs today's live approval (see remitwatch.llm.live)."""
 
-            client = anthropic.Anthropic()
+    def __init__(self, model: str = "claude-opus-5-5", client=None, effort: str = "low") -> None:
+        from remitwatch.extractor.llm_reader import LLMPageReader
+        from remitwatch.llm.guard import RedactingClient
+        from remitwatch.llm.live import AnthropicClient
+
         self.model = model
         self.effort = effort
-        self._client = client
+        self._reader = LLMPageReader(RedactingClient(AnthropicClient(client)), case_id="adhoc",
+                                     model=model, effort=effort)
 
     def read(self, labeled_page: str) -> tuple[str, str]:
-        try:
-            import anthropic
-
-            sdk_errors: tuple[type[BaseException], ...] = (anthropic.APIError,)
-        except ImportError:
-            sdk_errors = ()
-        try:
-            response = self._client.beta.messages.create(
-                model=self.model,
-                max_tokens=16000,
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-                output_config={
-                    "effort": self.effort,
-                    "format": {"type": "json_schema", "schema": reply_schema()},
-                },
-                system=SYSTEM_PROMPT,
-                messages=[{
-                    "role": "user",
-                    "content": f"<remittance>\n{labeled_page}</remittance>",
-                }],
-            )
-        except sdk_errors as exc:
-            raise ReaderError(f"model call failed: {exc}") from exc
-        if response.stop_reason in ("refusal", "max_tokens"):
-            raise ReaderError(f"model stopped with {response.stop_reason}")
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        if text is None:
-            raise ReaderError("model reply had no text")
-        return text, response.model
+        return self._reader.read(labeled_page)
