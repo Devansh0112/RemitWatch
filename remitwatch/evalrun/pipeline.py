@@ -36,13 +36,14 @@ from remitwatch.extractor.reply import ModelReply
 from remitwatch.extractor.service import ExtractionResult, extract
 from remitwatch.grading import grade
 from remitwatch.llm.guard import PromptLog
+from remitwatch.llm.replay import CALLS_FILE, RecordedReplayClient, RecordingClient
 from remitwatch.llm.types import Usage
 from remitwatch.llm.usage import UsageLedger, load_prices
 from remitwatch.matcher import MatchResult, match_remittance
 from remitwatch.models import AnswerKey, Claim, _Strict
 from remitwatch.reference import ReferenceData, load_reference_data
 
-Mode = Literal["fixture", "live"]
+Mode = Literal["fixture", "live", "replay"]  # "replay" = a recorded live run replayed at $0 (gated like live)
 
 
 class StageScores(_Strict):
@@ -68,6 +69,10 @@ class StageScores(_Strict):
     explain_completed: int | None = None   # denied lines with a completed, pending_approval proposal
     phi_cases_failed: int | None = None    # #8 cases that failed (with or without a leak)
     phi_scan_error: str | None = None      # the final scan of the written files raised (fail closed)
+    replay_drift: int | None = None        # replay only: calls whose request differs from the recording
+    replay_missing: int | None = None      # replay only: calls with no recording
+    replay_allow_drift: bool = False       # replay only: drifted calls were replayed anyway (not gate-eligible)
+    replay_ineligible: list[str] = []      # replay only: "recording truncated" / "recording partial"
 
 
 class RunResult(_Strict):
@@ -85,6 +90,7 @@ class RunResult(_Strict):
     trace_file: Path | None
     gate: GateResult
     notes: str
+    recording: Path | None = None   # live: where this run was recorded; replay: the recording replayed
 
 
 
@@ -225,9 +231,10 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
                  run_dir: Path = Path("data/eobs/runs/claude-opus-5-5"), model: str = "claude-opus-5-5",
                  out_dir: Path = Path("evals/out"), explainer: Callable | None = None,
                  clients: Clients | None = None, run_id: str | None = None,
-                 trace_file: Path | None = None) -> RunResult:
-    """run_id and trace_file are optional additions to the PLAN 3.5 signature (B is the only caller):
-    the CLI picks run_id first so it can name traces/<run_id>.jsonl, and the PHI scan needs that path."""
+                 trace_file: Path | None = None, record_dir: Path | None = None,
+                 replay_dir: Path | None = None, allow_drift: bool = False) -> RunResult:
+    """Optional additions to the PLAN 3.5 signature (B is the only caller): run_id/trace_file (EM-approved);
+    record_dir (live: record every call to <record_dir>/<run_id>/), replay_dir + allow_drift (mode "replay")."""
     run_id = run_id or f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{mode}"
     ref = load_reference_data()
     run = _Run(run_id=run_id, mode=mode, model=model, case_ids=_case_ids(case_ids), ref=ref,
@@ -235,16 +242,41 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
     run.out.mkdir(parents=True, exist_ok=True)
     ledger, prompt_log = UsageLedger(), PromptLog()
     run_dir = _inputs(Path(run_dir))
+    recording: Path | None = None
+    replayer: RecordedReplayClient | None = None
+    started = datetime.now(timezone.utc)
+    if mode == "live":  # a live run always records (the one paid run must be replayable)
+        recording = Path(record_dir if record_dir is not None else Path("evals/recordings")) / run_id
+        recording.mkdir(parents=True, exist_ok=True)
+        _write_manifest(recording, run_id=run_id, model=model, started=started, status="running")
+    elif mode == "replay":
+        if replay_dir is None:
+            raise ValueError("replay mode needs replay_dir")
+        recording = Path(replay_dir)
+        replayer = RecordedReplayClient(recording / CALLS_FILE, allow_drift=allow_drift)  # malformed -> raises
+        ineligible: list[str] = []
+        if replayer.truncated:
+            run.problems.append("recording truncated: last line dropped")
+            ineligible.append("recording truncated")
+        manifest_status = _manifest_status(recording)
+        if manifest_status != "complete":
+            run.problems.append(f"recording partial: manifest status {manifest_status}")
+            ineligible.append("recording partial")
 
     def rebuild(store):
         return build_clients(mode, run_dir=run_dir, model=model, ledger=ledger, prompt_log=prompt_log,
-                             store=store, ref=ref)
+                             store=store, ref=ref,
+                             record_path=None if mode != "live" or recording is None else recording / CALLS_FILE,
+                             replay=replayer)
 
     injected = clients is not None
     with tracing.span("eval.run", stage="eval", claim_id="*", instructions_version=EXT,
                       explainer_instructions_version=EXP, run_id=run_id, mode=mode, model=model,
                       cases=len(run.case_ids)) as root:
         # injected inners are wrapped like every other client: redacted, metered, logged for the scan
+        if injected and mode == "live":  # injected live inners are recorded too
+            clients = Clients(extract=RecordingClient(clients.extract, recording / CALLS_FILE),
+                              explain=RecordingClient(clients.explain, recording / CALLS_FILE))
         active = (Clients(extract=wrap(clients.extract, prompt_log, ledger),
                           explain=wrap(clients.explain, prompt_log, ledger)) if injected else rebuild(None))
         _extract_and_match(run, active)
@@ -253,6 +285,10 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
         runaway = None
         if run.store is not None:
             runaway = _stage(run, "runaway", lambda: runaway_eval.run_runaway_cases(run.store, ref, RUNAWAY_CASES))
+
+        if replayer is not None:  # every replay problem is a finding, before findings.md is written
+            run.problems.extend(f"replay drift: {d}" for d in replayer.drifts)
+            run.problems.extend(f"replay missing: {m}" for m in replayer.missing)
 
         # #8 cases first: they do not read run files, and their failures belong in the final findings.
         cases = _stage(run, "phi scan", lambda: importlib.import_module("remitwatch.phi_eval").run_phi_cases())
@@ -299,6 +335,10 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
             explain_total=ex.total if ex is not None else None,
             phi_leaks=phi_leaks,
             phi_cases_failed=phi_failed,
+            replay_drift=len(replayer.drifts) if replayer is not None else None,
+            replay_missing=len(replayer.missing) if replayer is not None else None,
+            replay_allow_drift=bool(replayer is not None and allow_drift),
+            replay_ineligible=ineligible if replayer is not None else [],
             explain_completed=scored.explain_completed,
             runaway_pass=(runaway.passed / runaway.total if runaway.total else 0.0) if runaway is not None else None,
             runaway_passed=runaway.passed if runaway is not None else None,
@@ -306,17 +346,51 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
         )
         # Fixture mode bills nothing: replay reports 0 tokens, and the scripted explainer's token counts are
         # estimates that drive its budgets, not usage anyone pays for. Tokens are still recorded in `usage`.
-        cost = Decimal(0) if mode == "fixture" else ledger.cost_usd(load_prices())
-        notes = [n for n, on in (("replayed", mode == "fixture"), ("price_unsourced", cost is None)) if on]
+        # Replay bills nothing either (recorded responses, no call leaves the process).
+        cost = Decimal(0) if mode in ("fixture", "replay") else ledger.cost_usd(load_prices())
+        notes = [n for n, on in (("replayed", mode == "fixture"), ("price_unsourced", cost is None),
+                                 (f"recorded to {recording}", mode == "live" and recording is not None),
+                                 (f"replay of {recording}", mode == "replay"),
+                                 ("allow_drift", mode == "replay" and allow_drift)) if on]
         result = RunResult(
             run_id=run_id, mode=mode, model=model, cases=n, scores=scores, cost_usd=cost,
             usage={k: v for k, v in ledger.totals().items()}, differences=differences,
             wrong_values=f.wrong_values, agent_outcomes=run.outcomes or [], trace_file=trace_file,
             gate=GateResult(passed=False, reasons=["not evaluated"]), notes="; ".join(notes),
+            recording=recording,
         )
         result = result.model_copy(update={"gate": gate.evaluate(result)})
         root.set(gate="PASS" if result.gate.passed else "FAIL")
+    if mode == "live" and recording is not None:
+        totals = ledger.totals().values()
+        _write_manifest(recording, run_id=run_id, model=model, started=started, status="complete",
+                        finished=datetime.now(timezone.utc),
+                        calls=sum(1 for line in (recording / CALLS_FILE).read_text(encoding="utf-8").splitlines()
+                                  if line.strip()) if (recording / CALLS_FILE).exists() else 0,
+                        input_tokens=sum(u.input_tokens for u in totals),
+                        output_tokens=sum(u.output_tokens for u in totals), cost=cost)
     return result
+
+
+def _manifest_status(recording: Path) -> str:
+    try:
+        return str(json.loads((recording / "manifest.json").read_text(encoding="utf-8")).get("status"))
+    except (OSError, ValueError, AttributeError):
+        return "missing"
+
+
+def _write_manifest(recording: Path, *, run_id: str, model: str, started: datetime, status: str,
+                    finished: datetime | None = None, calls: int = 0, input_tokens: int = 0,
+                    output_tokens: int = 0, cost: Decimal | None = None) -> None:
+    manifest = {
+        "run_id": run_id, "git_sha": history._git("rev-parse", "--short", "HEAD") or "unknown",
+        "model": model, "instructions_version": EXT, "explainer_instructions_version": EXP,
+        "started_utc": started.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "finished_utc": None if finished is None else finished.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "status": status, "calls": calls, "input_tokens": input_tokens, "output_tokens": output_tokens,
+        "cost_usd": None if cost is None else f"{cost:.4f}", "calls_file": CALLS_FILE,
+    }
+    (recording / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
 def _with_phi(result: RunResult, phi_leaks: int) -> RunResult:
@@ -348,6 +422,8 @@ def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) ->
         row = history.rescore_row(row, current)
         history_text, add = history.pending_text(history_path, row)
         paths = [Path(trace)] if trace is not None and Path(trace).exists() else []
+        if result.recording is not None and Path(result.recording).is_dir():  # calls.jsonl + manifest.json
+            paths += [p for p in sorted(Path(result.recording).iterdir()) if p.is_file()]
         try:
             hits = phi_scan.scan_run(paths, [latest_text, history_text])
         except Exception as exc:

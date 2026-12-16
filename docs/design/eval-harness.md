@@ -11,10 +11,8 @@ agent) against the golden set, records every run, and refuses to call a model un
 - One client seam (`remitwatch/llm/types.py`). Every client that can send a request out of the process is
   `MeteredClient(RedactingClient(inner))`, fixture and live, so the redaction path that ships is the one under
   test. The in-process runaway stub (runaway_eval.py) is not wrapped: nothing leaves the process on that path.
-- Replay is keyed on `(purpose, case_id)`, never on prompt text (D3), so redacting the outbound prompt
-  leaves recorded replies usable. A test changes every prompt and checks extraction is unchanged.
-- The answer keys (`oracle.json`, `expected.json`) are read only in `score_run`, after every stage that
-  could be influenced by them; a test spies on file reads to hold this.
+- Fixture replay is keyed on `(purpose, case_id)`, never on prompt text (D3), so redaction leaves replies usable.
+- The answer keys (`oracle.json`, `expected.json`) are read only in `score_run` (a test spies on file reads).
 - A stage backed by code that is not built yet (`NotImplementedError` / `ImportError`) scores `None`; any
   other stage error also scores `None` and is listed in the differences. The gate fails on any `None` in
   both modes, and fails any run over fewer than the 50 golden cases. A stub can never produce a PASS.
@@ -31,7 +29,15 @@ agent) against the golden set, records every run, and refuses to call a model un
 - Saved run results predate an extractor fix (CLM-0012): replay compares to `extract()` over the saved raw reply.
 - Fixture explain tests the loop, not the model (D5). The cost ceiling is a loose bound; an "expected" line sits beside it.
 - history.csv is scanned whole each run, so an old row with a hit would fail every later run until fixed.
-- `run_pipeline` gained optional `run_id`/`trace_file` (EM-approved) so the CLI can name the trace first.
+- `run_pipeline` gained optional `run_id`/`trace_file` (EM-approved) and `record_dir`/`replay_dir`/`allow_drift`.
+
+## Record and replay
+- A live run records every call: `MeteredClient(RedactingClient(RecordingClient(live)))` appends one fsynced
+  JSON line per call to `evals/recordings/<run_id>/calls.jsonl` (redacted request, its sha256, the response
+  as received with every block, usage, or the error), plus `manifest.json` ("running" until the run ends).
+- `make eval REPLAY=<dir>` replays extraction and explain keyed on `(purpose, case_id, step)` at $0, judged by the
+  live rules. Drift (request sha changed) fails that call and the gate; `--allow-drift` replays it but makes the
+  run not gate-eligible. A missing call fails its case and the gate. Recordings are in the final PHI scan.
 
 ## Rejected
 - Keying replay on page text: breaks the moment the prompt is redacted.

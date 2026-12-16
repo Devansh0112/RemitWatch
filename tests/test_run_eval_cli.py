@@ -107,9 +107,13 @@ def test_live_proceeds_only_with_flag_env_and_yes(tmp_path, monkeypatch, capsys)
     monkeypatch.setattr(builtins, "input", lambda p: "y")
     monkeypatch.chdir(tmp_path)
     code = cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")])
-    block = _check_block(capsys.readouterr().out)
+    out = capsys.readouterr().out
+    block = _check_block(out)
     assert block[1] == "mode: live" and code == (0 if block[-1] == "GATE 1: PASS" else 1)
     assert ",live," in (tmp_path / "h.csv").read_text()
+    rec = re.search(r"^recording: (evals/recordings/\S+-live)$", out, re.M)
+    assert rec and (tmp_path / rec.group(1) / "calls.jsonl").is_file()
+    assert (tmp_path / rec.group(1) / "manifest.json").is_file()
 
 
 def test_exit_code_on_fail(tmp_path, monkeypatch):
@@ -156,7 +160,7 @@ def test_writes_latest_md_and_trace(tmp_path, monkeypatch, capsys):
 
 def test_makefile_targets():
     text = (ROOT / "Makefile").read_text()
-    assert 'eval:\n\t"$(PY)" scripts/run_eval.py $(EVAL_ARGS)' in text
+    assert 'eval:\n\t"$(PY)" scripts/run_eval.py $(if $(REPLAY),--replay "$(REPLAY)") $(EVAL_ARGS)' in text
     assert 'eval-live:\n\t"$(PY)" scripts/run_eval.py --live $(EVAL_ARGS)' in text
     # every recipe that runs the interpreter quotes it (the repo lives under "Claude files")
     for line in text.splitlines():
@@ -176,6 +180,8 @@ def test_make_default_py_resolves():
     assert out.returncode == 0, out.stderr
     want = '".venv/bin/python"' if (ROOT / ".venv" / "bin" / "python").exists() else '"python3"'
     assert out.stdout.strip() == f"{want} scripts/run_eval.py"
+    rep = _make("-n", "eval", "REPLAY=evals/recordings/R 1")
+    assert rep.stdout.strip() == f'{want} scripts/run_eval.py --replay "evals/recordings/R 1"'
 
 
 def test_make_eval_with_space_in_path(tmp_path):
@@ -243,3 +249,26 @@ def test_live_prints_expected_cost_beside_ceiling(tmp_path, monkeypatch, capsys)
     assert re.search(r"live cost ceiling \(hard bound\): \$\d+\.\d{2}", out)
     m = re.search(r"live cost expected: ~\$(\d+\.\d{2})", out)
     assert m and 1.5 < float(m.group(1)) < 3.0  # ~$1.20 recorded extraction + ~$0.85 explainer
+
+
+def test_replay_flag_validation(tmp_path, monkeypatch, capsys):
+    cli = _load_cli()
+    monkeypatch.chdir(tmp_path)
+    args = ["--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")]
+    assert cli.main(args + ["--replay", str(tmp_path / "nope")]) == 2  # no calls.jsonl
+    assert cli.main(args + ["--replay", str(tmp_path), "--live"]) == 2  # replay and live are exclusive
+    assert cli.main(args + ["--allow-drift"]) == 2                        # only meaningful with --replay
+
+
+def test_live_cli_records_under_evals_recordings(tmp_path, monkeypatch):
+    cli = _load_cli()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("EVAL_LIVE_APPROVED", date.today().isoformat())
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True, raising=False)
+    monkeypatch.setattr(builtins, "input", lambda p: "y")
+    got = {}
+    monkeypatch.setattr(cli.pipeline, "run_pipeline", lambda *a, **k: got.update(k) or 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o"),
+                  "--trace", str(tmp_path / "t.jsonl")])
+    assert got["record_dir"] == Path("evals/recordings") and got["run_id"].endswith("-live")

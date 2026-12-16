@@ -1,6 +1,10 @@
 """Run the Gate 1 eval: fixture replay by default, live only behind three gates.
 
-  python scripts/run_eval.py [--live] [--cases CLM-0001,...] [--history PATH] [--out DIR] [--trace PATH]
+  python scripts/run_eval.py [--live | --replay DIR [--allow-drift]] [--cases CLM-0001,...] [--history PATH]
+                             [--out DIR] [--trace PATH]
+
+A live run records every model call to evals/recordings/<run_id>/ (calls.jsonl + manifest.json);
+--replay DIR re-runs extraction AND the explainer from that recording at $0, never touching the network.
 
 Inputs (pages, recorded replies, answer keys) come from this repo; outputs (history, out dir, traces,
 evals/latest.md) are written relative to the current directory. Exit 0 PASS, 1 FAIL, 2 refused/usage.
@@ -27,6 +31,7 @@ from remitwatch.evalrun import pipeline, report  # noqa: E402
 from remitwatch.extractor.locate import label_lines  # noqa: E402
 from remitwatch.extractor.readers import SYSTEM_PROMPT  # noqa: E402
 from remitwatch.llm import live  # noqa: E402
+from remitwatch.llm.replay import RecordedReplayClient  # noqa: E402
 from remitwatch.llm.usage import load_prices  # noqa: E402
 
 EOBS = ROOT / "data" / "eobs"
@@ -95,8 +100,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--history", type=Path, default=Path("evals/history.csv"))
     parser.add_argument("--out", type=Path, default=Path("evals/out"))
     parser.add_argument("--trace", type=Path)
+    parser.add_argument("--replay", type=Path, help="replay a recorded live run (evals/recordings/<run_id>)")
+    parser.add_argument("--allow-drift", action="store_true",
+                        help="with --replay: replay calls whose request changed (run is not gate-eligible)")
     args = parser.parse_args(argv)
     tracing.install_log_redaction()  # non-negotiable 5: PHI is redacted before any log line is emitted
+    if args.replay is not None and args.live:
+        print("usage error: --replay and --live are exclusive", file=sys.stderr)
+        return 2
+    if args.allow_drift and args.replay is None:
+        print("usage error: --allow-drift needs --replay", file=sys.stderr)
+        return 2
+    if args.replay is not None and not (args.replay / "calls.jsonl").is_file():
+        print(f"usage error: no calls.jsonl in {args.replay}", file=sys.stderr)
+        return 2
 
     case_ids = [c.strip() for c in args.cases.split(",") if c.strip()] if args.cases else \
         sorted(p.stem for p in EOBS.glob("CLM-*.txt"))
@@ -104,8 +121,14 @@ def main(argv: list[str] | None = None) -> int:
     if unknown or not case_ids:
         print(f"usage error: unknown case ids {unknown}", file=sys.stderr)
         return 2
-    mode = "live" if args.live else "fixture"
+    mode = "live" if args.live else ("replay" if args.replay is not None else "fixture")
     model = "claude-opus-5-5"
+    if args.replay is not None:  # fail closed, clearly, on a recording that cannot be read
+        try:
+            RecordedReplayClient(args.replay / "calls.jsonl")
+        except ValueError as exc:
+            print(f"usage error: recording unreadable: {exc}", file=sys.stderr)
+            return 2
     if args.live:
         refused = _live_gates(case_ids, model)
         if refused is not None:
@@ -114,13 +137,17 @@ def main(argv: list[str] | None = None) -> int:
     run_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{mode}"
     trace_file = tracing.configure_tracing(args.trace or Path("traces") / f"{run_id}.jsonl")
     try:
-        result = pipeline.run_pipeline(mode, case_ids=case_ids if args.cases else None, model=model,
-                                       out_dir=args.out, run_id=run_id, trace_file=trace_file)
+        result = pipeline.run_pipeline(
+            mode, case_ids=case_ids if args.cases else None, model=model, out_dir=args.out, run_id=run_id,
+            trace_file=trace_file, record_dir=Path("evals/recordings") if args.live else None,
+            replay_dir=args.replay, allow_drift=args.allow_drift)
     finally:
         tracing.shutdown_tracing()
 
     # the trace is complete now: scan it with latest.md and the history row, then write exactly what was scanned
     result = pipeline.finalize_run(result, latest_path=Path("evals/latest.md"), history_path=args.history)
+    if result.recording is not None:
+        print(f"recording: {result.recording}")  # replay it with: make eval REPLAY=<this dir>
     for line in report.stdout_lines(result):
         print(line)
     return 0 if result.gate.passed else 1
