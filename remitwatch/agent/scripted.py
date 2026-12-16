@@ -1,28 +1,158 @@
-"""Scripted LLM clients for tests and fixture-mode eval (D5; owner SWE-C). WP-0 stubs."""
+"""Scripted LLM clients for tests and fixture-mode eval (D5; owner SWE-C).
+
+Hand-written stubs: no recorded model replies exist for the explainer, and tests never call a live model
+(non-negotiable 7). golden_client plays a well-behaved model; RUNAWAY_SCRIPTS play the six failure-mode #3
+models (BACKLOG P2-6). Usage numbers are deterministic estimates (about 4 characters per token) so token
+budgets behave the same on every run.
+"""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 
+from remitwatch.agent.models import CATEGORY_TO_FIX
 from remitwatch.agent.tools import ContextStore
-from remitwatch.llm.types import LLMRequest, LLMResponse
+from remitwatch.llm.types import (
+    LLMError,
+    LLMRequest,
+    LLMResponse,
+    TextBlock,
+    ToolResultBlock,
+    ToolUseBlock,
+    Usage,
+)
 from remitwatch.reference import ReferenceData
 
 
 class ScriptedClient:
-    """LLMClient; .calls records every request it received."""
+    """LLMClient; .calls records every request it received, .responses every reply it gave."""
 
     def __init__(self, respond: Callable[[LLMRequest], LLMResponse]) -> None:
         self._respond = respond
         self.calls: list[LLMRequest] = []
+        self.responses: list[LLMResponse] = []
 
     def complete(self, request: LLMRequest) -> LLMResponse:
-        raise NotImplementedError("WP-C")
+        self.calls.append(request)
+        try:
+            response = self._respond(request)
+        except LLMError:
+            raise
+        except Exception as exc:  # the protocol allows LLMError only
+            raise LLMError(f"scripted client failed: {type(exc).__name__}") from exc
+        if not isinstance(response, LLMResponse):
+            raise LLMError("scripted client returned no LLMResponse")
+        self.responses.append(response)
+        return response
+
+
+def _estimate(text: str) -> int:
+    return len(text) // 4 + 1
+
+
+def reply(request: LLMRequest, blocks: list, *, output_tokens: int | None = None) -> LLMResponse:
+    """Build a response the way a real client would: tool_use stop when a tool is requested."""
+    stop = "tool_use" if any(isinstance(b, ToolUseBlock) for b in blocks) else "end_turn"
+    body = json.dumps([b.model_dump() for b in blocks])
+    usage = Usage(input_tokens=_estimate(request.model_dump_json()),
+                  output_tokens=_estimate(body) if output_tokens is None else output_tokens)
+    return LLMResponse(content=blocks, stop_reason=stop, model=request.model, usage=usage)
+
+
+def parse_case_id(case_id: str) -> tuple[str, int, str, str]:
+    """f"{claim_id}#L{line_number}#{group_code}-{carc}" -> (claim_id, line_number, group_code, carc)."""
+    claim_id, line, denial = case_id.split("#")
+    group, carc = denial.split("-", 1)
+    return claim_id, int(line.removeprefix("L")), group, carc
+
+
+def _turns(request: LLMRequest) -> int:
+    return sum(1 for m in request.messages if m.role == "assistant")
+
+
+def _tool_results(request: LLMRequest) -> list[dict]:
+    out = []
+    for m in request.messages:
+        for b in m.content:
+            if isinstance(b, ToolResultBlock) and not b.is_error:
+                try:
+                    out.append(json.loads(b.content))
+                except ValueError:
+                    pass
+    return out
+
+
+_FIX_DETAIL = {
+    "retro_auth_or_appeal": "Ask the payer for retro-authorization and resubmit with the auth number, "
+                            "or appeal with records that show urgency.",
+    "correct_dx_resubmit_or_appeal": "If the chart supports the service, correct the diagnosis and resubmit "
+                                     "or appeal with the notes.",
+    "appeal_with_filing_proof": "Appeal with proof the claim was filed on time, such as the clearinghouse "
+                                "acceptance report.",
+    "no_action_confirm_original": "Confirm the original claim was paid correctly; do not resubmit or appeal.",
+    "corrected_claim_modifier_25": "If the services were separate, send a corrected claim with modifier 25.",
+    "add_provider_id_resubmit": "Add the missing provider identifier and resubmit the claim.",
+    "fix_dx_corrected_claim": "Fix the diagnosis code to match the order and send a corrected claim.",
+    "reverify_eligibility_rebill": "Re-verify coverage on the date of service and bill the right payer.",
+}
+
+
+def golden_final(case_id: str, results: list[dict]) -> dict:
+    """The final answer a careful model writes from what the two tools returned."""
+    claim_id, n, group, carc = parse_case_id(case_id)
+    context = next((r for r in results if "spans" in r), {})
+    lookup = next((r for r in results if r.get("kind") == "carc" and r.get("code") == carc), {})
+    spans: dict[str, str] = context.get("spans", {})
+    line = next((ml for ml in (context.get("match") or {}).get("lines", []) if ml["line_number"] == n), {})
+    rarcs: list[str] = line.get("remarks", [])
+    label = lookup.get("label", "")
+    category = lookup.get("category")
+
+    citations = []
+    j = 1
+    while f"L{n}.adj{j}.carc" in spans:
+        if spans[f"L{n}.adj{j}.carc"] == carc and spans.get(f"L{n}.adj{j}.group_code") == group:
+            for field in ("group_code", "carc", "amount"):
+                path = f"L{n}.adj{j}.{field}"
+                if path in spans:
+                    citations.append({"source": "remittance_span", "ref": path, "quote": spans[path]})
+            break
+        j += 1
+    k = 1
+    while f"L{n}.rarc{k}" in spans:
+        if spans[f"L{n}.rarc{k}"] in rarcs:
+            citations.append({"source": "remittance_span", "ref": f"L{n}.rarc{k}", "quote": spans[f"L{n}.rarc{k}"]})
+        k += 1
+    if label:
+        citations.append({"source": "reference_table", "ref": f"carc:{carc}", "quote": label})
+
+    action = CATEGORY_TO_FIX.get(category, "")
+    text = f"Line {n} of {claim_id} was denied with {group}-{carc}: {label}."
+    if rarcs:
+        text += " Remark " + ", ".join(rarcs) + " gives the payer's detail."
+    return {"explanation": text, "citations": citations,
+            "fix": {"action": action, "detail": _FIX_DETAIL.get(action, "")}}
 
 
 def golden_client(store: ContextStore, ref: ReferenceData) -> ScriptedClient:
-    """step0 get_claim_context, step1 lookup_reason_code(carc), step2 final JSON."""
-    raise NotImplementedError("WP-C")
+    """step0 get_claim_context, step1 lookup_reason_code(carc), step2 final JSON.
+
+    The final answer is built only from the tool results in the request, so it also proves the loop
+    feeds tool results back into the prompt. `store` and `ref` are accepted for the PLAN 3.1 signature.
+    """
+
+    def respond(request: LLMRequest) -> LLMResponse:
+        claim_id, _, _, carc = parse_case_id(request.case_id)
+        turn = _turns(request)
+        if turn == 0:
+            return reply(request, [ToolUseBlock(id="g0", name="get_claim_context", input={"claim_id": claim_id})])
+        if turn == 1:
+            return reply(request, [ToolUseBlock(id="g1", name="lookup_reason_code", input={"code": carc})])
+        final = golden_final(request.case_id, _tool_results(request))
+        return reply(request, [TextBlock(text=json.dumps(final))])
+
+    return ScriptedClient(respond)
 
 
 def _not_built() -> ScriptedClient:

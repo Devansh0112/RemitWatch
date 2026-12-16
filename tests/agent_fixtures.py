@@ -62,3 +62,54 @@ def store() -> ContextStore:
 
 def answer_key() -> AnswerKey:
     return AnswerKey.model_validate_json((GOLDEN / "expected.json").read_text())
+
+
+# ---------- scripted-model helpers ----------
+
+from contextlib import contextmanager  # noqa: E402
+
+from remitwatch.agent.scripted import ScriptedClient, reply  # noqa: E402
+from remitwatch.llm.types import LLMRequest, TextBlock, ToolUseBlock  # noqa: E402
+
+
+def sequence_client(*steps) -> ScriptedClient:
+    """Each step is a callable (request -> LLMResponse) or a list of blocks; the last one repeats."""
+
+    def respond(request: LLMRequest):
+        step = steps[min(len(client.calls) - 1, len(steps) - 1)]
+        return step(request) if callable(step) else reply(request, step)
+
+    client = ScriptedClient(respond)
+    return client
+
+
+def tool(name: str, i: int = 0, **args) -> ToolUseBlock:
+    return ToolUseBlock(id=f"t{i}", name=name, input=args)
+
+
+def final(obj) -> list:
+    return [TextBlock(text=obj if isinstance(obj, str) else json.dumps(obj))]
+
+
+class SpanSpy:
+    """Stands in for tracing.span (A's exporter is a stub on this branch); records name + attrs."""
+
+    def __init__(self) -> None:
+        self.spans: list[tuple[str, dict]] = []
+
+    @contextmanager
+    def __call__(self, name: str, **attrs):
+        record = dict(attrs)
+        self.spans.append((name, record))
+
+        class _Handle:
+            def set(self, **more):
+                record.update(more)
+
+            def fail(self, exc, status="error"):
+                record["status"] = status
+
+        yield _Handle()
+
+    def named(self, name: str) -> list[dict]:
+        return [a for n, a in self.spans if n == name]
