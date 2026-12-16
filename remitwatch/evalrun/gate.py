@@ -66,4 +66,6 @@ def evaluate(result: RunResult) -> GateResult:
         reasons.append(f"phi leaks {s.phi_leaks} != 0")
     if s.phi_leaks is not None and s.phi_cases_failed:
         reasons.append(f"phi cases failed {s.phi_cases_failed}")
+    if s.phi_scan_error is not None:
+        reasons.append("phi scan error")
     return GateResult(passed=not reasons, reasons=reasons)

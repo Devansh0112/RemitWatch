@@ -155,7 +155,9 @@ def test_explain_refusal_is_a_clean_response():
         SimpleNamespace(type="fallback", **{"from_": None, "to": None}),
         SimpleNamespace(type="redacted_thinking", data="x")])
     resp = AnthropicClient(fake_sdk(msgs)).complete(_explain_req())
-    assert resp.stop_reason == "refusal" and resp.content == []
+    from remitwatch.llm.types import RedactedThinkingBlock
+
+    assert resp.stop_reason == "refusal" and resp.content == [RedactedThinkingBlock(data="x")]
 
 
 def test_types_thinking_block_in_union():
@@ -163,3 +165,21 @@ def test_types_thinking_block_in_union():
 
     m = Message(role="assistant", content=[{"type": "thinking", "signature": "s"}])
     assert m.content[0] == ThinkingBlock(thinking="", signature="s")
+
+
+def test_redacted_thinking_kept_and_sent_back_unchanged():
+    from remitwatch.llm.types import RedactedThinkingBlock
+
+    msgs = FakeSDKMessages(stop_reason="tool_use", blocks=[
+        SimpleNamespace(type="redacted_thinking", data="opaque=="),
+        SimpleNamespace(type="tool_use", id="tu1", name="lookup_reason_code", input={"code": "197"})])
+    client = AnthropicClient(fake_sdk(msgs))
+    resp = client.complete(_explain_req())
+    assert resp.content[0] == RedactedThinkingBlock(data="opaque==")
+    client.complete(_explain_req(messages=[
+        Message(role="user", content=[TextBlock(text="explain")]),
+        Message(role="assistant", content=resp.content),
+        Message(role="user", content=[ToolResultBlock(tool_use_id="tu1", content="{}")])]))
+    assert msgs.calls[-1]["messages"][1]["content"][0] == {"type": "redacted_thinking", "data": "opaque=="}
+    m = Message(role="assistant", content=[{"type": "redacted_thinking", "data": "d"}])
+    assert m.content[0] == RedactedThinkingBlock(data="d")

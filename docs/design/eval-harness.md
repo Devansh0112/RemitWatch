@@ -17,20 +17,21 @@ agent) against the golden set, records every run, and refuses to call a model un
 - A stage backed by code that is not built yet (`NotImplementedError` / `ImportError`) scores `None`; any
   other stage error also scores `None` and is listed in the differences. The gate fails on any `None` in
   both modes, and fails any run over fewer than the 50 golden cases. A stub can never produce a PASS.
-- `evals/history.csv` is append-only, one row per run, header written once. Free text written by a run
-  (differences, wrong values) is redacted, written to the run dir, and PHI-scanned before the gate.
-- Live mode needs `--live`, `EVAL_LIVE_APPROVED=<today>` and a "y" at a TTY prompt. The cost ceiling is
-  printed first and all checks run before `anthropic` is importable. Prices come from
+- `evals/history.csv` is append-only, one row per run. Everything a run writes is final before it is
+  scanned: findings and proposals before the in-run scan; then `finalize_run` scans latest.md, the whole
+  history file and the finished trace, and writes exactly those bytes. A failed #8 case, a hit, or a scan
+  that raises (fail closed: "phi scan error") fails the gate. Every denied line must end `pending_approval`.
+- Live needs `--live`, `EVAL_LIVE_APPROVED=<today>` and a TTY "y" (asked in `remitwatch.llm.live`, so every
+  live entry point needs both). Thinking blocks are sent back unchanged. Prices come from
   [the official pricing page](https://platform.claude.com/docs/en/about-claude/pricing) via
   `remitwatch/llm/prices.json`; with no sourced price the cost is blank (`price_unsourced`) and live refuses.
 
 ## Trade-offs
-- Fixture explain scores test the loop and checks against a scripted client (D5), not model quality.
 - Saved extraction results in `data/eobs/runs/` predate later extractor fixes (CLM-0012), so replay
   compares against `extract()` over the saved raw reply, not the saved structured result.
-- The cost ceiling is a loose upper bound (input tokens <= characters sent, full output budgets).
-- `run_pipeline` gained two optional keyword arguments (`run_id`, `trace_file`) beyond PLAN 3.5, so the
-  CLI can name `traces/<run_id>.jsonl` before the run and the PHI scan can read it.
+- Fixture explain tests the loop, not the model (D5). The cost ceiling is a loose bound; an "expected" line sits beside it.
+- history.csv is scanned whole each run, so an old row with a hit would fail every later run until fixed.
+- `run_pipeline` gained optional `run_id`/`trace_file` (EM-approved) so the CLI can name the trace first.
 
 ## Rejected
 - Keying replay on page text: breaks the moment the prompt is redacted.

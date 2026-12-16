@@ -65,6 +65,7 @@ class StageScores(_Strict):
     # Added after review (defaults keep older callers valid):
     explain_completed: int | None = None   # denied lines with a completed, pending_approval proposal
     phi_cases_failed: int | None = None    # #8 cases that failed (with or without a leak)
+    phi_scan_error: str | None = None      # the final scan of the written files raised (fail closed)
 
 
 class RunResult(_Strict):
@@ -312,6 +313,13 @@ def _with_phi(result: RunResult, phi_leaks: int) -> RunResult:
     return updated.model_copy(update={"gate": gate.evaluate(updated)})
 
 
+def _scan_error(result: RunResult, error: str) -> RunResult:
+    scores = result.scores.model_copy(update={"phi_scan_error": error})
+    updated = result.model_copy(update={"scores": scores,
+                                        "differences": [*result.differences, f"final phi scan failed: {error}"]})
+    return updated.model_copy(update={"gate": gate.evaluate(updated)})
+
+
 def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) -> RunResult:
     """Last step of a run, after tracing is shut down (the trace is final).
 
@@ -330,7 +338,15 @@ def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) ->
         paths = [Path(trace)] if trace is not None and Path(trace).exists() else []
         try:
             hits = phi_scan.scan_run(paths, [latest_text, history_text])
-        except Exception:  # scanner not built or broken: phi_leaks stays as the run reported it
+        except Exception as exc:
+            if base is None:  # the stage never ran: the gate already fails with "phi scan not run"
+                break
+            # Fail closed: the written files could not be checked, so the run cannot PASS, and the
+            # files say so. (Nothing is re-scanned: the scanner is what failed.)
+            current = _scan_error(current, f"{type(exc).__name__}")
+            latest_text = report.render_latest_md(current)
+            row = history.rescore_row(row, current)
+            history_text, add = history.pending_text(history_path, row)
             break
         if base is None or len(hits) == extra:
             break

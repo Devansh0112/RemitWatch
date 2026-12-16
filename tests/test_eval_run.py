@@ -301,3 +301,21 @@ def test_injected_clients_are_wrapped(tmp_path, monkeypatch):
     r = run_pipeline("fixture", out_dir=tmp_path,
                      clients=Clients(extract=ReplayClient(replies, model), explain=FakeClient()))
     assert len(calls) == 50 and r.scores.field_right == 584
+
+
+def test_finalize_scan_error_fails_closed(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch)
+    r = run_pipeline("fixture", out_dir=tmp_path / "o", explainer=seen["explainer"])
+    assert r.gate.passed is True
+    from remitwatch import phi_scan
+
+    def broken(paths, texts):
+        raise RuntimeError("scanner blind")
+
+    monkeypatch.setattr(phi_scan, "scan_run", broken)
+    latest, hist = tmp_path / "latest.md", tmp_path / "h.csv"
+    final = pipeline.finalize_run(r, latest_path=latest, history_path=hist)
+    assert final.gate.passed is False and "phi scan error" in final.gate.reasons
+    text = latest.read_text()
+    assert "GATE 1: FAIL (phi scan error)" in text and "GATE 1: PASS" not in text
+    assert "final phi scan failed: RuntimeError" in text

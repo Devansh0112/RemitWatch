@@ -17,6 +17,7 @@ from remitwatch.llm.types import (
     LLMRequest,
     LLMResponse,
     Message,
+    RedactedThinkingBlock,
     TextBlock,
     ThinkingBlock,
     ToolResultBlock,
@@ -64,6 +65,8 @@ def _block(b) -> dict:
         return {"type": "tool_use", "id": b.id, "name": b.name, "input": b.input}
     if isinstance(b, ThinkingBlock):  # sent back unchanged (the provider checks the signature)
         return {"type": "thinking", "thinking": b.thinking, "signature": b.signature}
+    if isinstance(b, RedactedThinkingBlock):
+        return {"type": "redacted_thinking", "data": b.data}
     if isinstance(b, ToolResultBlock):
         return {"type": "tool_result", "tool_use_id": b.tool_use_id, "content": b.content, "is_error": b.is_error}
     raise LLMError(f"unknown block {type(b).__name__}")
@@ -133,7 +136,9 @@ class AnthropicClient:
                 elif b.type == "thinking":
                     content.append(ThinkingBlock(thinking=getattr(b, "thinking", "") or "",
                                                  signature=getattr(b, "signature", "") or ""))
-                # other block types (fallback switch points, redacted_thinking) are not replayed
+                elif b.type == "redacted_thinking":
+                    content.append(RedactedThinkingBlock(data=getattr(b, "data", "") or ""))
+                # other block types (fallback switch points) are not replayed
             raw_usage = getattr(response, "usage", None)
             usage = Usage(input_tokens=getattr(raw_usage, "input_tokens", 0) or 0,
                           output_tokens=getattr(raw_usage, "output_tokens", 0) or 0)

@@ -67,3 +67,8 @@ def test_explain_must_complete_all_denied_lines_in_both_modes():
 def test_failed_phi_case_fails_even_without_leaks():
     r = gate.evaluate(make_result(phi_leaks=0, phi_cases_failed=1))
     assert r.passed is False and r.reasons == ["phi cases failed 1"]
+
+
+def test_phi_scan_error_fails():
+    r = gate.evaluate(make_result(phi_scan_error="RuntimeError"))
+    assert r.passed is False and r.reasons == ["phi scan error"]
