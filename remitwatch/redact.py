@@ -199,11 +199,16 @@ def _block(block):
         return block.model_copy(update={"content": redact_text(block.content)})
     if isinstance(block, ToolUseBlock):
         return block.model_copy(update={"input": redact_obj(block.input)})
+    if getattr(block, "type", None) == "thinking":
+        # Ruling (Derrick, DECISIONS): the provider's own thinking, produced from already-redacted inputs, goes
+        # back byte-for-byte; any change breaks its signature. Trace/log paths still redact it (redact_obj/_text).
+        return block
     raise TypeError(f"unknown block type {type(block).__name__}")
 
 
 def redact_request(req: LLMRequest) -> LLMRequest:
-    """system + every TextBlock.text + ToolResultBlock.content + ToolUseBlock.input. Returns a new request."""
+    """system + every TextBlock.text + ToolResultBlock.content + ToolUseBlock.input. ThinkingBlocks pass through
+    unchanged (signed provider output). Returns a new request."""
     try:
         messages = [m.model_copy(update={"content": [_block(b) for b in m.content]}) for m in req.messages]
         return req.model_copy(update={"system": redact_text(req.system), "messages": messages})

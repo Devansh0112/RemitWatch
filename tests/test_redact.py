@@ -271,3 +271,59 @@ def test_name_exemption_only_for_exact_protocol_shapes():
     use = {"type": "tool_use", "id": "t1", "name": "lookup_reason_code", "input": {"name": "Jane Doe"}}
     assert redact.redact_obj(use) == {"type": "tool_use", "id": "t1", "name": "lookup_reason_code",
                                       "input": {"name": "[NAME]"}}
+
+
+# ---------- I3: thinking blocks (DECISIONS: Elena's carry-through ruling + Derrick's pass-through ruling) ----------
+
+def _thinking_cls():
+    """B's llm.types.ThinkingBlock once it lands; until then a stand-in with the ruled shape."""
+    from typing import Literal
+
+    from remitwatch.llm import types
+
+    if hasattr(types, "ThinkingBlock"):
+        return types.ThinkingBlock
+
+    class ThinkingBlock(BaseModel):
+        type: Literal["thinking"] = "thinking"
+        thinking: str = ""
+        signature: str
+
+    return ThinkingBlock
+
+
+def _thinking():
+    return _thinking_cls()(thinking=f"The patient {CANARY['name']} ({CANARY['member_id']}) needs CO-197 context.",
+                           signature="EqQBCkYIBxgCKkBzaWduYXR1cmUrL3ZhbHVlPT0M123456AbCdEf==")
+
+
+def _request_with(blocks) -> LLMRequest:
+    msg = Message.model_construct(role="assistant", content=blocks)  # model_construct: Block union may predate it
+    return LLMRequest.model_construct(**{**request("x").model_dump(), "messages": [
+        Message(role="user", content=[TextBlock(text=f"hi {CANARY['name']}")]), msg]})
+
+
+def test_redact_request_passes_thinking_unchanged():
+    think = _thinking()
+    before = think.model_dump_json()
+    use = ToolUseBlock(id="t1", name="get_claim_context", input={"claim_id": "CLM-0003"})
+    safe = redact.redact_request(_request_with([think, use]))
+    out = safe.messages[1].content[0]
+    assert out.model_dump_json() == before  # byte-for-byte: the signature must still verify
+    assert out.thinking == think.thinking and out.signature == think.signature
+    assert safe.messages[0].content[0].text == "hi [NAME]"  # everything else is still redacted
+    assert safe.messages[1].content[1].name == "get_claim_context"
+
+
+def test_guard_sends_thinking_unchanged():
+    think = _thinking()
+    inner = CapturingClient()
+    guard.RedactingClient(inner, guard.PromptLog()).complete(_request_with([think]))
+    assert inner.calls[0].messages[1].content[0].model_dump_json() == think.model_dump_json()
+
+
+def test_thinking_text_redacted_on_trace_and_log_paths():
+    think = _thinking()
+    out = redact.redact_obj(think)
+    assert CANARY["name"] not in out.thinking and "[NAME]" in out.thinking and "[MEMBER_ID]" in out.thinking
+    assert CANARY["name"] not in redact.redact_text(think.model_dump_json())

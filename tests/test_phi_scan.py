@@ -130,3 +130,20 @@ def test_scan_run_dirs_missing_and_order(tmp_path):
     hits = phi_scan.scan_run([tmp_path / "out", tmp_path / "missing.jsonl"], ["ok", f"call {CANARY['phone']}"])
     assert [(Path(h.source).name if "/" in h.source else h.source, h.kind) for h in hits] == [
         ("proposals.jsonl", "name"), ("text[1]", "phone")]
+
+
+def test_signature_blobs_are_not_scanned():
+    """Thinking-block signatures are opaque provider blobs (DECISIONS, Elena): never scanned, thinking text is."""
+    sig = "Eq 217-555-0100 M999999 SYN-Opaque Blob"  # adversarial blob that would hit 3 classes
+    clean = json.dumps({"messages": [{"content": [{"type": "thinking", "thinking": "CO-197", "signature": sig}]}]})
+    assert phi_scan.scan_run([], [clean]) == []
+    pretty = json.dumps({"type": "thinking", "thinking": "ok", "signature": sig}, indent=2)
+    assert phi_scan.scan_run([], [pretty]) == []
+    leak = json.dumps({"type": "thinking", "thinking": f"about {CANARY['name']}", "signature": "abc"})
+    assert {h.kind for h in phi_scan.scan_run([], [leak])} == {"name"}
+
+
+def test_json_key_still_labels_its_value():
+    """Decoding JSON must not lose a label that lives in the key (unknown DOB under a DOB key)."""
+    assert _kinds(json.dumps({"DOB": "03/04/1980"})) == {"dob"}
+    assert _kinds(json.dumps({"x": [{"Date of Birth": "1980-03-04"}]})) == {"dob"}

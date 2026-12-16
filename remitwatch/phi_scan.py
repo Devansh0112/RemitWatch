@@ -99,6 +99,9 @@ def _patterns() -> tuple[tuple[str, re.Pattern[str]], ...]:
     )
 
 
+SIGNATURE_KEY = "signature"
+_SIGNATURE_LINE = re.compile(r'^\s*"signature"\s*:')
+
 _ALLOW = re.compile(_alt(redact.ALLOWLIST), re.I)
 
 
@@ -121,6 +124,10 @@ def _strings(obj) -> Iterable[str]:
     elif isinstance(obj, dict):
         for k, v in obj.items():
             yield str(k)
+            if k == SIGNATURE_KEY:  # opaque signed provider blob (thinking blocks): never scanned
+                continue
+            if isinstance(v, str):
+                yield f"{k}: {v}"  # keep a label that lives in the key (e.g. "DOB": "...")
             yield from _strings(v)
     elif isinstance(obj, list):
         for v in obj:
@@ -147,7 +154,13 @@ def _scan_text(source: str, text: str) -> set[PhiHit]:
     hits: set[PhiHit] = set()
     lines = text.splitlines()
     for n, line in enumerate(lines, 1):
-        kinds = _line_kinds(line) | (_decoded_kinds(line) or set())
+        decoded = _decoded_kinds(line)
+        if decoded is not None:  # a JSON line: its decoded leaves (minus signatures) are the whole content
+            kinds = decoded
+        elif _SIGNATURE_LINE.match(line):  # a signature line inside a pretty-printed JSON document
+            kinds = set()
+        else:
+            kinds = _line_kinds(line)
         hits |= {PhiHit(source, n, k) for k in kinds}
     if len(lines) > 1:  # a pretty-printed JSON document: decode it whole too
         found = {h.kind for h in hits}
