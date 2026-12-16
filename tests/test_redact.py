@@ -1,0 +1,173 @@
+"""P1-1 / PLAN 3.2-3.3: the redactor and the outbound-prompt guard."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic import BaseModel
+
+from phi_fixtures import CANARY, CapturingClient, all_pages, canary_text, canary_values, page, request
+from remitwatch import redact
+from remitwatch.llm import guard
+from remitwatch.llm.types import (
+    LLMError,
+    LLMRequest,
+    Message,
+    TextBlock,
+    ToolResultBlock,
+    ToolUseBlock,
+)
+
+
+def _line(text: str, n: int) -> str:
+    return text.splitlines()[n - 1]
+
+
+def test_clm0001_name_line():
+    out = redact.redact_text(page("CLM-0001"))
+    assert _line(out, 8) == "NAME [NAME]  MID [MEMBER_ID]  ACNT CLM-0001  ICN PCN0001445926  ASG Y"
+
+
+def test_layout2_layout3_patient_lines():
+    assert _line(redact.redact_text(page("CLM-0004")), 5) == "Patient: [NAME]    Member: [MEMBER_ID]"
+    assert _line(redact.redact_text(page("CLM-0005")), 7) == "Patient: [NAME]     Member ID: [MEMBER_ID]"
+
+
+def test_keeps_business_values():
+    for cid in ("CLM-0001", "CLM-0004", "CLM-0005"):
+        src = page(cid)
+        out = redact.redact_text(src)
+        changed = [(a, b) for a, b in zip(src.splitlines(), out.splitlines()) if a != b]
+        assert len(changed) == 1, (cid, changed)  # only the patient line changes
+    out1 = redact.redact_text(page("CLM-0001"))
+    for keep in ("CLM-0001", "PCN0001445926", "99213", "CO-45", "PR-3", "150.00", "92.00", "67.00",
+                 "1018 101825", "0000000103", "SYN RIVERSIDE FAMILY MEDICINE", "120 MAIN ST",
+                 "PO BOX 4400", "1-800-555-0140", "REMIT DATE 11/03/2025"):
+        assert keep in out1, keep
+    out5 = redact.redact_text(page("CLM-0005"))
+    for keep in ("2200 Harbor Way", "1-800-555-0190", "21-Jun-2025", "MA01", "PCN0005373168", "CO 45"):
+        assert keep in out5, keep
+    assert redact.redact_text("PT-001 claim CLM-0019 CO-97 M80 N290 $1,450.00") == (
+        "PT-001 claim CLM-0019 CO-97 M80 N290 $1,450.00"
+    )
+
+
+def test_redacts_each_class_and_canary():
+    out = redact.redact_text(canary_text())
+    for value in canary_values():
+        assert value not in out, value
+    for placeholder in redact.PLACEHOLDERS.values():
+        assert placeholder in out, placeholder
+    assert redact.redact_text("call (217) 555-0100 or 217.555.0100") == "call [PHONE] or [PHONE]"
+    assert redact.redact_text("Date of Birth: 09/09/1999  Sex: M") == "Date of Birth: [DOB]  Sex: M"
+
+
+def test_line_count_preserved_all_50_pages():
+    pages = all_pages()
+    assert len(pages) == 50
+    for cid, src in pages.items():
+        out = redact.redact_text(src)
+        assert out.count("\n") == src.count("\n"), cid
+        changed = [a for a, b in zip(src.splitlines(), out.splitlines()) if a != b]
+        assert changed and all("SYN-" in a for a in changed), (cid, changed)  # only patient lines change
+        assert "SYN-" not in out, cid
+        assert cid in out, cid
+
+
+def test_idempotent():
+    for src in [*all_pages().values(), canary_text()]:
+        once = redact.redact_text(src)
+        assert redact.redact_text(once) == once
+
+
+class _Rec(BaseModel):
+    claim_id: str
+    name: str
+    note: str
+
+
+def test_redact_obj_keys():
+    obj = {
+        "claim_id": "CLM-0001",
+        "patient_name": "Plain Person",  # no pattern would catch this: the key does
+        "Member_ID": "X-1",
+        "dob": "1999-09-09",
+        "lines": [{"address": "anywhere", "cpt": "99213"}],
+        "pair": ("SYN-Canary Testpatient", 3),
+        "rec": _Rec(claim_id="CLM-0002", name="Plain Person", note=f"called {CANARY['phone']}"),
+        "n": 5,
+        "none": None,
+    }
+    out = redact.redact_obj(obj)
+    assert out["claim_id"] == "CLM-0001"
+    assert out["patient_name"] == "[NAME]"
+    assert out["Member_ID"] == "[MEMBER_ID]"
+    assert out["dob"] == "[DOB]"
+    assert out["lines"] == [{"address": "[ADDRESS]", "cpt": "99213"}]
+    assert out["pair"] == ("[NAME]", 3)
+    assert isinstance(out["rec"], _Rec)
+    assert out["rec"].name == "[NAME]" and out["rec"].note == "called [PHONE]"
+    assert out["rec"].claim_id == "CLM-0002"
+    assert out["n"] == 5 and out["none"] is None
+    assert obj["patient_name"] == "Plain Person"  # input not mutated
+
+
+def test_redaction_error_is_fail_closed(monkeypatch):
+    def boom(text):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(redact, "_redact_line", boom)
+    with pytest.raises(redact.RedactionError):
+        redact.redact_text("anything")
+    with pytest.raises(redact.RedactionError):
+        redact.redact_obj({"a": "b"})
+
+
+def _full_request() -> LLMRequest:
+    return LLMRequest(
+        purpose="explain", case_id="CLM-0001#L1#CO-45", model="m",
+        system=f"system mentions {CANARY['name']}",
+        messages=[
+            Message(role="user", content=[TextBlock(text=page("CLM-0001"))]),
+            Message(role="assistant", content=[
+                ToolUseBlock(id="t1", name="get_claim_context",
+                             input={"claim_id": "CLM-0001", "name": CANARY["name"], "q": CANARY["phone"]}),
+            ]),
+            Message(role="user", content=[
+                ToolResultBlock(tool_use_id="t1", content=f'{{"member": "{CANARY["member_id"]}"}}'),
+            ]),
+        ],
+        max_tokens=10,
+    )
+
+
+def test_redact_request_all_text_blocks():
+    req = _full_request()
+    safe = redact.redact_request(req)
+    dumped = safe.model_dump_json()
+    for value in [*canary_values(), "SYN-FISCHER", "M000001"]:
+        assert value not in dumped, value
+    assert "CLM-0001" in dumped and "PCN0001445926" in dumped
+    assert safe.messages[1].content[0].input["claim_id"] == "CLM-0001"
+    assert req.system.endswith(CANARY["name"])  # original untouched
+
+
+def test_guard_redacts_and_logs():
+    inner, log = CapturingClient(), guard.PromptLog()
+    client = guard.RedactingClient(inner, log)
+    resp = client.complete(request(page("CLM-0001")))
+    assert resp.stop_reason == "end_turn"
+    sent = inner.calls[0].model_dump_json()
+    assert "SYN-FISCHER" not in sent and "[NAME]" in sent
+    assert log.texts() == [inner.calls[0].model_dump_json()]
+
+
+def test_guard_fail_closed(monkeypatch):
+    def boom(text):
+        raise RuntimeError("redactor bug")
+
+    monkeypatch.setattr(redact, "redact_text", boom)
+    inner, log = CapturingClient(), guard.PromptLog()
+    with pytest.raises(LLMError, match="redaction failed; request not sent"):
+        guard.RedactingClient(inner, log).complete(request(page("CLM-0001")))
+    assert inner.calls == []
+    assert log.requests == []
