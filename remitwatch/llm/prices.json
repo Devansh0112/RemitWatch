@@ -1,0 +1,8 @@
+{
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "retrieved": "2026-11-03",
+  "note": "Standard first-party API rates, USD per million tokens. Taken from the Claude API reference bundled with Claude Code (its model table is dated 2026-11-03); not re-fetched during this run because the run forbids network access.",
+  "models": {
+    "claude-opus-5-5": {"input_per_mtok": 4.00, "output_per_mtok": 20.00}
+  }
+}
