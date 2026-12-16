@@ -111,3 +111,56 @@ def test_adjustment_parts_from_different_lines_go_to_review():
     (review,) = result.remittance.lines_in_review
     assert review.line_number == 1
     assert "adjustments.0: group code, reason code and amount are not on one line" in review.problems
+
+
+# ---------- LIVE_FAIL_RCA (CLM-0027): totals are a value-only proof (Derrick's ruling, DECISIONS.md) ----------
+
+def test_totals_overcounted_occurrence_on_repeated_value_is_accepted():
+    # The live model quoted total_paid "0.00" on L15 with occurrence 6 (it counted the column). "0.00" is a whole
+    # token 5 times there and the 6th appearance sits inside "150.00", so the strict span rule rejects it.
+    from remitwatch.extractor.service import extract
+
+    claim = oracle("CLM-0027")
+    claim.total_paid.quote.occurrence = 6
+    assert check_totals(claim, page("CLM-0027")) == (True, None)
+
+    from remitwatch.extractor.reply import ModelReply
+
+    raw = ModelReply(claims=[claim]).model_dump_json()
+
+    class _Reader:
+        def read(self, labeled_page):
+            return raw, "claude-opus-5-5"
+
+    out = extract(page("CLM-0027"), _Reader(), REF)
+    (result,) = out.claims
+    assert result.totals_checked and result.result.remittance is not None
+    assert result.result.header_problems == []
+
+
+def test_totals_quote_text_absent_still_problem():
+    claim = oracle("CLM-0027")
+    claim.total_paid.quote.text = "9.99"
+    claim.total_paid.value = "9.99"
+    checked, problem = check_totals(claim, page("CLM-0027"))
+    assert checked and problem == "claim totals: total_paid: quote '9.99' not found on L15"
+
+
+def test_totals_wrong_column_value_still_fails_line_sum():
+    claim = oracle("CLM-0027")
+    claim.total_paid.quote.text = "150.00"   # the billed column, as a whole token on L15
+    claim.total_paid.value = "150.00"
+    claim.total_paid.quote.occurrence = 2
+    checked, problem = check_totals(claim, page("CLM-0027"))
+    assert checked and problem == "claim totals: lines add up to paid 0.00, page shows 150.00"
+
+
+def test_field_span_occurrence_rule_unchanged():
+    # L14 has "0.00" as a whole token 4 times and as an appearance 6 times: occurrence 7 is beyond both, so the
+    # field span still fails and the line still goes to review (field spans keep the strict rule).
+    claim = oracle("CLM-0027")
+    claim.lines[0].paid_amount.quote.occurrence = 7
+    result = build_and_assemble(claim, page("CLM-0027"), REF)
+    assert result.remittance is not None and result.remittance.lines == []
+    assert [r.line_number for r in result.remittance.lines_in_review] == [1]
+    assert any("quote '0.00' not found on L14" in p for r in result.remittance.lines_in_review for p in r.problems)

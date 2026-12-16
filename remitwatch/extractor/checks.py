@@ -11,9 +11,9 @@ import re
 from decimal import Decimal
 
 from remitwatch.extraction import ExtractedRemitLine, LineInReview, VerificationResult
-from remitwatch.extractor.build import prove
-from remitwatch.extractor.reply import ReplyClaim
-from remitwatch.extractor.values import parse_money
+from remitwatch.extractor.locate import find_quote
+from remitwatch.extractor.reply import QuotedValue, ReplyClaim
+from remitwatch.extractor.values import agrees, parse_money
 from remitwatch.reference import ReferenceData, UnknownCode
 
 
@@ -64,6 +64,25 @@ def check_lines(result: VerificationResult, ref: ReferenceData) -> VerificationR
 _TOTALS_ROW = re.compile(r"\btotals?\b", re.IGNORECASE)
 
 
+def _prove_total(qv: QuotedValue, source: str, field: str) -> tuple[Decimal | None, str | None]:
+    """Value-only proof for a claim total (no span is kept; the total only feeds the line-sum check).
+
+    The quote's text must appear at least once as a whole token on the cited line, at ANY occurrence, and the
+    value must agree with it. Every whole-token match is the same text, so the same number: a mis-counted
+    occurrence on a repeated value (a fully denied claim's "0.00" row) is not a reason to hold the claim.
+    Field spans keep the strict occurrence rule (build.prove). Ruling: DECISIONS.md, LIVE_FAIL_RCA.md.
+    """
+    q = qv.quote
+    if find_quote(source, q.line, q.text, 1) is None:  # first whole-token match on that line, if any
+        return None, f"{field}: quote {q.text!r} not found on {q.line}"
+    if not agrees("money", qv.value, q.text):
+        return None, f"{field}: value {qv.value} does not match quote {q.text!r}"
+    value = parse_money(qv.value)
+    if value is None:
+        return None, f"{field}: value {qv.value} is not an amount"
+    return value, None
+
+
 def check_totals(claim: ReplyClaim, source: str) -> tuple[bool, str | None]:
     """(checked, problem). Not checked when the page prints no claim totals."""
     if claim.total_billed is None or claim.total_paid is None:
@@ -73,10 +92,10 @@ def check_totals(claim: ReplyClaim, source: str) -> tuple[bool, str | None]:
         return False, None
     totals: dict[str, Decimal] = {}
     for name in ("total_billed", "total_paid"):
-        data, problem = prove(getattr(claim, name), "money", source, name)
+        value, problem = _prove_total(getattr(claim, name), source, name)
         if problem:
             return True, f"claim totals: {problem}"
-        totals[name] = data["value"]
+        totals[name] = value
     for label, field, total in (
         ("billed", "billed_amount", totals["total_billed"]),
         ("paid", "paid_amount", totals["total_paid"]),
