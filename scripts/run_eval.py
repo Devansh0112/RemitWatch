@@ -139,6 +139,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # the trace is complete now: scan it with latest.md and the history row, then write exactly what was scanned
     result = pipeline.finalize_run(result, latest_path=Path("evals/latest.md"), history_path=args.history)
+    if result.recording is not None:
+        print(f"recording: {result.recording}")  # replay it with: make eval REPLAY=<this dir>
     for line in report.stdout_lines(result):
         print(line)
     return 0 if result.gate.passed else 1

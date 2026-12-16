@@ -107,9 +107,13 @@ def test_live_proceeds_only_with_flag_env_and_yes(tmp_path, monkeypatch, capsys)
     monkeypatch.setattr(builtins, "input", lambda p: "y")
     monkeypatch.chdir(tmp_path)
     code = cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")])
-    block = _check_block(capsys.readouterr().out)
+    out = capsys.readouterr().out
+    block = _check_block(out)
     assert block[1] == "mode: live" and code == (0 if block[-1] == "GATE 1: PASS" else 1)
     assert ",live," in (tmp_path / "h.csv").read_text()
+    rec = re.search(r"^recording: (evals/recordings/\S+-live)$", out, re.M)
+    assert rec and (tmp_path / rec.group(1) / "calls.jsonl").is_file()
+    assert (tmp_path / rec.group(1) / "manifest.json").is_file()
 
 
 def test_exit_code_on_fail(tmp_path, monkeypatch):
