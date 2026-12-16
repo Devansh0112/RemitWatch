@@ -224,9 +224,14 @@ def test_cli_live_confirmation_unlocks_the_client(tmp_path, monkeypatch):
     monkeypatch.setattr(builtins, "input", lambda p: prompts.append(p) or "y")
     seen = []
     monkeypatch.setattr(cli.pipeline, "run_pipeline", lambda *a, **k: seen.append(live.confirmed()) or 1 / 0)
+    traces = ROOT / "traces"
+    before = set(traces.iterdir()) if traces.exists() else set()
     with pytest.raises(ZeroDivisionError):
-        cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")])
+        cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o"),
+                  "--trace", str(tmp_path / "t.jsonl")])
     assert seen == [True] and len(prompts) == 1
+    after = set(traces.iterdir()) if traces.exists() else set()
+    assert after == before  # nothing written into the checkout
 
 
 def test_live_prints_expected_cost_beside_ceiling(tmp_path, monkeypatch, capsys):

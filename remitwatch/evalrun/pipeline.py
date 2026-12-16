@@ -22,14 +22,16 @@ from typing import Literal
 
 from remitwatch import phi_scan, tracing
 from remitwatch.agent import checks, runaway_eval, tools
+from remitwatch.agent.models import EXPLAINER_INSTRUCTIONS_VERSION as EXP
 from remitwatch.agent.models import AgentOutcome
 from remitwatch.eval.score import FieldOutcome, score_page
 from remitwatch.evalrun import gate, metrics, report
 from remitwatch.evalrun import history
 from remitwatch.evalrun.clients import Clients, build_clients, wrap
 from remitwatch.evalrun.gate import GateResult
-from remitwatch.extraction import ExtractedRemittance
+from remitwatch.extraction import ExtractedRemittance, source_hash
 from remitwatch.extractor.llm_reader import LLMPageReader
+from remitwatch.extractor.readers import INSTRUCTIONS_VERSION as EXT
 from remitwatch.extractor.reply import ModelReply
 from remitwatch.extractor.service import ExtractionResult, extract
 from remitwatch.grading import grade
@@ -135,14 +137,20 @@ def _case_ids(case_ids: Sequence[str] | None) -> list[str]:
 
 
 def _extract_and_match(run: _Run, clients: Clients) -> None:
+    # Span attributes (P1-2 AC2): stage, claim_id, source_sha256 (hash of the ORIGINAL page, not PHI) and
+    # instructions_version on every span this module opens.
     for cid in run.case_ids:
-        with tracing.span("pipeline.case", claim_id=cid) as case_span:
-            with tracing.span("ingest", claim_id=cid):
+        with tracing.span("pipeline.case", stage="pipeline", claim_id=cid, instructions_version=EXT) as case_span:
+            with tracing.span("ingest", stage="ingest", claim_id=cid, instructions_version=EXT) as sp:
                 page = (EOBS / f"{cid}.txt").read_text(encoding="utf-8")
+                sha = source_hash(page)
+                sp.set(source_sha256=sha)
+            case_span.set(source_sha256=sha)
             run.pages[cid] = page
-            with tracing.span("extract", claim_id=cid) as sp:
+            with tracing.span("extract", stage="extract", claim_id=cid, instructions_version=EXT) as sp:
                 result = extract(page, LLMPageReader(clients.extract, cid, run.model), run.ref)
-                sp.set(failed=result.audit.failure is not None, claims=len(result.claims))
+                sp.set(source_sha256=result.audit.source_sha256, failed=result.audit.failure is not None,
+                       claims=len(result.claims))
             run.extractions[cid] = result
             claim = next((c for c in result.claims if c.reported_claim_id == cid), None)
             remittance = None if claim is None else claim.result.remittance
@@ -150,7 +158,8 @@ def _extract_and_match(run: _Run, clients: Clients) -> None:
                 case_span.set(status="held")
                 continue  # no remittance -> no MatchResult; grading counts it as missing
             run.remittances[cid] = remittance
-            with tracing.span("match", claim_id=cid) as sp:
+            with tracing.span("match", stage="match", claim_id=cid, source_sha256=sha,
+                              instructions_version=EXT) as sp:
                 run.matches[cid] = match_remittance(remittance.to_plain(), run.ref)
                 sp.set(status=run.matches[cid].status)
             case_span.set(status="matched")
@@ -168,7 +177,8 @@ def _explain(run: _Run, clients: Clients, explainer: Callable | None, injected: 
     proposals_mod = importlib.import_module("remitwatch.agent.proposals")
     proposals = proposals_mod.ProposalStore(run.out / "proposals.jsonl")
     fn = explainer or importlib.import_module("remitwatch.agent").explain_denials
-    with tracing.span("explain", run_id=run.run_id) as sp:
+    with tracing.span("explain", stage="explain", claim_id="*", instructions_version=EXP,
+                      run_id=run.run_id) as sp:
         outcomes = fn(run.matches, client=explain_client, store=run.store, ref=run.ref, model=run.model,
                       proposals=proposals, run_id=run.run_id)
         sp.set(outcomes=len(outcomes))
@@ -231,7 +241,9 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
                              store=store, ref=ref)
 
     injected = clients is not None
-    with tracing.span("eval.run", run_id=run_id, mode=mode, model=model, cases=len(run.case_ids)) as root:
+    with tracing.span("eval.run", stage="eval", claim_id="*", instructions_version=EXT,
+                      explainer_instructions_version=EXP, run_id=run_id, mode=mode, model=model,
+                      cases=len(run.case_ids)) as root:
         # injected inners are wrapped like every other client: redacted, metered, logged for the scan
         active = (Clients(extract=wrap(clients.extract, prompt_log, ledger),
                           explain=wrap(clients.explain, prompt_log, ledger)) if injected else rebuild(None))

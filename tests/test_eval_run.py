@@ -319,3 +319,35 @@ def test_finalize_scan_error_fails_closed(tmp_path, monkeypatch):
     text = latest.read_text()
     assert "GATE 1: FAIL (phi scan error)" in text and "GATE 1: PASS" not in text
     assert "final phi scan failed: RuntimeError" in text
+
+
+def test_pipeline_span_attribute_contract(tmp_path, monkeypatch):
+    # P1-2 AC2 (TRIAL_INTEGRATION.md "Eval round 1 fixes"): B-opened spans carry stage, claim_id,
+    # source_sha256 (hash of the ORIGINAL page) and instructions_version, byte-exact.
+    from remitwatch import tracing
+    from remitwatch.agent.models import EXPLAINER_INSTRUCTIONS_VERSION as EXP
+    from remitwatch.extraction import source_hash
+    from remitwatch.extractor.readers import INSTRUCTIONS_VERSION as EXT
+    from tests.eval_fixtures import SpanSpy
+
+    seen = install_stage_fakes(monkeypatch)
+    spy = SpanSpy()
+    monkeypatch.setattr(tracing, "span", spy)
+    cids = ["CLM-0001", "CLM-0003"]
+    run_pipeline("fixture", out_dir=tmp_path, case_ids=cids, explainer=seen["explainer"],
+                 trace_file=tmp_path / "t.jsonl")
+    (root,) = spy.named("eval.run")
+    assert (root["stage"], root["claim_id"], root["instructions_version"],
+            root["explainer_instructions_version"]) == ("eval", "*", EXT, EXP)
+    assert "source_sha256" not in root
+    (ex,) = spy.named("explain")
+    assert (ex["stage"], ex["claim_id"], ex["instructions_version"]) == ("explain", "*", EXP)
+    assert "source_sha256" not in ex
+    for stage, name in (("pipeline", "pipeline.case"), ("ingest", "ingest"), ("extract", "extract"),
+                        ("match", "match")):
+        spans = spy.named(name)
+        assert [s["claim_id"] for s in spans] == cids, name
+        for s in spans:
+            page = (ROOT / "data" / "eobs" / f"{s['claim_id']}.txt").read_text(encoding="utf-8")
+            assert s["stage"] == stage and s["instructions_version"] == EXT, name
+            assert s["source_sha256"] == source_hash(page), name
