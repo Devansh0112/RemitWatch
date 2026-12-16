@@ -11,7 +11,7 @@ import pytest
 from remitwatch import tracing
 from remitwatch.llm import live
 from remitwatch.llm.replay import ReplayClient, load_extraction_replays
-from tests.eval_fixtures import install_stage_fakes
+from tests.eval_fixtures import install_not_built, install_stage_fakes
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "run_eval.py"
@@ -51,8 +51,8 @@ def test_stdout_lines_regex(tmp_path):
     assert block[4] == "extraction field accuracy: 1.0000 (584/584)"
     assert block[8] == "match accuracy (claims): 1.0000 (50/50)"
     assert block[9] == "match accuracy (lines): 1.0000 (64/64)"
-    assert block[-1] == "GATE 1: FAIL (explain not run; runaway not run; phi scan not run)"
-    assert out.returncode == 1
+    # Subprocess: whatever A/C code is merged runs for real, so check consistency, not a fixed verdict.
+    assert out.returncode == (0 if block[-1] == "GATE 1: PASS" else 1)
     assert len((tmp_path / "h.csv").read_text().splitlines()) == 2
 
 
@@ -108,7 +108,7 @@ def test_live_proceeds_only_with_flag_env_and_yes(tmp_path, monkeypatch, capsys)
     monkeypatch.chdir(tmp_path)
     code = cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")])
     block = _check_block(capsys.readouterr().out)
-    assert block[1] == "mode: live" and code == 1  # A/C stages are stubs here
+    assert block[1] == "mode: live" and code == (0 if block[-1] == "GATE 1: PASS" else 1)
     assert ",live," in (tmp_path / "h.csv").read_text()
 
 
@@ -116,7 +116,9 @@ def test_exit_code_on_fail(tmp_path, monkeypatch):
     cli = _load_cli()
     monkeypatch.chdir(tmp_path)
     args = ["--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")]
-    assert cli.main(args) == 1
+    with pytest.MonkeyPatch.context() as mp:
+        install_not_built(mp)
+        assert cli.main(args) == 1
     seen = install_stage_fakes(monkeypatch)
     monkeypatch.setattr(cli.pipeline, "run_pipeline", _with_explainer(cli.pipeline.run_pipeline, seen["explainer"]))
     assert cli.main(args) == 0
@@ -149,7 +151,7 @@ def test_writes_latest_md_and_trace(tmp_path, monkeypatch, capsys):
     assert trace.parent == Path("traces") and trace.suffix == ".jsonl"
     assert block[14] == f"trace file: {trace}"
     latest = (tmp_path / "evals" / "latest.md").read_text()
-    assert "GATE 1: FAIL" in latest and "## Differences" in latest and "## Wrong values" in latest
+    assert "GATE 1: " in latest and "## Differences" in latest and "## Wrong values" in latest
 
 
 def test_makefile_targets():
@@ -178,7 +180,8 @@ def test_make_default_py_resolves():
 
 def test_make_eval_with_space_in_path(tmp_path):
     # The real interpreter path contains a space ("Claude files"); make must pass it through unsplit.
-    assert " " in str(ROOT), "this check is only meaningful from a path with a space"
+    if " " not in str(ROOT):
+        pytest.skip("checkout path has no space; this check needs one (the real repo is under 'Claude files')")
     py = sys.executable
     dry = _make("-n", "eval", f"PY={py}")
     assert dry.returncode == 0 and dry.stdout.strip() == f'"{py}" scripts/run_eval.py'

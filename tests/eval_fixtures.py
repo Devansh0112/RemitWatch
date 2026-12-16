@@ -126,5 +126,20 @@ def install_stage_fakes(monkeypatch, *, explain=True, phi=True, runaway=True, ph
                             SimpleNamespace(run_phi_cases=lambda: SimpleNamespace(leaks=case_leaks)))
     if runaway:
         monkeypatch.setattr(runaway_eval, "run_runaway_cases",
-                            lambda store, ref: runaway_eval.RunawayReport(passed=runaway_passed, total=6, failures=[]))
+                            lambda store, ref, cases_path=None: runaway_eval.RunawayReport(passed=runaway_passed, total=6, failures=[]))
     return seen
+
+
+def install_not_built(monkeypatch):
+    """Force the pre-integration state (A/C entry points raise NotImplementedError), whatever is merged."""
+    import remitwatch.agent as agent_pkg
+    from remitwatch import phi_scan
+    from remitwatch.agent import runaway_eval, tools
+
+    def not_built(*a, **k):
+        raise NotImplementedError("not built")
+
+    monkeypatch.setattr(tools, "ContextStore", not_built)
+    monkeypatch.setattr(agent_pkg, "explain_denials", not_built)
+    monkeypatch.setattr(phi_scan, "scan_run", not_built)
+    monkeypatch.setattr(runaway_eval, "run_runaway_cases", not_built)

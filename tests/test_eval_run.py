@@ -13,10 +13,36 @@ from remitwatch.llm.guard import PromptLog, RedactingClient
 from remitwatch.llm.live import LiveNotApproved
 from remitwatch.llm.usage import MeteredClient, UsageLedger
 from remitwatch.reference import load_reference_data
-from tests.eval_fixtures import FakeClient, fake_outcomes, install_stage_fakes
+from tests.eval_fixtures import FakeClient, fake_outcomes, install_not_built, install_stage_fakes
 
 ROOT = Path(__file__).resolve().parent.parent
 RUN = ROOT / "data" / "eobs" / "runs" / "claude-opus-5-5"
+
+
+def test_fixture_cost_is_zero_even_with_scripted_tokens(tmp_path, monkeypatch):
+    from remitwatch.llm.types import Usage
+
+    seen = install_stage_fakes(monkeypatch)
+
+    def explainer(matches, *, client, **kw):
+        client._ledger.record("explain", "claude-opus-5-5", Usage(input_tokens=10_000, output_tokens=10_000))
+        return seen["explainer"](matches, client=client, **kw)
+
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=explainer)
+    assert r.cost_usd == 0 and r.usage["explain"].input_tokens == 10_000
+
+
+def test_runaway_cases_path_is_repo_absolute(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch)
+    from remitwatch.agent import runaway_eval
+
+    got = []
+    monkeypatch.setattr(runaway_eval, "run_runaway_cases",
+                        lambda store, ref, cases_path: got.append(cases_path)
+                        or runaway_eval.RunawayReport(passed=6, total=6, failures=[]))
+    monkeypatch.chdir(tmp_path)
+    run_pipeline("fixture", out_dir=tmp_path / "o", explainer=seen["explainer"])
+    assert got == [ROOT / "evals" / "cases" / "runaway.json"]
 
 
 def test_fixture_run_50(tmp_path):
@@ -31,8 +57,9 @@ def test_fixture_run_50(tmp_path):
     assert r.usage["extract"].input_tokens == 0
 
 
-def test_stage_not_built_is_blank(tmp_path):
-    # Before integration the A/C entry points are WP-0 stubs: every such stage is blank, never a pass.
+def test_stage_not_built_is_blank(tmp_path, monkeypatch):
+    # A/C entry points that are not built (stubs) leave their stage blank, never a pass.
+    install_not_built(monkeypatch)
     r = run_pipeline("fixture", out_dir=tmp_path)
     s = r.scores
     assert s.explain_pass_rate is None and s.explain_passed is None and s.explain_total is None
@@ -154,7 +181,8 @@ def test_pipeline_prompts_pass_the_guard_and_replay_survives_redaction(tmp_path,
 
     monkeypatch.setattr(guard.RedactingClient, "complete", counting)
     r = run_pipeline("fixture", out_dir=tmp_path)
-    assert len(sent) == 50 and r.scores.field_right == 584
+    extract_calls = [c for c in sent if "#" not in c]  # explainer case ids are "CLM-x#Ln#G-C"
+    assert len(extract_calls) == 50 and r.scores.field_right == 584
 
 
 def test_case_subset(tmp_path):

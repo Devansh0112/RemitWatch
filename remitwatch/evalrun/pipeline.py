@@ -79,6 +79,7 @@ class RunResult(_Strict):
 
 ROOT = Path(__file__).resolve().parents[2]
 EOBS = ROOT / "data" / "eobs"
+RUNAWAY_CASES = ROOT / "evals" / "cases" / "runaway.json"
 GOLDEN = ROOT / "data" / "golden"
 NOT_BUILT = (NotImplementedError, ImportError)
 
@@ -234,7 +235,7 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
         phi_leaks = _stage(run, "phi scan", lambda: _phi(run, prompt_log, trace_file, findings))
         runaway = None
         if run.store is not None:
-            runaway = _stage(run, "runaway", lambda: runaway_eval.run_runaway_cases(run.store, ref))
+            runaway = _stage(run, "runaway", lambda: runaway_eval.run_runaway_cases(run.store, ref, RUNAWAY_CASES))
         differences = scored.differences + run.problems  # problems from the later stages too
         if scored.explain is not None:
             differences += [f"explain: {f}" for f in scored.explain.failures]
@@ -259,7 +260,9 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
             runaway_passed=runaway.passed if runaway is not None else None,
             runaway_total=runaway.total if runaway is not None else None,
         )
-        cost = ledger.cost_usd(load_prices())
+        # Fixture mode bills nothing: replay reports 0 tokens, and the scripted explainer's token counts are
+        # estimates that drive its budgets, not usage anyone pays for. Tokens are still recorded in `usage`.
+        cost = Decimal(0) if mode == "fixture" else ledger.cost_usd(load_prices())
         notes = [n for n, on in (("replayed", mode == "fixture"), ("price_unsourced", cost is None)) if on]
         result = RunResult(
             run_id=run_id, mode=mode, model=model, cases=n, scores=scores, cost_usd=cost,
