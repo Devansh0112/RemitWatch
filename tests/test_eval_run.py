@@ -167,6 +167,8 @@ def test_live_clients_refuse_without_approval():
 def test_pipeline_prompts_pass_the_guard_and_replay_survives_redaction(tmp_path, monkeypatch):
     # D3: change every outbound prompt; replay is keyed by claim id, so extraction is unchanged.
     def mark(req):
+        if req.purpose != "extract":
+            return req
         msgs = [m.model_copy(update={"content": [b.model_copy(update={"text": "[REDACTED PAGE]"})
                                                  for b in m.content]}) for m in req.messages]
         return req.model_copy(update={"messages": msgs})
@@ -176,13 +178,14 @@ def test_pipeline_prompts_pass_the_guard_and_replay_survives_redaction(tmp_path,
     real = guard.RedactingClient.complete
 
     def counting(self, request):
-        sent.append(request.case_id)
+        if request.purpose == "extract":
+            sent.append(request.case_id)
         return real(self, request)
 
     monkeypatch.setattr(guard.RedactingClient, "complete", counting)
-    r = run_pipeline("fixture", out_dir=tmp_path)
-    extract_calls = [c for c in sent if "#" not in c]  # explainer case ids are "CLM-x#Ln#G-C"
-    assert len(extract_calls) == 50 and r.scores.field_right == 584
+    seen = install_stage_fakes(monkeypatch)  # isolate extraction: A/C stages send their own requests
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert sorted(sent) == [f"CLM-{i:04d}" for i in range(1, 51)] and r.scores.field_right == 584
 
 
 def test_case_subset(tmp_path):
