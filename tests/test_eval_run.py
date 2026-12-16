@@ -351,3 +351,31 @@ def test_pipeline_span_attribute_contract(tmp_path, monkeypatch):
             page = (ROOT / "data" / "eobs" / f"{s['claim_id']}.txt").read_text(encoding="utf-8")
             assert s["stage"] == stage and s["instructions_version"] == EXT, name
             assert s["source_sha256"] == source_hash(page), name
+
+
+def test_held_claim_is_labelled_held_by_extraction(tmp_path, monkeypatch):
+    # RCA NIT: a claim the extractor held is "held by extraction: <problem>", not "missing from results", and its
+    # denied line is "not explained: claim held by extraction" (labels only; grading still counts the miss).
+    from remitwatch.agent import checks
+    from remitwatch.extractor import service
+
+    seen = install_stage_fakes(monkeypatch)
+    monkeypatch.setattr(checks, "score_explanations", lambda outcomes, key: checks.ExplainScore(
+        passed=8, total=9, failures=["CLM-0027 line 1: no outcome"]))
+    real_extract = service.extract
+
+    def holding_extract(source, reader, ref):
+        out = real_extract(source, reader, ref)
+        if "CLM-0027" in source[:2000] and out.claims:
+            c = out.claims[0]
+            held = c.result.model_copy(update={"remittance": None,
+                                               "header_problems": ["claim totals: total_paid: quote '0.00' not found on L15"]})
+            out = out.model_copy(update={"claims": [c.model_copy(update={"result": held})]})
+        return out
+
+    monkeypatch.setattr(pipeline, "extract", holding_extract)
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert "CLM-0027 held by extraction: claim totals: total_paid: quote '0.00' not found on L15" in r.differences
+    assert not any(d == "CLM-0027 missing from results" for d in r.differences)
+    assert "explain: CLM-0027 line 1: not explained: claim held by extraction" in r.differences
+    assert r.scores.claims_matching == 49  # no gate effect: still a miss

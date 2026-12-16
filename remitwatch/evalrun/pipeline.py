@@ -200,6 +200,26 @@ class _Scored:
     differences: list[str]
     explain: object | None
     explain_completed: int | None = None
+    held: dict[str, str] = field(default_factory=dict)   # claim id -> why extraction held it
+
+
+def _held_reason(run: _Run, cid: str) -> str:
+    result = run.extractions.get(cid)
+    if result is None:
+        return "not extracted"
+    if result.audit.failure:
+        return result.audit.failure
+    claim = next((c for c in result.claims if c.reported_claim_id == cid), None)
+    if claim is None:
+        return "no claim with this id on the page"
+    return "; ".join(claim.result.header_problems) or "held for review"
+
+
+def _explain_label(failure: str, held: dict[str, str]) -> str:
+    cid = failure.split(" ", 1)[0]
+    if cid in held and failure.endswith(": no outcome"):
+        return failure[: -len("no outcome")] + "not explained: claim held by extraction"
+    return failure
 
 
 def score_run(run: _Run) -> _Scored:
@@ -212,6 +232,11 @@ def score_run(run: _Run) -> _Scored:
         expected = ModelReply.model_validate(oracle[cid]).claims[0]
         outcomes += score_page(expected, run.extractions[cid], run.ref)
     graded = grade(run.matches, key)
+    held = {cid: _held_reason(run, cid) for cid in run.case_ids if cid not in run.matches}
+    # grading.py says "missing from results"; for a claim the extractor held, say why (label only, same score)
+    graded_diffs = [f"{d.split(' ', 1)[0]} held by extraction: {held[d.split(' ', 1)[0]]}"
+                    if d.endswith(" missing from results") and d.split(" ", 1)[0] in held else d
+                    for d in graded.differences]
     lines_ok, lines_total = metrics.line_matches(run.matches, key)
     explain = completed = None
     if run.outcomes is not None:
@@ -223,8 +248,8 @@ def score_run(run: _Run) -> _Scored:
                 and o.explanation.status == "pending_approval"}
         completed = len(denied & done)
     return _Scored(fields=metrics.field_scores(outcomes), claims_matching=graded.claims_matching,
-                   lines_matching=lines_ok, lines_total=lines_total, differences=list(graded.differences),
-                   explain=explain, explain_completed=completed)
+                   lines_matching=lines_ok, lines_total=lines_total, differences=graded_diffs,
+                   explain=explain, explain_completed=completed, held=held)
 
 
 def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = None,
@@ -298,7 +323,7 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
         # Final free text, built once and written once; only then scanned. findings.md == latest.md's findings.
         differences = scored.differences + run.problems
         if scored.explain is not None:
-            differences += [f"explain: {f}" for f in scored.explain.failures]
+            differences += [f"explain: {_explain_label(f, scored.held)}" for f in scored.explain.failures]
         if runaway is not None:
             differences += [f"runaway: {f}" for f in runaway.failures]
         findings_md = run.out / "findings.md"
