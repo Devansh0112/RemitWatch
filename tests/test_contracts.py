@@ -1,7 +1,7 @@
 """WP-0 contract test: every shared module imports and exposes the PLAN section 3 signatures.
 
-Checks names, parameter lists, defaults and the "contract bodies" (identity redaction, no-op
-tracing, stubs that raise NotImplementedError). Logic is tested by each owner's own suite.
+Checks names, parameter lists, defaults and the fixed contract types/constants. It does not pin stub
+bodies of A- or C-owned entry points (those change when WP-A/WP-C land); each owner tests their logic.
 """
 
 from __future__ import annotations
@@ -116,10 +116,12 @@ def test_guard_contract_body():
 
 # ---------- 3.4 tracing.py ----------
 
-def test_tracing_noop_contract(tmp_path: Path):
+def test_tracing_contract(tmp_path: Path, monkeypatch):
+    # Signatures plus "unconfigured = disabled"; WP-A's own tests cover the real exporter.
+    monkeypatch.delenv(tracing.TRACE_ENV, raising=False)
     assert tracing.TRACE_ENV == "REMITWATCH_TRACE_FILE"
     assert _params(tracing.configure_tracing) == [("path", POS, None)]
-    assert tracing.configure_tracing(tmp_path / "t.jsonl") is None
+    assert tracing.configure_tracing() is None
     with tracing.span("eval.run", run_id="r1", cases=50) as handle:
         assert isinstance(handle, tracing.SpanHandle)
         handle.set(status="ok", calls=1)
@@ -127,14 +129,12 @@ def test_tracing_noop_contract(tmp_path: Path):
     assert _params(tracing.SpanHandle.fail) == [("self", POS, E), ("exc", POS, E), ("status", POS, "error")]
     assert _params(tracing.read_trace) == [("path", POS, E)]
     assert tracing.shutdown_tracing() is None
-    assert tracing.install_log_redaction() is None
-    assert not (tmp_path / "t.jsonl").exists()
+    assert _params(tracing.install_log_redaction) == []
+    assert list(tmp_path.iterdir()) == []
 
 
-def test_phi_scan_entry_point_is_stub():
+def test_phi_scan_entry_point_signature():
     assert _params(phi_scan.scan_run) == [("paths", POS, E), ("texts", POS, E)]
-    with pytest.raises(NotImplementedError, match="WP-A"):
-        phi_scan.scan_run([], [])
 
 
 # ---------- 3.5 evalrun/history.py header ----------
@@ -183,10 +183,8 @@ def test_agent_models_contract():
     out = models.AgentOutcome(task=task, status="completed", terminated_by="final_answer", model_calls=3,
                               tool_calls=2, tokens_used=10, explanation=exp)
     assert out.explanation is exp or out.explanation == exp
-    with pytest.raises(NotImplementedError, match="WP-C"):
-        models.idempotency_key(task)
-    with pytest.raises(NotImplementedError, match="WP-C"):
-        models.denial_tasks({})
+    assert _params(models.idempotency_key) == [("task", POS, E)]
+    assert _params(models.denial_tasks) == [("matches", POS, E)]
 
 
 def test_agent_tools_contract():
@@ -202,8 +200,6 @@ def test_agent_tools_contract():
     assert _params(tools.get_claim_context) == [("store", POS, E), ("claim_id", POS, E)]
     assert _params(tools.lookup_reason_code) == [("ref", POS, E), ("code", POS, E), ("on", POS, E)]
     assert _params(tools.build_tools) == [("store", POS, E), ("ref", POS, E), ("on", POS, E)]
-    with pytest.raises(NotImplementedError, match="WP-C"):
-        tools.build_tools(None, None, None)
 
 
 def test_agent_loop_and_rest_contract():
@@ -216,8 +212,6 @@ def test_agent_loop_and_rest_contract():
     import remitwatch.agent as agent
 
     assert agent.explain_denials is loop.explain_denials
-    with pytest.raises(NotImplementedError, match="WP-C"):
-        loop.explain_denials({}, client=None, store=None, ref=None, model="m", proposals=None, run_id="r")
 
     client = scripted.ScriptedClient(lambda r: None)
     assert client.calls == []
