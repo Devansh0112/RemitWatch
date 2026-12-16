@@ -179,3 +179,7 @@ def install_not_built(monkeypatch):
     monkeypatch.setattr(agent_pkg, "explain_denials", not_built)
     monkeypatch.setattr(phi_scan, "scan_run", not_built)
     monkeypatch.setattr(runaway_eval, "run_runaway_cases", not_built)
+    import sys
+    from types import SimpleNamespace
+
+    monkeypatch.setitem(sys.modules, "remitwatch.phi_eval", SimpleNamespace(run_phi_cases=not_built))
