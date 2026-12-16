@@ -161,8 +161,13 @@ def test_agent_models_contract():
     assert set(typing.get_args(models.FixAction)) == set(models.CATEGORY_TO_FIX.values())
     assert models.EXPLAINER_INSTRUCTIONS_VERSION == "2026-12-15.e1"
     b = models.Budget()
-    assert (b.max_steps, b.max_tokens, b.max_output_per_call, b.max_tool_errors, b.max_repeat_calls,
-            b.run_max_consecutive_failures, b.run_max_tokens) == (6, 8000, 1024, 2, 2, 3, 120_000)
+    # Field set and order are the contract. The numbers are SWE-C's (live budgets per the Tech Lead's I2
+    # ruling, now (6, 20_000, 4096, 2, 2, 3, 180_000)) and are pinned in tests/test_agent_models.py on
+    # gate1/explainer-agent, so this file stays green on every branch before and after that merge.
+    assert list(models.Budget.model_fields) == ["max_steps", "max_tokens", "max_output_per_call", "max_tool_errors",
+                                                "max_repeat_calls", "run_max_consecutive_failures", "run_max_tokens"]
+    assert all(isinstance(getattr(b, f), int) and getattr(b, f) > 0 for f in models.Budget.model_fields)
+    assert b.max_steps == 6 and b.max_tool_errors == 2 and b.max_repeat_calls == 2  # unchanged by I2
     with pytest.raises(ValidationError):
         b.max_steps = 99  # frozen
     task = models.DenialTask(claim_id="CLM-0003", line_number=1, group_code="CO", carc="197",
