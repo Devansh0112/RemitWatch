@@ -72,3 +72,59 @@ def make_result(mode="fixture", gate=None, **score_over):
                      usage={"extract": Usage()}, differences=[], wrong_values=[], agent_outcomes=[],
                      trace_file=None, gate=gate or GateResult(passed=True, reasons=[]),
                      notes="replayed" if mode == "fixture" else "")
+
+
+# ---------- fakes for the A/C stages (B never imports A/C logic in its own tests) ----------
+
+class FakeStore:
+    def __init__(self, claims, matches, remittances, pages):
+        self.claims, self.matches, self.remittances, self.pages = claims, matches, remittances, pages
+
+
+class FakeProposalStore:
+    def __init__(self, path=None):
+        self.path = path
+
+
+def fake_outcomes(n=9):
+    from remitwatch.agent.models import AgentOutcome, DenialTask
+
+    return [AgentOutcome(task=DenialTask(claim_id=f"CLM-{i:04d}", line_number=1, group_code="CO", carc="197",
+                                         rarcs=[], category="prior_auth"),
+                         status="completed", terminated_by="final_answer", model_calls=3, tool_calls=2,
+                         tokens_used=0, explanation=None) for i in range(1, n + 1)]
+
+
+def install_stage_fakes(monkeypatch, *, explain=True, phi=True, runaway=True, phi_hits=0, case_leaks=0,
+                        runaway_passed=6):
+    """Replace every A/C entry point the pipeline calls with a thin fake. Returns a dict of captured calls."""
+    import sys
+    from types import SimpleNamespace
+
+    from remitwatch import phi_scan
+    from remitwatch.agent import checks, runaway_eval, scripted, tools
+
+    seen: dict = {}
+    monkeypatch.setattr(tools, "ContextStore", FakeStore)
+    monkeypatch.setitem(sys.modules, "remitwatch.agent.proposals", SimpleNamespace(ProposalStore=FakeProposalStore))
+    monkeypatch.setattr(scripted, "golden_client", lambda store, ref: FakeClient(model="scripted"))
+    if explain:
+        def explainer(matches, *, client, store, ref, model, proposals, run_id, **kw):
+            seen["explain"] = dict(client=client, store=store, proposals=proposals, run_id=run_id, matches=matches)
+            return fake_outcomes()
+
+        seen["explainer"] = explainer
+        monkeypatch.setattr(checks, "score_explanations",
+                            lambda outcomes, key: checks.ExplainScore(passed=len(outcomes), total=9, failures=[]))
+    if phi:
+        def scan_run(paths, texts):
+            seen["scan"] = (list(paths), list(texts))
+            return ["hit"] * phi_hits
+
+        monkeypatch.setattr(phi_scan, "scan_run", scan_run)
+        monkeypatch.setitem(sys.modules, "remitwatch.phi_eval",
+                            SimpleNamespace(run_phi_cases=lambda: SimpleNamespace(leaks=case_leaks)))
+    if runaway:
+        monkeypatch.setattr(runaway_eval, "run_runaway_cases",
+                            lambda store, ref: runaway_eval.RunawayReport(passed=runaway_passed, total=6, failures=[]))
+    return seen
