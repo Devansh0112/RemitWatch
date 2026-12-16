@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
 
 from remitwatch import tracing  # noqa: E402
 from remitwatch.agent.models import Budget  # noqa: E402
-from remitwatch.evalrun import history, pipeline, report  # noqa: E402
+from remitwatch.evalrun import pipeline, report  # noqa: E402
 from remitwatch.extractor.locate import label_lines  # noqa: E402
 from remitwatch.extractor.readers import SYSTEM_PROMPT  # noqa: E402
 from remitwatch.llm import live  # noqa: E402
@@ -31,6 +31,13 @@ from remitwatch.llm.usage import load_prices  # noqa: E402
 
 EOBS = ROOT / "data" / "eobs"
 EXTRACT_MAX_OUTPUT = 16000  # LLMPageReader max_tokens
+GOLDEN_CASES = 50
+# Expected-cost inputs (Elena's ruling in .agents/DECISIONS.md): the recorded live extraction run cost about
+# $1.20 for the 50 pages (D7); an explain denial is expected at ~8k input + ~3k output tokens; the golden set
+# has 9 denied lines (BACKLOG P2-5 AC1). A partial run scales both by cases/50.
+RECORDED_EXTRACTION_USD = Decimal("1.20")
+EXPECTED_DENIALS = 9
+EXPECTED_EXPLAIN_TOKENS = (8000, 3000)
 
 
 def cost_ceiling(case_ids: list[str], model: str) -> Decimal | None:
@@ -49,6 +56,18 @@ def cost_ceiling(case_ids: list[str], model: str) -> Decimal | None:
             + Decimal(out_tokens) * Decimal(str(price["output_per_mtok"]))) / mtok
 
 
+def expected_cost(case_ids: list[str], model: str) -> Decimal | None:
+    """A planning estimate, not a bound (the bound is cost_ceiling)."""
+    price = load_prices().get("models", {}).get(model)
+    if not price or price.get("input_per_mtok") is None or price.get("output_per_mtok") is None:
+        return None
+    share = Decimal(len(case_ids)) / GOLDEN_CASES
+    tin, tout = EXPECTED_EXPLAIN_TOKENS
+    per_denial = (Decimal(tin) * Decimal(str(price["input_per_mtok"]))
+                  + Decimal(tout) * Decimal(str(price["output_per_mtok"]))) / Decimal(1_000_000)
+    return RECORDED_EXTRACTION_USD * share + per_denial * EXPECTED_DENIALS * share
+
+
 def _refuse(why: str) -> int:
     print(f"live run refused: {why}", file=sys.stderr)
     return 2
@@ -59,14 +78,13 @@ def _live_gates(case_ids: list[str], model: str) -> int | None:
     if ceiling is None:
         print("live cost ceiling: unknown (price_unsourced)")
         return _refuse("no sourced price for the model, so the cost ceiling is unknown")
-    print(f"live cost ceiling: ${ceiling:.2f} ({len(case_ids)} cases, {model})")
-    if not live.live_approved():
-        return _refuse(f"{live.APPROVAL_ENV} must equal today's date ({date.today().isoformat()})")
-    if not sys.stdin.isatty():
-        return _refuse("needs an interactive terminal to confirm")
-    answer = input(f"Run live Gate 1 (est. <= ${ceiling:.2f})? [y/N] ")
-    if answer.strip().lower() != "y":
-        return _refuse("not confirmed")
+    print(f"live cost ceiling (hard bound): ${ceiling:.2f} ({len(case_ids)} cases, {model})")
+    expected = expected_cost(case_ids, model)
+    print(f"live cost expected: ~${expected:.2f} (recorded extraction run + estimated explainer)")
+    # env approval + TTY + "y", asked once per process; it also unlocks AnthropicClient for this run
+    reason = live.confirm(f"Run live Gate 1 (est. <= ${ceiling:.2f}, expected ~${expected:.2f})? [y/N] ")
+    if reason is not None:
+        return _refuse(reason)
     return None
 
 
@@ -78,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("evals/out"))
     parser.add_argument("--trace", type=Path)
     args = parser.parse_args(argv)
+    tracing.install_log_redaction()  # non-negotiable 5: PHI is redacted before any log line is emitted
 
     case_ids = [c.strip() for c in args.cases.split(",") if c.strip()] if args.cases else \
         sorted(p.stem for p in EOBS.glob("CLM-*.txt"))
@@ -100,12 +119,10 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         tracing.shutdown_tracing()
 
+    # the trace is complete now: scan it with latest.md and the history row, then write exactly what was scanned
+    result = pipeline.finalize_run(result, latest_path=Path("evals/latest.md"), history_path=args.history)
     for line in report.stdout_lines(result):
         print(line)
-    latest = Path("evals/latest.md")
-    latest.parent.mkdir(parents=True, exist_ok=True)
-    latest.write_text(report.render_latest_md(result), encoding="utf-8")
-    history.append_row(args.history, result)
     return 0 if result.gate.passed else 1
 
 

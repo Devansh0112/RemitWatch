@@ -50,8 +50,16 @@ def test_claude_reader_is_redacted(monkeypatch):
     assert call["system"].endswith("[REDACTED-BY-GUARD]")
 
 
-def test_claude_reader_without_client_needs_approval():
+def test_claude_reader_without_client_needs_approval(monkeypatch):
+    import sys
+    from datetime import date
+
     from remitwatch.llm.live import LiveNotApproved
 
+    with pytest.raises(LiveNotApproved):
+        ClaudeReader()
+    # an exported approval is not enough: no TTY confirmation, no live call (run_accuracy --reader claude)
+    monkeypatch.setenv("EVAL_LIVE_APPROVED", date.today().isoformat())
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False, raising=False)
     with pytest.raises(LiveNotApproved):
         ClaudeReader()

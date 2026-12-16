@@ -94,7 +94,7 @@ def test_live_refused_when_prompt_not_yes(tmp_path, monkeypatch):
     built = []
     monkeypatch.setattr(live, "AnthropicClient", lambda *a: built.append(1))
     assert cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")]) == 2
-    assert built == [] and re.fullmatch(r"Run live Gate 1 \(est\. <= \$\d+\.\d{2}\)\? \[y/N\] ", prompts[0])
+    assert built == [] and re.fullmatch(r"Run live Gate 1 \(est\. <= \$\d+\.\d{2}, expected ~\$\d+\.\d{2}\)\? \[y/N\] ", prompts[0])
 
 
 def test_live_proceeds_only_with_flag_env_and_yes(tmp_path, monkeypatch, capsys):
@@ -201,3 +201,40 @@ def test_make_eval_with_space_in_path(tmp_path):
     assert block[-1].startswith("GATE 1: ")
     assert "No such file or directory" not in out.stderr
     assert len((tmp_path / "h.csv").read_text().splitlines()) == 2
+
+
+def test_cli_installs_log_redaction_before_running(tmp_path, monkeypatch):
+    cli = _load_cli()
+    monkeypatch.chdir(tmp_path)
+    order = []
+    monkeypatch.setattr(tracing, "install_log_redaction", lambda: order.append("install"))
+    real = cli.pipeline.run_pipeline
+    monkeypatch.setattr(cli.pipeline, "run_pipeline", lambda *a, **k: order.append("run") or real(*a, **k))
+    install_not_built(monkeypatch)
+    cli.main(["--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")])
+    assert order[:2] == ["install", "run"]
+
+
+def test_cli_live_confirmation_unlocks_the_client(tmp_path, monkeypatch):
+    # After the CLI's "y", AnthropicClient() needs no second prompt; before it, it refuses.
+    cli = _load_cli()
+    monkeypatch.setenv("EVAL_LIVE_APPROVED", date.today().isoformat())
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True, raising=False)
+    prompts = []
+    monkeypatch.setattr(builtins, "input", lambda p: prompts.append(p) or "y")
+    seen = []
+    monkeypatch.setattr(cli.pipeline, "run_pipeline", lambda *a, **k: seen.append(live.confirmed()) or 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")])
+    assert seen == [True] and len(prompts) == 1
+
+
+def test_live_prints_expected_cost_beside_ceiling(tmp_path, monkeypatch, capsys):
+    cli = _load_cli()
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False, raising=False)
+    monkeypatch.setenv("EVAL_LIVE_APPROVED", date.today().isoformat())
+    assert cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")]) == 2
+    out = capsys.readouterr().out
+    assert re.search(r"live cost ceiling \(hard bound\): \$\d+\.\d{2}", out)
+    m = re.search(r"live cost expected: ~\$(\d+\.\d{2})", out)
+    assert m and 1.5 < float(m.group(1)) < 3.0  # ~$1.20 recorded extraction + ~$0.85 explainer
