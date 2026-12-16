@@ -8,6 +8,7 @@ from remitwatch import tracing
 from remitwatch.agent import loop, models, scripted, tools
 from remitwatch.agent.proposals import ProposalStore
 from remitwatch.llm.types import LLMError, LLMResponse, TextBlock, ToolResultBlock, Usage
+from remitwatch.extraction import source_hash
 from tests import agent_fixtures as fx
 from tests.agent_fixtures import final, sequence_client, tool
 
@@ -64,7 +65,9 @@ def test_happy_path_golden_script(store, tasks, spy):
     (run_span,) = spy.named("agent.run")
     assert run_span == {"claim_id": "CLM-0003", "line_number": 1, "status": "completed",
                         "terminated_by": "final_answer", "model_calls": 3, "tool_calls": 2,
-                        "tokens_used": out.tokens_used}
+                        "tokens_used": out.tokens_used, "stage": "explain",
+                        "instructions_version": "2026-12-15.e1",
+                        "source_sha256": source_hash(store.page("CLM-0003"))}
     assert len(spy.named("agent.step")) == 3
     assert len(spy.named("tool.get_claim_context")) == 1 and len(spy.named("tool.lookup_reason_code")) == 1
 
@@ -229,3 +232,49 @@ def test_run_level_breaker(store):
     outs = loop.explain_denials(matches, client=Mixed(), store=store, ref=fx.ref(), model="m",
                                 proposals=ProposalStore(), run_id="r")
     assert "run_circuit_open" not in {o.terminated_by for o in outs}
+
+
+def test_agent_span_attribute_contract(store, spy):
+    """P1-2 AC2 (Felix's FAIL, Elena's table): every agent span carries stage, claim_id, source_sha256 and
+    instructions_version; existing attributes stay; runaway spans also keep eval_set."""
+    from pathlib import Path
+
+    from remitwatch.agent import runaway_eval
+    from remitwatch.extraction import source_hash
+
+    sha3 = source_hash(store.page("CLM-0003"))
+    sha6 = source_hash(store.page("CLM-0006"))
+    want = {"stage": "explain", "instructions_version": "2026-12-15.e1"}
+    m = fx.matches()
+    # CLM-0003 completes; run_max_tokens=1 then skips CLM-0006 through _skipped (run_circuit_open).
+    outs = loop.explain_denials({"CLM-0003": m["CLM-0003"], "CLM-0006": m["CLM-0006"]},
+                                client=scripted.golden_client(store, fx.ref()), store=store, ref=fx.ref(), model="m",
+                                proposals=ProposalStore(), budget=models.Budget(run_max_tokens=1), run_id="r")
+    assert [o.terminated_by for o in outs] == ["final_answer", "run_circuit_open"]
+    names = [n for n, _ in spy.spans]
+    assert names.count("agent.run") == 2 and names.count("agent.step") == 3 and "proposal.create" in names
+    assert {"tool.get_claim_context", "tool.lookup_reason_code"} <= set(names)
+    for name, attrs in spy.spans:
+        cid, sha = ("CLM-0006", sha6) if attrs.get("claim_id") == "CLM-0006" else ("CLM-0003", sha3)
+        assert {k: attrs.get(k) for k in ("stage", "claim_id", "source_sha256", "instructions_version")} == {
+            **want, "claim_id": cid, "source_sha256": sha}, name
+        assert "eval_set" not in attrs, name
+    run3 = next(a for n, a in spy.spans if n == "agent.run" and a["claim_id"] == "CLM-0003")
+    assert (run3["line_number"], run3["status"], run3["terminated_by"], run3["model_calls"]) == (
+        1, "completed", "final_answer", 3)
+    assert re_hex(sha3)
+
+    spy.spans.clear()
+    cases = Path(__file__).resolve().parent.parent / "evals" / "cases" / "runaway.json"
+    assert runaway_eval.run_runaway_cases(store, fx.ref(), cases).passed == 6
+    assert spy.spans
+    for name, attrs in spy.spans:
+        assert {k: attrs.get(k) for k in ("stage", "claim_id", "source_sha256", "instructions_version",
+                                          "eval_set")} == {**want, "claim_id": "CLM-0003", "source_sha256": sha3,
+                                                           "eval_set": "runaway"}, name
+
+
+def re_hex(s: str) -> bool:
+    import re
+
+    return re.fullmatch(r"[0-9a-f]{64}", s) is not None

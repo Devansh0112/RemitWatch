@@ -21,6 +21,7 @@ from pydantic import ValidationError
 from remitwatch import tracing
 from remitwatch.agent.models import (
     CATEGORY_TO_FIX,
+    EXPLAINER_INSTRUCTIONS_VERSION,
     AgentOutcome,
     Budget,
     Citation,
@@ -32,6 +33,7 @@ from remitwatch.agent.models import (
     idempotency_key,
 )
 from remitwatch.agent.tools import TOOL_NAMES, ContextStore, Tool, build_tools
+from remitwatch.extraction import source_hash
 from remitwatch.llm.types import (
     LLMClient,
     LLMError,
@@ -82,6 +84,17 @@ def span_tags(**tags: str) -> Iterator[None]:
 
 def _span(name: str, **attrs):
     return tracing.span(name, **{**_SPAN_TAGS.get(), **attrs})
+
+
+def _task_tags(task: DenialTask, store: ContextStore) -> dict[str, str]:
+    """P1-2 AC2 span-attribute contract for every agent span of one task (stage, claim_id, source_sha256,
+    instructions_version). source_sha256 is a hash of the ORIGINAL page (not PHI); omitted if the page is missing."""
+    tags = {"stage": "explain", "claim_id": task.claim_id, "instructions_version": EXPLAINER_INSTRUCTIONS_VERSION}
+    try:
+        tags["source_sha256"] = source_hash(store.page(task.claim_id))
+    except Exception:
+        pass
+    return tags
 
 
 def case_id(task: DenialTask) -> str:
@@ -326,7 +339,8 @@ def explain_denial(task: DenialTask, *, client: LLMClient, tools: dict[str, Tool
                    model: str, budget: Budget = Budget(), run_id: str) -> AgentOutcome:
     """Never raises."""
     run = _Run(task)
-    with _span("agent.run", claim_id=task.claim_id, line_number=task.line_number) as run_span:
+    with span_tags(**_task_tags(task, store)), \
+            _span("agent.run", claim_id=task.claim_id, line_number=task.line_number) as run_span:
         try:
             outcome = _loop(task, run, client, tools, store, model, budget, run_id)
         except Exception:  # defensive: a bug here must not crash the run
@@ -337,9 +351,10 @@ def explain_denial(task: DenialTask, *, client: LLMClient, tools: dict[str, Tool
     return outcome
 
 
-def _skipped(task: DenialTask, terminated_by: str) -> AgentOutcome:
+def _skipped(task: DenialTask, terminated_by: str, store: ContextStore) -> AgentOutcome:
     out = _Run(task).outcome("circuit_open", terminated_by)
-    with _span("agent.run", claim_id=task.claim_id, line_number=task.line_number) as run_span:
+    with span_tags(**_task_tags(task, store)), \
+            _span("agent.run", claim_id=task.claim_id, line_number=task.line_number) as run_span:
         run_span.set(status=out.status, terminated_by=out.terminated_by, model_calls=0, tool_calls=0,
                      tokens_used=0)
     return out
@@ -354,7 +369,7 @@ def explain_denials(matches: dict[str, MatchResult], *, client: LLMClient, store
     run_tokens = 0
     for task in denial_tasks(matches):
         if consecutive_failures >= budget.run_max_consecutive_failures or run_tokens >= budget.run_max_tokens:
-            outcomes.append(_skipped(task, "run_circuit_open"))
+            outcomes.append(_skipped(task, "run_circuit_open", store))
             continue
         on = store.remit_date(task.claim_id)
         if on is None:
@@ -363,7 +378,8 @@ def explain_denials(matches: dict[str, MatchResult], *, client: LLMClient, store
             outcome = explain_denial(task, client=client, tools=build_tools(store, ref, on), store=store,
                                      model=model, budget=budget, run_id=run_id)
         if outcome.status == "completed" and outcome.explanation is not None:
-            with _span("proposal.create", claim_id=task.claim_id, line_number=task.line_number) as s:
+            with span_tags(**_task_tags(task, store)), \
+                    _span("proposal.create", claim_id=task.claim_id, line_number=task.line_number) as s:
                 s.set(idempotency_key=proposals.add(outcome.explanation))
             consecutive_failures = 0
         else:
