@@ -161,3 +161,17 @@ def test_json_key_still_labels_its_value():
     """Decoding JSON must not lose a label that lives in the key (unknown DOB under a DOB key)."""
     assert _kinds(json.dumps({"DOB": "03/04/1980"})) == {"dob"}
     assert _kinds(json.dumps({"x": [{"Date of Birth": "1980-03-04"}]})) == {"dob"}
+
+
+def test_genuine_redacted_thinking_data_not_scanned():
+    blob = "EmwKAhgBEgy3va3pzix/M123456+YWJjZGVmZ2hpams=="
+    line = json.dumps({"content": [{"type": "redacted_thinking", "data": blob}]})
+    assert phi_scan.scan_run([], [line]) == []
+    assert phi_scan.scan_run([], [json.dumps({"type": "redacted_thinking", "data": blob}, indent=2)]) == []
+
+
+def test_data_key_outside_redacted_thinking_is_scanned():
+    assert _kinds(json.dumps({"data": "abc/M999999+def"})) == {"member_id"}
+    assert _kinds(json.dumps({"type": "thinking", "data": "abc/M999999+defghijklmn"})) == {"member_id"}
+    assert _kinds(json.dumps({"type": "redacted_thinking", "data": CANARY["name"]})) == {"name"}
+    assert _kinds('x\n  "data": "M999999"\n') == {"member_id"}

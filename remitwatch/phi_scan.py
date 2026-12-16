@@ -103,16 +103,22 @@ SIGNATURE_KEY = "signature"
 _BLOB = re.compile(r"[A-Za-z0-9+/=_-]{16,}")  # base64-ish, no spaces
 
 
-def _is_thinking_signature(d: dict) -> bool:
-    """A thinking block's own signature: sibling type == "thinking" and an opaque blob value. Nothing else is
-    skipped: not a `signature` key elsewhere, not a line that merely starts with "signature"."""
-    sig = d.get(SIGNATURE_KEY)
-    return d.get("type") == "thinking" and isinstance(sig, str) and _BLOB.fullmatch(sig) is not None
+# Opaque provider blobs that are never scanned: (block type, key). Skipped only when the dict's own `type`
+# matches AND the value is an opaque blob; never by key name or line prefix alone.
+_OPAQUE_FIELDS = {"thinking": SIGNATURE_KEY, "redacted_thinking": "data"}
+
+
+def _opaque_key(d: dict) -> str | None:
+    """The key of d's opaque provider blob (thinking signature / redacted_thinking data), if genuine."""
+    key = _OPAQUE_FIELDS.get(d.get("type")) if isinstance(d.get("type"), str) else None
+    value = d.get(key) if key else None
+    return key if isinstance(value, str) and _BLOB.fullmatch(value) else None
 
 
 def _thinking_signatures(obj) -> set[str]:
     if isinstance(obj, dict):
-        found = {obj[SIGNATURE_KEY]} if _is_thinking_signature(obj) else set()
+        key = _opaque_key(obj)
+        found = {obj[key]} if key else set()
         for v in obj.values():
             found |= _thinking_signatures(v)
         return found
@@ -142,7 +148,7 @@ def _strings(obj) -> Iterable[str]:
     elif isinstance(obj, dict):
         for k, v in obj.items():
             yield str(k)
-            if k == SIGNATURE_KEY and _is_thinking_signature(obj):  # opaque signed provider blob: not scanned
+            if k == _opaque_key(obj):  # genuine opaque provider blob (thinking signature, redacted_thinking data)
                 continue
             if isinstance(v, str):
                 yield f"{k}: {v}"  # keep a label that lives in the key (e.g. "DOB": "...")

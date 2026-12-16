@@ -192,6 +192,9 @@ def redact_obj(obj: T) -> T:
         raise RedactionError(f"redaction failed: {type(exc).__name__}") from exc
 
 
+_OPAQUE_BLOB = re.compile(r"[A-Za-z0-9+/=_-]{16,}")  # base64-ish provider blob: non-empty, no spaces
+
+
 def _block(block):
     if isinstance(block, TextBlock):
         return block.model_copy(update={"text": redact_text(block.text)})
@@ -206,6 +209,13 @@ def _block(block):
         if getattr(block, "signature", ""):
             return block
         return block.model_copy(update={"thinking": redact_text(block.thinking)})
+    if getattr(block, "type", None) == "redacted_thinking":
+        # Same ruling: an opaque provider blob goes back unchanged (base64 could otherwise match M\d{6} and be
+        # corrupted). Only a non-empty, no-space blob is genuine; anything else is redacted as text.
+        data = getattr(block, "data", "")
+        if isinstance(data, str) and _OPAQUE_BLOB.fullmatch(data):
+            return block
+        return block.model_copy(update={"data": redact_text(data)})
     raise TypeError(f"unknown block type {type(block).__name__}")
 
 

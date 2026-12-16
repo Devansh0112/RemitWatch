@@ -334,3 +334,42 @@ def test_unsigned_thinking_block_is_redacted():
     unsigned = _thinking_cls()(thinking=f"about {CANARY['name']}", signature="")
     out = redact.redact_request(_request_with([unsigned])).messages[1].content[0]
     assert out.thinking == "about [NAME]" and out.signature == ""
+
+
+# ---------- redacted_thinking blocks (Derrick: Ben adds RedactedThinkingBlock(type="redacted_thinking", data)) ----------
+
+def _redacted_thinking_cls():
+    from typing import Literal
+
+    from remitwatch.llm import types
+
+    if hasattr(types, "RedactedThinkingBlock"):
+        return types.RedactedThinkingBlock
+
+    class RedactedThinkingBlock(BaseModel):
+        type: Literal["redacted_thinking"] = "redacted_thinking"
+        data: str
+
+    return RedactedThinkingBlock
+
+
+RT_DATA = "EmwKAhgBEgy3va3pzix/M123456+YWJjZGVmZ2hpams=="  # base64; "/M123456+" would hit the member-id pattern
+
+
+def test_redact_request_passes_redacted_thinking_unchanged():
+    block = _redacted_thinking_cls()(data=RT_DATA)
+    before = block.model_dump_json()
+    safe = redact.redact_request(_request_with([block]))
+    assert safe.messages[1].content[0].model_dump_json() == before
+    assert safe.messages[0].content[0].text == "hi [NAME]"
+    inner = CapturingClient()
+    guard.RedactingClient(inner).complete(_request_with([block]))
+    assert inner.calls[0].messages[1].content[0].model_dump_json() == before
+
+
+def test_non_opaque_redacted_thinking_is_redacted():
+    """Only a non-empty, no-space opaque blob is genuine; anything else is treated as text."""
+    cls = _redacted_thinking_cls()
+    out = redact.redact_request(_request_with([cls(data=f"about {CANARY['name']}")])).messages[1].content[0]
+    assert out.data == "about [NAME]"
+    assert redact.redact_request(_request_with([cls(data="")])).messages[1].content[0].data == ""
