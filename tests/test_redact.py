@@ -256,3 +256,18 @@ def test_values_after_escaped_newline_in_repr():
     out = redact.redact_text(repr({"note": "x\n" + "\n".join(values)}))
     for value in canary_values():  # a bare unlabelled DOB is out of scope by design (label/key only)
         assert value not in out, value
+
+
+def test_name_exemption_only_for_exact_protocol_shapes():
+    """Review r2: a `type`/`description`/`input` key alone must not turn off bare-`name` redaction."""
+    assert redact.redact_obj({"type": "patient", "name": "skyler lin"}) == {"type": "patient", "name": "[NAME]"}
+    assert redact.redact_obj({"description": "follow-up visit", "name": "Jane Doe"}) == {
+        "description": "follow-up visit", "name": "[NAME]"}
+    assert redact.redact_obj({"input": {"x": 1}, "name": "Jane Doe"})["name"] == "[NAME]"
+    assert redact.redact_obj({"type": "tool_use", "name": "Jane Doe"})["name"] == "[NAME]"  # no id/input
+    # exact protocol shapes keep their tool names
+    spec = {"name": "get_claim_context", "description": "d", "input_schema": {"type": "object"}}
+    assert redact.redact_obj(spec)["name"] == "get_claim_context"
+    use = {"type": "tool_use", "id": "t1", "name": "lookup_reason_code", "input": {"name": "Jane Doe"}}
+    assert redact.redact_obj(use) == {"type": "tool_use", "id": "t1", "name": "lookup_reason_code",
+                                      "input": {"name": "[NAME]"}}

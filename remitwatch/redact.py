@@ -144,10 +144,19 @@ def placeholder_for_key(key: str) -> str:
     return PLACEHOLDERS[cls]
 
 
-# A dict with any of these keys is an LLM protocol object (tool spec, content block): its bare `name` is a
-# tool name. Same for the llm.types models. Unambiguous PHI keys (dob, member_id, patient_*) still apply.
-_PROTOCOL_KEYS = frozenset({"type", "input_schema", "tool_use_id", "input", "description"})
+# Only the exact LLM protocol shapes that carry a tool name in `name` (llm/types.py: ToolSpec, ToolUseBlock,
+# and their dict dumps) are exempt from bare-`name` redaction. A `type`/`description`/`input` key alone is
+# not enough. ToolResultBlock has no `name` field. Unambiguous PHI keys (dob, member_id, patient_*) always apply.
+_TOOL_SPEC_KEYS = frozenset(ToolSpec.model_fields)          # name, description, input_schema
+_TOOL_USE_KEYS = frozenset(ToolUseBlock.model_fields)       # type, id, name, input
 _PROTOCOL_MODELS = (ToolUseBlock, ToolSpec)
+
+
+def _is_protocol_dict(d: dict) -> bool:
+    keys = set(d)
+    if {"name", "input_schema"} <= keys <= _TOOL_SPEC_KEYS:
+        return True
+    return d.get("type") == "tool_use" and keys == _TOOL_USE_KEYS
 
 
 def _key_applies(key: str, protocol: bool) -> bool:
@@ -160,7 +169,7 @@ def _obj(obj, key: str | None, protocol: bool = False):
     if isinstance(obj, str):
         return redact_text(obj)
     if isinstance(obj, dict):
-        proto = any(isinstance(k, str) and k in _PROTOCOL_KEYS for k in obj)
+        proto = _is_protocol_dict(obj)
         return {(redact_text(k) if isinstance(k, str) else k): _obj(v, k if isinstance(k, str) else None, proto)
                 for k, v in obj.items()}
     if isinstance(obj, (list, tuple, set, frozenset)):
