@@ -100,7 +100,25 @@ def _patterns() -> tuple[tuple[str, re.Pattern[str]], ...]:
 
 
 SIGNATURE_KEY = "signature"
-_SIGNATURE_LINE = re.compile(r'^\s*"signature"\s*:')
+_BLOB = re.compile(r"[A-Za-z0-9+/=_-]{16,}")  # base64-ish, no spaces
+
+
+def _is_thinking_signature(d: dict) -> bool:
+    """A thinking block's own signature: sibling type == "thinking" and an opaque blob value. Nothing else is
+    skipped: not a `signature` key elsewhere, not a line that merely starts with "signature"."""
+    sig = d.get(SIGNATURE_KEY)
+    return d.get("type") == "thinking" and isinstance(sig, str) and _BLOB.fullmatch(sig) is not None
+
+
+def _thinking_signatures(obj) -> set[str]:
+    if isinstance(obj, dict):
+        found = {obj[SIGNATURE_KEY]} if _is_thinking_signature(obj) else set()
+        for v in obj.values():
+            found |= _thinking_signatures(v)
+        return found
+    if isinstance(obj, list):
+        return set().union(*(_thinking_signatures(v) for v in obj)) if obj else set()
+    return set()
 
 _ALLOW = re.compile(_alt(redact.ALLOWLIST), re.I)
 
@@ -124,7 +142,7 @@ def _strings(obj) -> Iterable[str]:
     elif isinstance(obj, dict):
         for k, v in obj.items():
             yield str(k)
-            if k == SIGNATURE_KEY:  # opaque signed provider blob (thinking blocks): never scanned
+            if k == SIGNATURE_KEY and _is_thinking_signature(obj):  # opaque signed provider blob: not scanned
                 continue
             if isinstance(v, str):
                 yield f"{k}: {v}"  # keep a label that lives in the key (e.g. "DOB": "...")
@@ -150,16 +168,28 @@ def _decoded_kinds(text: str) -> set[str] | None:
     return kinds
 
 
+def _json_doc(text: str):
+    stripped = text.strip()
+    if not stripped or stripped[0] not in "{[":
+        return None
+    try:
+        return json.loads(stripped)
+    except ValueError:
+        return None
+
+
 def _scan_text(source: str, text: str) -> set[PhiHit]:
     hits: set[PhiHit] = set()
     lines = text.splitlines()
+    # Genuine thinking-block signatures in a pretty-printed JSON document, removed by exact value only.
+    blobs = _thinking_signatures(_json_doc(text)) if len(lines) > 1 else set()
     for n, line in enumerate(lines, 1):
         decoded = _decoded_kinds(line)
-        if decoded is not None:  # a JSON line: its decoded leaves (minus signatures) are the whole content
+        if decoded is not None:  # a JSON line: its decoded leaves (minus thinking signatures) are the content
             kinds = decoded
-        elif _SIGNATURE_LINE.match(line):  # a signature line inside a pretty-printed JSON document
-            kinds = set()
         else:
+            for blob in blobs:
+                line = line.replace(blob, " ")
             kinds = _line_kinds(line)
         hits |= {PhiHit(source, n, k) for k in kinds}
     if len(lines) > 1:  # a pretty-printed JSON document: decode it whole too

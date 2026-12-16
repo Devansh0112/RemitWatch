@@ -327,3 +327,10 @@ def test_thinking_text_redacted_on_trace_and_log_paths():
     out = redact.redact_obj(think)
     assert CANARY["name"] not in out.thinking and "[NAME]" in out.thinking and "[MEMBER_ID]" in out.thinking
     assert CANARY["name"] not in redact.redact_text(think.model_dump_json())
+
+
+def test_unsigned_thinking_block_is_redacted():
+    """Review r4 NIT: provider thinking is always signed; an unsigned block is not genuine, so redact it."""
+    unsigned = _thinking_cls()(thinking=f"about {CANARY['name']}", signature="")
+    out = redact.redact_request(_request_with([unsigned])).messages[1].content[0]
+    assert out.thinking == "about [NAME]" and out.signature == ""

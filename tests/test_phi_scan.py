@@ -132,15 +132,29 @@ def test_scan_run_dirs_missing_and_order(tmp_path):
         ("proposals.jsonl", "name"), ("text[1]", "phone")]
 
 
-def test_signature_blobs_are_not_scanned():
-    """Thinking-block signatures are opaque provider blobs (DECISIONS, Elena): never scanned, thinking text is."""
-    sig = "Eq 217-555-0100 M999999 SYN-Opaque Blob"  # adversarial blob that would hit 3 classes
-    clean = json.dumps({"messages": [{"content": [{"type": "thinking", "thinking": "CO-197", "signature": sig}]}]})
-    assert phi_scan.scan_run([], [clean]) == []
-    pretty = json.dumps({"type": "thinking", "thinking": "ok", "signature": sig}, indent=2)
+SIG = "EqQBCkYIBxgCKkBz/M123456+aWduYXR1cmUrL3ZhbHVlPT0=="  # base64-ish; "/M123456+" would hit raw
+
+
+def test_genuine_thinking_signature_not_scanned():
+    """Only a signature that belongs to a thinking block AND looks like an opaque blob is skipped."""
+    single = json.dumps({"messages": [{"content": [{"type": "thinking", "thinking": "CO-197", "signature": SIG}]}]})
+    assert phi_scan.scan_run([], [single]) == []
+    pretty = json.dumps({"content": [{"type": "thinking", "thinking": "ok", "signature": SIG}]}, indent=2)
     assert phi_scan.scan_run([], [pretty]) == []
-    leak = json.dumps({"type": "thinking", "thinking": f"about {CANARY['name']}", "signature": "abc"})
+    leak = json.dumps({"type": "thinking", "thinking": f"about {CANARY['name']}", "signature": SIG})
     assert {h.kind for h in phi_scan.scan_run([], [leak])} == {"name"}
+
+
+def test_signature_key_alone_is_scanned(tmp_path):
+    """Review r4 (Chloe): no blind spot by key name or line prefix."""
+    assert _kinds(json.dumps({"signature": CANARY["name"]})) == {"name"}
+    assert _kinds(json.dumps({"form": "CMS-1500", "signature": CANARY["name"]})) == {"name"}
+    assert _kinds('note:\n  "signature": "SYN-Canary Testpatient"\nend') == {"name"}
+    assert _kinds(json.dumps({"type": "thinking", "thinking": "x", "signature": CANARY["name"]})) == {"name"}
+    assert _kinds(json.dumps({"type": "other", "signature": "abc/M999999+def"})) == {"member_id"}
+    f = tmp_path / "notes.txt"
+    f.write_text('header\n  "signature": "M999999"\n')
+    assert [h.kind for h in phi_scan.scan_run([f], [])] == ["member_id"]
 
 
 def test_json_key_still_labels_its_value():

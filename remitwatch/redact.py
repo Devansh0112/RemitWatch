@@ -202,7 +202,10 @@ def _block(block):
     if getattr(block, "type", None) == "thinking":
         # Ruling (Derrick, DECISIONS): the provider's own thinking, produced from already-redacted inputs, goes
         # back byte-for-byte; any change breaks its signature. Trace/log paths still redact it (redact_obj/_text).
-        return block
+        # Provider thinking is always signed: an unsigned block is not genuine, so its text is redacted.
+        if getattr(block, "signature", ""):
+            return block
+        return block.model_copy(update={"thinking": redact_text(block.thinking)})
     raise TypeError(f"unknown block type {type(block).__name__}")
 
 
