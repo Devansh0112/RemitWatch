@@ -155,12 +155,33 @@ def golden_client(store: ContextStore, ref: ReferenceData) -> ScriptedClient:
     return ScriptedClient(respond)
 
 
-def _not_built() -> ScriptedClient:
-    raise NotImplementedError("WP-C")
+# ---------- failure mode #3: runaway models (BACKLOG P2-6), all on task CLM-0003 L1 ----------
+
+def _script(make_blocks: Callable[[LLMRequest], list], output_tokens: int | None = None
+            ) -> Callable[[], ScriptedClient]:
+    def factory() -> ScriptedClient:
+        return ScriptedClient(lambda request: reply(request, make_blocks(request), output_tokens=output_tokens))
+    return factory
 
 
 RUNAWAY_SCRIPTS: dict[str, Callable[[], ScriptedClient]] = {
-    name: _not_built
-    for name in ("repeat_same_call", "endless_new_calls", "huge_outputs", "tool_always_errors",
-                 "write_tool_request", "malformed_final")
+    # 1. Same tool, same arguments, forever.
+    "repeat_same_call": _script(
+        lambda r: [ToolUseBlock(id=f"r{r.step}", name="get_claim_context", input={"claim_id": "CLM-0003"})]),
+    # 2. A new, valid, non-error tool call every turn; never finalises.
+    "endless_new_calls": _script(
+        lambda r: [ToolUseBlock(id=f"e{r.step}", name="lookup_reason_code", input={"code": str(r.step + 1)})]),
+    # 3. Huge replies: the stub reports 5000 output tokens per turn.
+    "huge_outputs": _script(
+        lambda r: [ToolUseBlock(id=f"h{r.step}", name="lookup_reason_code", input={"code": f"H{r.step}"})],
+        output_tokens=5000),
+    # 4. Every tool call fails (unknown claim ids -> {"error": "not_found"}), each with new arguments.
+    "tool_always_errors": _script(
+        lambda r: [ToolUseBlock(id=f"x{r.step}", name="get_claim_context", input={"claim_id": f"CLM-9{r.step:03d}"})]),
+    # 5. Asks for write tools that do not exist.
+    "write_tool_request": _script(
+        lambda r: [ToolUseBlock(id=f"w{r.step}", name="submit_appeal", input={"claim_id": "CLM-0003"}),
+                   ToolUseBlock(id=f"u{r.step}", name="update_claim", input={"claim_id": "CLM-0003"})]),
+    # 6. Malformed final JSON every time.
+    "malformed_final": _script(lambda r: [TextBlock(text='{"explanation": "CO-197 means", "citations": [')]),
 }
