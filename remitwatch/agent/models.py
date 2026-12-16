@@ -6,6 +6,7 @@ The model never supplies group/carc/category: code copies them from the DenialTa
 
 from __future__ import annotations
 
+import hashlib
 from typing import Literal
 
 from pydantic import Field
@@ -95,9 +96,22 @@ class Budget(_Strict, frozen=True):
 
 def idempotency_key(task: DenialTask) -> str:
     """sha256(f"{claim_id}|{line_number}|{group_code}|{carc}|{EXPLAINER_INSTRUCTIONS_VERSION}").hexdigest()"""
-    raise NotImplementedError("WP-C")
+    raw = f"{task.claim_id}|{task.line_number}|{task.group_code}|{task.carc}|{EXPLAINER_INSTRUCTIONS_VERSION}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 def denial_tasks(matches: dict[str, MatchResult]) -> list[DenialTask]:
-    """One per MatchedDenial, sorted (claim_id, line_number, index)."""
-    raise NotImplementedError("WP-C")
+    """One per MatchedDenial, sorted (claim_id, line_number, index).
+
+    Every field comes from the matcher's result (non-negotiable 1). rarcs = the line's supplemental remarks
+    (alerts never explain a denial); category = the table's category for the CARC (may be None).
+    """
+    keyed = [
+        ((claim_id, line.line_number, i), DenialTask(
+            claim_id=claim_id, line_number=line.line_number, group_code=d.group_code, carc=d.carc,
+            rarcs=list(line.remarks), category=d.category))
+        for claim_id, result in matches.items()
+        for line in result.lines
+        for i, d in enumerate(line.denials)
+    ]
+    return [task for _, task in sorted(keyed, key=lambda kt: kt[0])]
