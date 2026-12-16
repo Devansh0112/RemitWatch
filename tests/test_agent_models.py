@@ -57,3 +57,10 @@ def test_denial_tasks_from_match_only():
     shuffled = dict(reversed(list(fx.matches().items())))
     assert models.denial_tasks(shuffled) == tasks
     assert models.denial_tasks({}) == []
+
+
+def test_budget_defaults():
+    """Tech Lead ruling (DECISIONS, I2): thinking on claude-opus-5-5 counts toward max_tokens."""
+    b = models.Budget()
+    assert (b.max_steps, b.max_tokens, b.max_output_per_call, b.max_tool_errors, b.max_repeat_calls,
+            b.run_max_consecutive_failures, b.run_max_tokens) == (6, 20_000, 4096, 2, 2, 3, 180_000)

@@ -49,7 +49,7 @@ def test_happy_path_golden_script(store, tasks, spy):
     assert (out.status, out.terminated_by, out.model_calls, out.tool_calls) == ("completed", "final_answer", 3, 2)
     assert len(client.calls) == 3
     req = client.calls[0]
-    assert (req.purpose, req.case_id, req.model, req.max_tokens) == ("explain", "CLM-0003#L1#CO-197", "m", 1024)
+    assert (req.purpose, req.case_id, req.model, req.max_tokens) == ("explain", "CLM-0003#L1#CO-197", "m", 4096)
     assert {t.name for t in req.tools} == tools.TOOL_NAMES
     assert [r.step for r in client.calls] == [0, 1, 2]
     assert any(isinstance(b, ToolResultBlock) for m in client.calls[1].messages for b in m.content)

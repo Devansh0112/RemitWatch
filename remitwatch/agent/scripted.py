@@ -51,11 +51,12 @@ def _estimate(text: str) -> int:
     return len(text) // 4 + 1
 
 
-def reply(request: LLMRequest, blocks: list, *, output_tokens: int | None = None) -> LLMResponse:
+def reply(request: LLMRequest, blocks: list, *, output_tokens: int | None = None,
+          input_tokens: int | None = None) -> LLMResponse:
     """Build a response the way a real client would: tool_use stop when a tool is requested."""
     stop = "tool_use" if any(isinstance(b, ToolUseBlock) for b in blocks) else "end_turn"
     body = json.dumps([b.model_dump() for b in blocks])
-    usage = Usage(input_tokens=_estimate(request.model_dump_json()),
+    usage = Usage(input_tokens=_estimate(request.model_dump_json()) if input_tokens is None else input_tokens,
                   output_tokens=_estimate(body) if output_tokens is None else output_tokens)
     return LLMResponse(content=blocks, stop_reason=stop, model=request.model, usage=usage)
 
@@ -157,10 +158,11 @@ def golden_client(store: ContextStore, ref: ReferenceData) -> ScriptedClient:
 
 # ---------- failure mode #3: runaway models (BACKLOG P2-6), all on task CLM-0003 L1 ----------
 
-def _script(make_blocks: Callable[[LLMRequest], list], output_tokens: int | None = None
-            ) -> Callable[[], ScriptedClient]:
+def _script(make_blocks: Callable[[LLMRequest], list], output_tokens: int | None = None,
+            input_tokens: int | None = None) -> Callable[[], ScriptedClient]:
     def factory() -> ScriptedClient:
-        return ScriptedClient(lambda request: reply(request, make_blocks(request), output_tokens=output_tokens))
+        return ScriptedClient(lambda request: reply(request, make_blocks(request), output_tokens=output_tokens,
+                                                    input_tokens=input_tokens))
     return factory
 
 
@@ -171,10 +173,11 @@ RUNAWAY_SCRIPTS: dict[str, Callable[[], ScriptedClient]] = {
     # 2. A new, valid, non-error tool call every turn; never finalises.
     "endless_new_calls": _script(
         lambda r: [ToolUseBlock(id=f"e{r.step}", name="lookup_reason_code", input={"code": str(r.step + 1)})]),
-    # 3. Huge replies: the stub reports 5000 output tokens per turn.
+    # 3. Huge turns: the stub reports 4000 input + 4096 output tokens per turn (a full 4096 cap each call),
+    #    so the 20_000 per-denial budget stops it after 3 calls (24_288 spent), before the 6-step budget.
     "huge_outputs": _script(
         lambda r: [ToolUseBlock(id=f"h{r.step}", name="lookup_reason_code", input={"code": f"H{r.step}"})],
-        output_tokens=5000),
+        output_tokens=4096, input_tokens=4000),
     # 4. Every tool call fails (unknown claim ids -> {"error": "not_found"}), each with new arguments.
     "tool_always_errors": _script(
         lambda r: [ToolUseBlock(id=f"x{r.step}", name="get_claim_context", input={"claim_id": f"CLM-9{r.step:03d}"})]),

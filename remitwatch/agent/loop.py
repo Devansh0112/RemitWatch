@@ -11,6 +11,9 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
@@ -61,6 +64,24 @@ object, no other text:
  "fix": {"action": "<the required action given in the task>", "detail": "<one or two sentences for the biller>"}}
 Cite at least one remittance span of the denied line. Never include patient names, dates of birth or member ids.
 """
+
+
+# Extra scalar attributes added to every span the loop opens (e.g. eval_set="runaway"), set via span_tags().
+_SPAN_TAGS: ContextVar[dict[str, str]] = ContextVar("remitwatch_agent_span_tags", default={})
+
+
+@contextmanager
+def span_tags(**tags: str) -> Iterator[None]:
+    """Tag every agent span opened inside the block, so eval-only runs can be told apart in a trace."""
+    token = _SPAN_TAGS.set({**_SPAN_TAGS.get(), **tags})
+    try:
+        yield
+    finally:
+        _SPAN_TAGS.reset(token)
+
+
+def _span(name: str, **attrs):
+    return tracing.span(name, **{**_SPAN_TAGS.get(), **attrs})
 
 
 def case_id(task: DenialTask) -> str:
@@ -238,7 +259,7 @@ def _loop(task: DenialTask, run: _Run, client: LLMClient, tools: dict[str, Tool]
         request = LLMRequest(purpose="explain", case_id=case_id(task), model=model, system=SYSTEM_PROMPT,
                              messages=messages, tools=specs, max_tokens=budget.max_output_per_call,
                              step=run.model_calls)
-        with tracing.span("agent.step", step=run.model_calls) as step_span:
+        with _span("agent.step", step=run.model_calls) as step_span:
             try:
                 response = client.complete(request)
             except LLMError:
@@ -266,7 +287,7 @@ def _loop(task: DenialTask, run: _Run, client: LLMClient, tools: dict[str, Tool]
                 if seen[key] + 1 >= budget.max_repeat_calls:
                     return run.outcome("circuit_open", "repeat_calls")
                 seen[key] += 1
-                with tracing.span(f"tool.{u.name}") as tool_span:
+                with _span(f"tool.{u.name}") as tool_span:
                     try:
                         result = tools[u.name].run(dict(u.input))
                     except Exception:
@@ -305,7 +326,7 @@ def explain_denial(task: DenialTask, *, client: LLMClient, tools: dict[str, Tool
                    model: str, budget: Budget = Budget(), run_id: str) -> AgentOutcome:
     """Never raises."""
     run = _Run(task)
-    with tracing.span("agent.run", claim_id=task.claim_id, line_number=task.line_number) as run_span:
+    with _span("agent.run", claim_id=task.claim_id, line_number=task.line_number) as run_span:
         try:
             outcome = _loop(task, run, client, tools, store, model, budget, run_id)
         except Exception:  # defensive: a bug here must not crash the run
@@ -318,7 +339,7 @@ def explain_denial(task: DenialTask, *, client: LLMClient, tools: dict[str, Tool
 
 def _skipped(task: DenialTask, terminated_by: str) -> AgentOutcome:
     out = _Run(task).outcome("circuit_open", terminated_by)
-    with tracing.span("agent.run", claim_id=task.claim_id, line_number=task.line_number) as run_span:
+    with _span("agent.run", claim_id=task.claim_id, line_number=task.line_number) as run_span:
         run_span.set(status=out.status, terminated_by=out.terminated_by, model_calls=0, tool_calls=0,
                      tokens_used=0)
     return out
@@ -342,7 +363,7 @@ def explain_denials(matches: dict[str, MatchResult], *, client: LLMClient, store
             outcome = explain_denial(task, client=client, tools=build_tools(store, ref, on), store=store,
                                      model=model, budget=budget, run_id=run_id)
         if outcome.status == "completed" and outcome.explanation is not None:
-            with tracing.span("proposal.create", claim_id=task.claim_id, line_number=task.line_number) as s:
+            with _span("proposal.create", claim_id=task.claim_id, line_number=task.line_number) as s:
                 s.set(idempotency_key=proposals.add(outcome.explanation))
             consecutive_failures = 0
         else:

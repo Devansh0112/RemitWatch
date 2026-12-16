@@ -86,12 +86,12 @@ class AgentOutcome(_Strict):
 
 class Budget(_Strict, frozen=True):
     max_steps: int = 6
-    max_tokens: int = 8000
-    max_output_per_call: int = 1024
+    max_tokens: int = 20_000         # per denial, input + output (Tech Lead ruling I2: thinking counts)
+    max_output_per_call: int = 4096
     max_tool_errors: int = 2
     max_repeat_calls: int = 2
     run_max_consecutive_failures: int = 3
-    run_max_tokens: int = 120_000
+    run_max_tokens: int = 180_000    # 9 denials x 20_000
 
 
 def idempotency_key(task: DenialTask) -> str:

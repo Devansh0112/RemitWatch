@@ -28,7 +28,7 @@ def test_golden_client_9_completed(tmp_path):
         assert remit, p.claim_id
         for c in remit:
             assert c.span == store.spans(p.claim_id)[c.ref] and c.span.text == c.quote and c.span.verify(page)
-        assert p.tokens_used <= 8000
+        assert p.tokens_used <= 20_000
     by = {p.claim_id: p for p in proposals.all()}
     assert "CO-97" in by["CLM-0019"].explanation and "M80" in by["CLM-0019"].explanation
     assert "CO-16" in by["CLM-0022"].explanation and "N290" in by["CLM-0022"].explanation

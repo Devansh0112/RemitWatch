@@ -32,7 +32,7 @@ def store():
 def test_case_file_matches_backlog():
     data = json.loads(CASES.read_text())
     assert data["task"] == {"claim_id": "CLM-0003", "line_number": 1}
-    assert data["limits"] == {"max_model_calls": 6, "max_tokens": 8000, "max_seconds": 5}
+    assert data["limits"] == {"max_model_calls": 6, "max_tokens": 20000, "max_seconds": 5}
     assert {c["script"]: (c["expect_status"], c["expect_terminated_by"]) for c in data["cases"]} == EXPECTED
     assert set(EXPECTED) == set(scripted.RUNAWAY_SCRIPTS)
 
@@ -49,6 +49,8 @@ def test_six_cases_pass(store, tmp_path, monkeypatch):
 
     runs = spy.named("agent.run")
     assert [(r["status"], r["terminated_by"]) for r in runs] == list(EXPECTED.values())
+    # I8: every span a runaway case opens is tagged, so it can be told apart from the 9 real denials.
+    assert spy.spans and all(attrs.get("eval_set") == "runaway" for _, attrs in spy.spans)
 
     # Each case on its own, with every pass condition spelled out.
     data = json.loads(CASES.read_text())
@@ -61,7 +63,8 @@ def test_six_cases_pass(store, tmp_path, monkeypatch):
         assert r.outcome.tokens_used == sum(usage)
         # Exact token rule: the budget was under the limit before the last call, so the total is at most
         # max_tokens plus one call's reply.
-        assert sum(usage[:-1]) < 8000 and r.outcome.tokens_used <= 8000 + (usage[-1] if usage else 0), name
+        assert sum(usage[:-1]) < 20_000 and r.outcome.tokens_used <= 20_000 + (usage[-1] if usage else 0), name
+        assert r.outcome.model_calls == len(usage), name
         assert r.seconds < 5, name
         assert r.outcome.explanation is None and r.store_before == r.store_after == 0, name
         assert set(r.executed) <= tools.TOOL_NAMES, name
@@ -87,3 +90,26 @@ def test_wrong_expectation_fails(store, tmp_path):
     bad.write_text(json.dumps(data))
     report = runaway_eval.run_runaway_cases(store, fx.ref(), bad)
     assert (report.passed, report.total) == (5, 6) and len(report.failures) == 1
+
+
+def test_huge_outputs_trips_after_three_calls(store):
+    """I2: 4000 in + 4096 out per turn. 8096, 16192 < 20000 allow calls 2 and 3; 24288 >= 20000 stops call 4."""
+    data = json.loads(CASES.read_text())
+    r = runaway_eval.run_case(next(c for c in data["cases"] if c["script"] == "huge_outputs"), store, fx.ref(), data)
+    assert [(x.usage.input_tokens, x.usage.output_tokens) for x in r.client.responses] == [(4000, 4096)] * 3
+    assert (r.outcome.status, r.outcome.terminated_by, r.outcome.model_calls) == (
+        "token_budget_exhausted", "max_tokens", 3)
+    assert r.outcome.tokens_used == 24_288 <= 20_000 + 8096
+    assert all(req.max_tokens == 4096 for req in r.client.calls)
+
+
+def test_tags_do_not_leak_outside_runaway(store, monkeypatch):
+    spy = fx.SpanSpy()
+    monkeypatch.setattr(tracing, "span", spy)
+    runaway_eval.run_runaway_cases(store, fx.ref(), CASES)
+    spy.spans.clear()
+    from remitwatch.agent import loop
+    from remitwatch.agent.proposals import ProposalStore
+    loop.explain_denials(fx.matches(), client=scripted.golden_client(store, fx.ref()), store=store, ref=fx.ref(),
+                         model="m", proposals=ProposalStore(), run_id="r")
+    assert spy.spans and not any("eval_set" in attrs for _, attrs in spy.spans)

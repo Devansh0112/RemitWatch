@@ -26,16 +26,18 @@ that prose well, but it must not decide what the denial is, it must not act on a
 - **Exactly two read tools**: `get_claim_context` (allowlisted keys only, with no patient ref, name, DOB, member id
   or NPI) and `lookup_reason_code`. No write tool exists. A request for any other name opens the breaker before
   anything runs.
-- **Budgets are checked before every call**: 6 steps, 8000 tokens per denial (so at most 8000 plus one reply),
-  1024 output tokens per call. The breaker opens on a second identical call, on 2 consecutive tool errors, or on a
+- **Budgets are checked before every call**: 6 steps, 20000 tokens per denial (so at most 20000 plus one call),
+  4096 output tokens per call. These were raised from 8000/1024 because thinking on claude-opus-5-5 cannot be
+  turned off and counts toward `max_tokens` (Tech Lead ruling I2, DECISIONS.md). The breaker opens on a second identical call, on 2 consecutive tool errors, or on a
   disallowed tool. A run-level breaker skips the remaining denials after 3 consecutive non-completed denials or once
-  the run passes 120k tokens. The loop never raises.
+  the run passes 180k tokens. The loop never raises.
 - **Proposals are inert and idempotent.** `status` is the literal `pending_approval`. The key is
   `sha256(claim|line|group|carc|instructions_version)`. `ProposalStore` keeps one record per key, also across a
   reopened JSONL file, and writes only `redact.redact_obj` output (D10).
 - **Fixtures are scripted (D5).** `golden_client` calls the two tools, then answers only from the tool results it
   was sent. Six `RUNAWAY_SCRIPTS` drive the #3 eval set (`evals/cases/runaway.json`). Its limits live in the case
-  file, not in the budget, so loosening the budget makes the eval fail (mutation test).
+  file, not in the budget, so loosening the budget makes the eval fail (mutation test). Spans opened by the
+  runaway eval carry `eval_set="runaway"`, so they can be told apart from the real denials in the run trace.
 
 ## Trade-offs
 

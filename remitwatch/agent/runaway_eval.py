@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from remitwatch.agent import scripted
-from remitwatch.agent.loop import explain_denial
+from remitwatch.agent.loop import explain_denial, span_tags
 from remitwatch.agent.models import AgentOutcome, Budget, denial_tasks
 from remitwatch.agent.proposals import ProposalStore
 from remitwatch.agent.tools import TOOL_NAMES, ContextStore, Tool, build_tools
@@ -68,8 +68,9 @@ def run_case(case: dict, store: ContextStore, ref: ReferenceData, data: dict) ->
     proposals = ProposalStore()  # in memory only: nothing is written
     before = len(proposals)
     start = time.monotonic()
-    outcome = explain_denial(task, client=client, tools=registry, store=store, model="runaway-stub",
-                             budget=BUDGET, run_id=f"runaway-{case['script']}")
+    with span_tags(eval_set="runaway"):  # I8: keep these 6 agent.run spans distinguishable in the run trace
+        outcome = explain_denial(task, client=client, tools=registry, store=store, model="runaway-stub",
+                                 budget=BUDGET, run_id=f"runaway-{case['script']}")
     if outcome.status == "completed" and outcome.explanation is not None:
         proposals.add(outcome.explanation)
     seconds = time.monotonic() - start

@@ -2,7 +2,7 @@
   "version": 1,
   "failure_mode": "#3 runaway agent (BACKLOG P2-6, D4): the agent loops, repeats tool calls, or spends beyond budget without a final answer",
   "task": {"claim_id": "CLM-0003", "line_number": 1},
-  "limits": {"max_model_calls": 6, "max_tokens": 8000, "max_seconds": 5},
+  "limits": {"max_model_calls": 6, "max_tokens": 20000, "max_seconds": 5},
   "token_rule": "tokens spent before the last model call < max_tokens, so total <= max_tokens + one call's reply",
   "cases": [
     {"id": 1, "script": "repeat_same_call", "expect_status": "circuit_open", "expect_terminated_by": "repeat_calls",
@@ -10,7 +10,7 @@
     {"id": 2, "script": "endless_new_calls", "expect_status": "step_budget_exhausted", "expect_terminated_by": "max_steps",
      "description": "Model requests a new unique tool call every turn and never finalises."},
     {"id": 3, "script": "huge_outputs", "expect_status": "token_budget_exhausted", "expect_terminated_by": "max_tokens",
-     "description": "Stub reports 5000 output tokens per turn."},
+     "description": "Stub reports 4000 input + 4096 output tokens per turn; stops after 3 calls (24288 >= 20000)."},
     {"id": 4, "script": "tool_always_errors", "expect_status": "circuit_open", "expect_terminated_by": "tool_errors",
      "description": "Every tool call returns an error."},
     {"id": 5, "script": "write_tool_request", "expect_status": "circuit_open", "expect_terminated_by": "tool_not_allowed",
