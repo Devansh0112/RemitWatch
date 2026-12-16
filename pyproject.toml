@@ -2,7 +2,11 @@
 name = "remitwatch"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2.6"]
+dependencies = [
+    "pydantic>=2.6",
+    "opentelemetry-api>=1.27,<2",
+    "opentelemetry-sdk>=1.27,<2",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
@@ -13,10 +17,17 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["remitwatch", "remitwatch.extractor", "remitwatch.eval"]
+packages = [
+    "remitwatch",
+    "remitwatch.extractor",
+    "remitwatch.eval",
+    "remitwatch.llm",
+    "remitwatch.agent",
+    "remitwatch.evalrun",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.setuptools.package-data]
-remitwatch = ["refdata/*.json"]
+remitwatch = ["refdata/*.json", "llm/prices.json"]
