@@ -27,9 +27,16 @@ class RedactingClient:
         self._log = log
 
     def complete(self, request: LLMRequest) -> LLMResponse:
+        # Lazy: readers imports the LLM seam, so a module-level import here would be a cycle.
+        if request.purpose == "extract":
+            from remitwatch.extractor.readers import INSTRUCTIONS_VERSION as version
+        else:
+            from remitwatch.agent.models import EXPLAINER_INSTRUCTIONS_VERSION as version
         claim_id = request.case_id.split("#", 1)[0]
-        with tracing.span(f"llm.{request.purpose}", claim_id=claim_id, model=request.model,
-                          step=request.step) as sp:
+        # No source_sha256 here: the parent extract / agent.step span has the page hash; a hash of the
+        # redacted prompt would be a different value.
+        with tracing.span(f"llm.{request.purpose}", stage=request.purpose, claim_id=claim_id,
+                          instructions_version=version, model=request.model, step=request.step) as sp:
             try:
                 safe = redact.redact_request(request)
             except Exception as exc:  # RedactionError or anything else: never send unredacted

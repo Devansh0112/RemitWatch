@@ -199,3 +199,24 @@ def test_phi_keyed_attributes_redacted_by_key(trace_file):
         sp.set(dob=CANARY["dob"], patient_dob="1999-09-09", date_of_service="2025-10-18")
     (row,) = _flush(trace_file)
     assert row["attributes"] == {"dob": "[DOB]", "patient_dob": "[DOB]", "date_of_service": "2025-10-18"}
+
+
+def test_guard_llm_span_attribute_contract(trace_file):
+    """P1-2 AC2 (Elena's table): llm.* spans carry stage, claim_id, instructions_version, model, tokens."""
+    from remitwatch.agent.models import EXPLAINER_INSTRUCTIONS_VERSION as EXP
+    from remitwatch.extractor.readers import INSTRUCTIONS_VERSION as EXT
+
+    client = guard.RedactingClient(CapturingClient(), guard.PromptLog())
+    client.complete(request(page("CLM-0003"), purpose="extract", case_id="CLM-0003"))
+    client.complete(request("why", purpose="explain", case_id="CLM-0003#L1#CO-197"))
+    ext, exp = _flush(trace_file)
+    assert (ext["name"], exp["name"]) == ("llm.extract", "llm.explain")
+    for row, purpose, version in ((ext, "extract", EXT), (exp, "explain", EXP)):
+        a = row["attributes"]
+        assert a["stage"] == purpose
+        assert a["claim_id"] == "CLM-0003"
+        assert a["instructions_version"] == version
+        assert a["model"] == "claude-opus-5-5"
+        assert a["input_tokens"] == 11 and a["output_tokens"] == 7
+        assert "source_sha256" not in a
+    assert (EXT, EXP) == ("2026-12-15.1", "2026-12-15.e1")
