@@ -249,3 +249,89 @@ def test_replay_cli_never_imports_anthropic_or_opens_a_socket(tmp_path, monkeypa
                          stdin=subprocess.DEVNULL, timeout=120)
     assert "CHILD-OK" in out.stdout, out.stdout + out.stderr
     assert "mode: replay" in out.stdout and out.returncode in (0, 1)
+
+
+def _truncate_last_line(rec: Path, keep: int = 40):
+    text = (rec / "calls.jsonl").read_text()
+    lines = text.splitlines()
+    lines[-1] = lines[-1][:keep]  # killed mid-write: no closing brace, no newline
+    (rec / "calls.jsonl").write_text("\n".join(lines))
+    return lines[-2]
+
+
+def test_truncated_final_line_is_dropped_and_not_gate_eligible(tmp_path, monkeypatch):
+    _record(tmp_path, monkeypatch)
+    rec = tmp_path / "rec" / "REC"
+    _truncate_last_line(rec)
+    _no_live(monkeypatch)
+    r = run_pipeline("replay", out_dir=tmp_path / "o2", explainer=multi_turn_explainer, replay_dir=rec)
+    assert "recording truncated: last line dropped" in r.differences
+    assert "not gate-eligible (recording truncated)" in r.gate.reasons and r.gate.passed is False
+    assert r.scores.field_right == 584  # everything before the cut still replays
+
+
+def test_malformed_line_elsewhere_fails_closed(tmp_path, monkeypatch):
+    _record(tmp_path, monkeypatch)
+    rec = tmp_path / "rec" / "REC"
+    lines = (rec / "calls.jsonl").read_text().splitlines()
+    lines[3] = lines[3][:30]
+    (rec / "calls.jsonl").write_text("\n".join(lines) + "\n")
+    _no_live(monkeypatch)
+    with pytest.raises(ValueError, match="line 4"):
+        run_pipeline("replay", out_dir=tmp_path / "o2", explainer=multi_turn_explainer, replay_dir=rec)
+
+
+def test_running_manifest_replays_but_is_partial(tmp_path, monkeypatch):
+    _record(tmp_path, monkeypatch)
+    rec = tmp_path / "rec" / "REC"
+    m = json.loads((rec / "manifest.json").read_text()); m["status"] = "running"
+    (rec / "manifest.json").write_text(json.dumps(m))
+    _no_live(monkeypatch)
+    r = run_pipeline("replay", out_dir=tmp_path / "o2", explainer=multi_turn_explainer, replay_dir=rec)
+    assert "recording partial: manifest status running" in r.differences
+    assert "not gate-eligible (recording partial)" in r.gate.reasons and r.gate.passed is False
+    (rec / "manifest.json").unlink()
+    r2 = run_pipeline("replay", out_dir=tmp_path / "o3", explainer=multi_turn_explainer, replay_dir=rec)
+    assert "not gate-eligible (recording partial)" in r2.gate.reasons
+
+
+def test_crashed_recording_replays_as_partial_and_truncated(tmp_path, monkeypatch):
+    with pytest.raises(Crash):
+        _record(tmp_path, monkeypatch, crash_after=7)
+    rec = tmp_path / "rec" / "REC"
+    _truncate_last_line(rec)
+    _no_live(monkeypatch)
+    r = run_pipeline("replay", out_dir=tmp_path / "o2", explainer=multi_turn_explainer, replay_dir=rec)
+    assert {"not gate-eligible (recording truncated)", "not gate-eligible (recording partial)"} <= set(r.gate.reasons)
+
+
+def test_live_always_records(tmp_path, monkeypatch):
+    install_stage_fakes(monkeypatch)
+    _fake_live(monkeypatch, FakeLiveSDK())
+    monkeypatch.chdir(tmp_path)
+    r = run_pipeline("live", out_dir=tmp_path / "o", explainer=multi_turn_explainer, run_id="DEF",
+                     case_ids=["CLM-0001"])
+    assert r.recording == Path("evals/recordings") / "DEF"
+    assert len((tmp_path / "evals/recordings/DEF/calls.jsonl").read_text().splitlines()) == 1
+    # injected live clients are recorded too
+    from remitwatch.evalrun.clients import Clients
+
+    inner = REAL_ANTHROPIC_CLIENT(FakeLiveSDK())
+    r2 = run_pipeline("live", out_dir=tmp_path / "o", explainer=multi_turn_explainer, run_id="INJ",
+                      case_ids=["CLM-0001"], clients=Clients(extract=inner, explain=inner),
+                      record_dir=tmp_path / "rec")
+    assert len((tmp_path / "rec/INJ/calls.jsonl").read_text().splitlines()) == 1
+
+
+def test_cli_unreadable_recording_is_a_usage_error(tmp_path, monkeypatch):
+    import importlib.util
+
+    _record(tmp_path, monkeypatch)
+    rec = tmp_path / "rec" / "REC"
+    lines = (rec / "calls.jsonl").read_text().splitlines()
+    lines[0] = "{not json"
+    (rec / "calls.jsonl").write_text("\n".join(lines) + "\n")
+    spec = importlib.util.spec_from_file_location("run_eval_cli2", ROOT / "scripts" / "run_eval.py")
+    cli = importlib.util.module_from_spec(spec); spec.loader.exec_module(cli)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["--replay", str(rec), "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o3")]) == 2

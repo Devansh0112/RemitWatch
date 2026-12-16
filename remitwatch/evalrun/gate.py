@@ -73,6 +73,8 @@ def evaluate(result: RunResult) -> GateResult:
         reasons.append("not gate-eligible (--allow-drift)")
     elif s.replay_drift:
         reasons.append(f"replay drift {s.replay_drift}")
+    for why in s.replay_ineligible:
+        reasons.append(f"not gate-eligible ({why})")
     if s.replay_missing:
         reasons.append(f"replay missing {s.replay_missing}")
     return GateResult(passed=not reasons, reasons=reasons)

@@ -31,6 +31,7 @@ from remitwatch.evalrun import pipeline, report  # noqa: E402
 from remitwatch.extractor.locate import label_lines  # noqa: E402
 from remitwatch.extractor.readers import SYSTEM_PROMPT  # noqa: E402
 from remitwatch.llm import live  # noqa: E402
+from remitwatch.llm.replay import RecordedReplayClient  # noqa: E402
 from remitwatch.llm.usage import load_prices  # noqa: E402
 
 EOBS = ROOT / "data" / "eobs"
@@ -122,6 +123,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     mode = "live" if args.live else ("replay" if args.replay is not None else "fixture")
     model = "claude-opus-5-5"
+    if args.replay is not None:  # fail closed, clearly, on a recording that cannot be read
+        try:
+            RecordedReplayClient(args.replay / "calls.jsonl")
+        except ValueError as exc:
+            print(f"usage error: recording unreadable: {exc}", file=sys.stderr)
+            return 2
     if args.live:
         refused = _live_gates(case_ids, model)
         if refused is not None:

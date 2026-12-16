@@ -112,10 +112,19 @@ class RecordedReplayClient:
         self.path = Path(path)
         self.allow_drift = allow_drift
         self._rows: dict[tuple[str, str, int], deque] = defaultdict(deque)
-        for line in self.path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
+        self.truncated = False  # the final line was cut off (process killed mid-write) and dropped
+        numbered = [(n, line) for n, line in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1)
+                    if line.strip()]
+        for i, (n, line) in enumerate(numbered):
+            try:
                 row = json.loads(line)
-                self._rows[_key(row["purpose"], row["case_id"], int(row["step"]))].append(row)
+                key = _key(row["purpose"], row["case_id"], int(row["step"]))
+            except (ValueError, KeyError, TypeError) as exc:
+                if i == len(numbered) - 1:
+                    self.truncated = True
+                    break
+                raise ValueError(f"{self.path}: malformed recording at line {n} ({type(exc).__name__})") from None
+            self._rows[key].append(row)
         self.drifts: list[str] = []
         self.missing: list[str] = []
 

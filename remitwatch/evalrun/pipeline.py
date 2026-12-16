@@ -36,7 +36,7 @@ from remitwatch.extractor.reply import ModelReply
 from remitwatch.extractor.service import ExtractionResult, extract
 from remitwatch.grading import grade
 from remitwatch.llm.guard import PromptLog
-from remitwatch.llm.replay import CALLS_FILE, RecordedReplayClient
+from remitwatch.llm.replay import CALLS_FILE, RecordedReplayClient, RecordingClient
 from remitwatch.llm.types import Usage
 from remitwatch.llm.usage import UsageLedger, load_prices
 from remitwatch.matcher import MatchResult, match_remittance
@@ -72,6 +72,7 @@ class StageScores(_Strict):
     replay_drift: int | None = None        # replay only: calls whose request differs from the recording
     replay_missing: int | None = None      # replay only: calls with no recording
     replay_allow_drift: bool = False       # replay only: drifted calls were replayed anyway (not gate-eligible)
+    replay_ineligible: list[str] = []      # replay only: "recording truncated" / "recording partial"
 
 
 class RunResult(_Strict):
@@ -244,15 +245,23 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
     recording: Path | None = None
     replayer: RecordedReplayClient | None = None
     started = datetime.now(timezone.utc)
-    if mode == "live" and record_dir is not None:
-        recording = Path(record_dir) / run_id
+    if mode == "live":  # a live run always records (the one paid run must be replayable)
+        recording = Path(record_dir if record_dir is not None else Path("evals/recordings")) / run_id
         recording.mkdir(parents=True, exist_ok=True)
         _write_manifest(recording, run_id=run_id, model=model, started=started, status="running")
     elif mode == "replay":
         if replay_dir is None:
             raise ValueError("replay mode needs replay_dir")
         recording = Path(replay_dir)
-        replayer = RecordedReplayClient(recording / CALLS_FILE, allow_drift=allow_drift)
+        replayer = RecordedReplayClient(recording / CALLS_FILE, allow_drift=allow_drift)  # malformed -> raises
+        ineligible: list[str] = []
+        if replayer.truncated:
+            run.problems.append("recording truncated: last line dropped")
+            ineligible.append("recording truncated")
+        manifest_status = _manifest_status(recording)
+        if manifest_status != "complete":
+            run.problems.append(f"recording partial: manifest status {manifest_status}")
+            ineligible.append("recording partial")
 
     def rebuild(store):
         return build_clients(mode, run_dir=run_dir, model=model, ledger=ledger, prompt_log=prompt_log,
@@ -265,6 +274,9 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
                       explainer_instructions_version=EXP, run_id=run_id, mode=mode, model=model,
                       cases=len(run.case_ids)) as root:
         # injected inners are wrapped like every other client: redacted, metered, logged for the scan
+        if injected and mode == "live":  # injected live inners are recorded too
+            clients = Clients(extract=RecordingClient(clients.extract, recording / CALLS_FILE),
+                              explain=RecordingClient(clients.explain, recording / CALLS_FILE))
         active = (Clients(extract=wrap(clients.extract, prompt_log, ledger),
                           explain=wrap(clients.explain, prompt_log, ledger)) if injected else rebuild(None))
         _extract_and_match(run, active)
@@ -326,6 +338,7 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
             replay_drift=len(replayer.drifts) if replayer is not None else None,
             replay_missing=len(replayer.missing) if replayer is not None else None,
             replay_allow_drift=bool(replayer is not None and allow_drift),
+            replay_ineligible=ineligible if replayer is not None else [],
             explain_completed=scored.explain_completed,
             runaway_pass=(runaway.passed / runaway.total if runaway.total else 0.0) if runaway is not None else None,
             runaway_passed=runaway.passed if runaway is not None else None,
@@ -357,6 +370,13 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
                         input_tokens=sum(u.input_tokens for u in totals),
                         output_tokens=sum(u.output_tokens for u in totals), cost=cost)
     return result
+
+
+def _manifest_status(recording: Path) -> str:
+    try:
+        return str(json.loads((recording / "manifest.json").read_text(encoding="utf-8")).get("status"))
+    except (OSError, ValueError, AttributeError):
+        return "missing"
 
 
 def _write_manifest(recording: Path, *, run_id: str, model: str, started: datetime, status: str,
