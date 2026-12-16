@@ -49,3 +49,26 @@ def fake_sdk(messages: FakeSDKMessages, beta: FakeSDKMessages | None = None):
 
 
 __all__ = ["FakeClient", "FakeSDKMessages", "fake_sdk", "LLMError"]
+
+
+def good_scores(**over):
+    from remitwatch.evalrun.pipeline import StageScores
+
+    base = dict(field_accuracy=1.0, field_right=584, field_total=584, extraction_wrong_passed=0,
+                extraction_wrong_blank=0, extraction_held_share=0.0, match_accuracy_claims=1.0, claims_matching=50,
+                match_accuracy_lines=1.0, lines_matching=64, lines_total=64, explain_pass_rate=1.0, explain_passed=9,
+                explain_total=9, phi_leaks=0, runaway_pass=1.0, runaway_passed=6, runaway_total=6)
+    return StageScores(**{**base, **over})
+
+
+def make_result(mode="fixture", gate=None, **score_over):
+    from decimal import Decimal
+
+    from remitwatch.evalrun.gate import GateResult
+    from remitwatch.evalrun.pipeline import RunResult
+
+    return RunResult(run_id="20261215T000000Z-fixture", mode=mode, model="claude-opus-5-5", cases=50,
+                     scores=good_scores(**score_over), cost_usd=Decimal("0") if mode == "fixture" else None,
+                     usage={"extract": Usage()}, differences=[], wrong_values=[], agent_outcomes=[],
+                     trace_file=None, gate=gate or GateResult(passed=True, reasons=[]),
+                     notes="replayed" if mode == "fixture" else "")
