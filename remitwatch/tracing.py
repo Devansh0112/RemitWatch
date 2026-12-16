@@ -51,7 +51,8 @@ class _JsonlExporter(SpanExporter):
         attrs = dict(s.attributes or {})
         if attrs.pop(_DROP, False):
             raise redact.RedactionError("span marked for drop")
-        clean = {k: (redact.redact_text(v) if isinstance(v, str) else v) for k, v in attrs.items()}
+        clean = {k: (redact.placeholder_for_key(k) if redact.is_phi_key(k)
+                     else redact.redact_text(v) if isinstance(v, str) else v) for k, v in attrs.items()}
         if s.status.status_code is StatusCode.ERROR:
             status = redact.redact_text(s.status.description or "error")
         else:
@@ -104,6 +105,8 @@ class SpanHandle:
                 raise TypeError(f"span attribute {key!r} must be a scalar, got {type(value).__name__}")
             if self._span is None:
                 continue
+            if redact.is_phi_key(key):  # the key is the label: e.g. a bare DOB under `dob`
+                value = redact.placeholder_for_key(key)
             if isinstance(value, str):
                 try:
                     value = redact.redact_text(value)

@@ -171,3 +171,16 @@ def test_guard_fail_closed(monkeypatch):
         guard.RedactingClient(inner, log).complete(request(page("CLM-0001")))
     assert inner.calls == []
     assert log.requests == []
+
+
+def test_python_repr_and_patient_prefixed_keys():
+    """Found by the #8 eval: a logged dict repr kept a bare DOB and lost a closing quote."""
+    rec = {"claim_id": "CLM-0001", "patient_name": CANARY["name"], "patient_dob": CANARY["dob"],
+           "member_id": CANARY["member_id"]}
+    out = redact.redact_text(repr(rec))
+    assert out == ("{'claim_id': 'CLM-0001', 'patient_name': '[NAME]', 'patient_dob': '[DOB]', "
+                   "'member_id': '[MEMBER_ID]'}")
+    assert redact.redact_text('{"patient_phone": "x-y"}') == '{"patient_phone": "[PHONE]"}'
+    assert redact.redact_text("{'payer_name': 'NORTHWIND HEALTH'}") == "{'payer_name': 'NORTHWIND HEALTH'}"
+    assert redact.redact_obj({"patient_dob": "1999-09-09"}) == {"patient_dob": "[DOB]"}
+    assert redact.is_phi_key("Patient_Member_ID") and not redact.is_phi_key("payer_name")

@@ -42,8 +42,10 @@ _VALUE = r"(?P<v>[^\s\"](?:[^\n\"]*?[^\s\"])?)(?=[ \t]{2,}|\"|[ \t]*\r?$)"
 
 # (class, pattern). Patterns with a `v` group replace only that group.
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    # JSON-ish "key": "value" for the PHI keys (tool results, logged dicts).
-    *[(cls, re.compile(rf"\"{key}\"\s*:\s*\"(?P<v>[^\"]+)\"", re.I)) for key, cls in _KEY_CLASS.items()],
+    # Quoted "key": "value" / 'key': 'value' for PHI keys, optionally patient_-prefixed (JSON tool results,
+    # logged dicts and their Python reprs).
+    *[(cls, re.compile(rf"([\"'])(?:patient_)?{key}\1\s*:\s*([\"'])(?P<v>(?:(?!\2).)+)\2", re.I))
+      for key, cls in _KEY_CLASS.items()],
     # Label-anchored values.
     ("name", re.compile(r"\bNAME[ \t]+" + _VALUE)),
     ("name", re.compile(r"(?i:\bPatient(?: Name)?:)[ \t]*" + _VALUE)),
@@ -84,7 +86,7 @@ def _redact_line(line: str) -> str:
                     end = p_start
             if start < 0:
                 continue
-            while end > start and line[end - 1] in " \t,;":
+            while end > start and line[end - 1] in " \t,;'":  # a closing quote is not part of a name
                 end -= 1
             if end > start:
                 candidates.append((start, end, cls))
@@ -110,9 +112,29 @@ def redact_text(text: str) -> str:
         raise RedactionError(f"redaction failed: {type(exc).__name__}") from exc
 
 
+def is_phi_key(key: str) -> bool:
+    """True for a PHI_KEYS key (any case), optionally prefixed with `patient_` (e.g. patient_dob)."""
+    return _key_class(key) is not None
+
+
+def _key_class(key: str) -> str | None:
+    k = key.lower()
+    if k not in PHI_KEYS:
+        k = k.removeprefix("patient_")
+    return _KEY_CLASS.get(k) if k in PHI_KEYS else None
+
+
+def placeholder_for_key(key: str) -> str:
+    """The placeholder that replaces any value stored under PHI key `key`."""
+    cls = _key_class(key)
+    if cls is None:
+        raise KeyError(key)
+    return PLACEHOLDERS[cls]
+
+
 def _obj(obj, key: str | None):
-    if key is not None and obj is not None and key.lower() in PHI_KEYS:
-        return PLACEHOLDERS[_KEY_CLASS[key.lower()]]
+    if key is not None and obj is not None and is_phi_key(key):
+        return placeholder_for_key(key)
     if isinstance(obj, str):
         return redact_text(obj)
     if isinstance(obj, dict):

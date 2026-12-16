@@ -191,3 +191,11 @@ def test_no_open_traces_outside_exporter():
             offenders.append(str(py))
     assert offenders == []
     assert "opentelemetry.exporter" not in (ROOT / "pyproject.toml").read_text()
+
+
+def test_phi_keyed_attributes_redacted_by_key(trace_file):
+    """A bare DOB has no label for the text redactor; the attribute key is the label."""
+    with tracing.span("x") as sp:
+        sp.set(dob=CANARY["dob"], patient_dob="1999-09-09", date_of_service="2025-10-18")
+    (row,) = _flush(trace_file)
+    assert row["attributes"] == {"dob": "[DOB]", "patient_dob": "[DOB]", "date_of_service": "2025-10-18"}
