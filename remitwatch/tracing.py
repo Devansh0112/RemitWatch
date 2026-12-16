@@ -15,6 +15,7 @@ status is "ok", or the status given to SpanHandle.fail ("error" by default).
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 from collections.abc import Iterator, Sequence
@@ -200,6 +201,67 @@ def read_trace(path: Path) -> list[dict]:
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+_DROPPED_LOG = "[log record dropped: redaction failed]"
+_saved_factory = None
+
+
+def _redact_record(record: logging.LogRecord) -> None:
+    """Format the message now, redacted, so no handler ever sees raw args or a raw traceback."""
+    if getattr(record, "_phi_redacted", False):
+        return
+    try:
+        msg = redact.redact_text(record.getMessage())
+        exc_text = record.exc_text
+        if record.exc_info:
+            exc_text = logging.Formatter().formatException(record.exc_info)
+        exc_text = redact.redact_text(exc_text) if exc_text else None
+        stack = redact.redact_text(record.stack_info) if record.stack_info else None
+    except Exception:  # fail-closed: keep the record's existence, drop its content
+        msg, exc_text, stack = _DROPPED_LOG, None, None
+    record.msg, record.args = msg, None
+    record.exc_info, record.exc_text, record.stack_info = None, exc_text, stack
+    record._phi_redacted = True
+
+
+class RedactingLogFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        _redact_record(record)
+        return True
+
+
+def log_redaction_installed() -> bool:
+    return _saved_factory is not None
+
+
 def install_log_redaction() -> None:
-    """logging.Filter on the root logger."""
-    return None  # contract body
+    """logging.Filter on the root logger, plus a record-factory hook.
+
+    A filter on the root logger alone does not see records that child loggers propagate to root handlers
+    (logging runs logger filters only on the logger a record was created on), so every record is also
+    redacted when it is created. Idempotent.
+    """
+    global _saved_factory
+    root = logging.getLogger()
+    if not any(isinstance(f, RedactingLogFilter) for f in root.filters):
+        root.addFilter(RedactingLogFilter())
+    if _saved_factory is None:
+        previous = logging.getLogRecordFactory()
+
+        def factory(*args, **kwargs):
+            record = previous(*args, **kwargs)
+            _redact_record(record)
+            return record
+
+        _saved_factory = previous
+        logging.setLogRecordFactory(factory)
+
+
+def uninstall_log_redaction() -> None:
+    """Undo install_log_redaction (tests and the #8 eval's isolated probe)."""
+    global _saved_factory
+    root = logging.getLogger()
+    for f in [f for f in root.filters if isinstance(f, RedactingLogFilter)]:
+        root.removeFilter(f)
+    if _saved_factory is not None:
+        logging.setLogRecordFactory(_saved_factory)
+        _saved_factory = None
