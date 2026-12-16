@@ -154,5 +154,47 @@ def test_writes_latest_md_and_trace(tmp_path, monkeypatch, capsys):
 
 def test_makefile_targets():
     text = (ROOT / "Makefile").read_text()
-    assert "eval:\n\t$(PY) scripts/run_eval.py $(EVAL_ARGS)" in text
-    assert "eval-live:\n\t$(PY) scripts/run_eval.py --live $(EVAL_ARGS)" in text
+    assert 'eval:\n\t"$(PY)" scripts/run_eval.py $(EVAL_ARGS)' in text
+    assert 'eval-live:\n\t"$(PY)" scripts/run_eval.py --live $(EVAL_ARGS)' in text
+    # every recipe that runs the interpreter quotes it (the repo lives under "Claude files")
+    for line in text.splitlines():
+        if line.startswith("\t") and "$(PY)" in line:
+            assert '"$(PY)"' in line, line
+
+
+def _make(*args, cwd=ROOT, timeout=120):
+    import os
+
+    env = {k: v for k, v in os.environ.items() if k not in ("PY", "EVAL_LIVE_APPROVED", "ANTHROPIC_API_KEY")}
+    return subprocess.run(["make", *args], cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+
+
+def test_make_default_py_resolves():
+    out = _make("-n", "eval")
+    assert out.returncode == 0, out.stderr
+    want = '".venv/bin/python"' if (ROOT / ".venv" / "bin" / "python").exists() else '"python3"'
+    assert out.stdout.strip() == f"{want} scripts/run_eval.py"
+
+
+def test_make_eval_with_space_in_path(tmp_path):
+    # The real interpreter path contains a space ("Claude files"); make must pass it through unsplit.
+    assert " " in str(ROOT), "this check is only meaningful from a path with a space"
+    py = sys.executable
+    dry = _make("-n", "eval", f"PY={py}")
+    assert dry.returncode == 0 and dry.stdout.strip() == f'"{py}" scripts/run_eval.py'
+
+    latest = ROOT / "evals" / "latest.md"
+    before = latest.read_bytes() if latest.exists() else None
+    try:
+        args = f"--history {tmp_path}/h.csv --out {tmp_path}/o --trace {tmp_path}/t.jsonl"
+        out = _make("eval", f"PY={py}", f"EVAL_ARGS={args}")
+    finally:
+        if before is None:
+            latest.unlink(missing_ok=True)
+        else:
+            latest.write_bytes(before)
+    block = _check_block(out.stdout)
+    assert block[4] == "extraction field accuracy: 1.0000 (584/584)"
+    assert block[-1].startswith("GATE 1: ")
+    assert "No such file or directory" not in out.stderr
+    assert len((tmp_path / "h.csv").read_text().splitlines()) == 2
