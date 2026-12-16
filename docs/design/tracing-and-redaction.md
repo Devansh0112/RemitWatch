@@ -24,7 +24,11 @@ Non-negotiable 5: PHI is redacted before logging, tracing or sending to any thir
 
 ## Trade-offs
 
-- Regex redaction over-redacts. A label's value runs to the next double space, so a single-spaced line after `Patient:` loses more text than the name. We accept losing text over leaking it.
+- Label values must look like the identifier (capitalised name words, an id with a digit, a date), and an address needs a house number, capitalised words and a street suffix. So billing prose such as "Member: eligibility ended ..." or "line 1 Office visit ... way" stays intact. The cost: a lowercase name after `Patient:` is caught only by the scanner.
+- A bare `name` key counts as PHI in data dicts, but not on LLM protocol objects (tool specs, tool-use blocks, or dicts with `type`/`input`/`input_schema`/`tool_use_id`/`description`). Unambiguous keys (`dob`, `member_id`, `patient_*`) are redacted everywhere.
+- The redactor does not catch names written without the `SYN-` prefix or a label (e.g. "LIN, SKYLER"). The scanner is the backstop, and it flags bare golden first and last names case-insensitively. A real echo fails the gate, and an ordinary word that collides with a name would too. `BARE_TOKEN_ALLOWLIST` is the reviewed escape hatch.
+- `redact_request` does not touch `tools[].description`, `output_schema` or `case_id`. These must only ever hold code constants and claim ids, never data.
+- The D11 allowlist is a literal match: a business phone written in another format (`800 555 0140`) is redacted and is also a scanner hit.
 - Free text with an unlabelled DOB or an unknown name format is not caught by the redactor. The scanner catches the known synthetic identifiers. The single live run is the only test against real model output.
 - `redact_obj` uses `model_copy` with no re-validation, so a placeholder can sit in a typed field such as a date.
 

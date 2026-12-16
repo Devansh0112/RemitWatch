@@ -184,3 +184,75 @@ def test_python_repr_and_patient_prefixed_keys():
     assert redact.redact_text("{'payer_name': 'NORTHWIND HEALTH'}") == "{'payer_name': 'NORTHWIND HEALTH'}"
     assert redact.redact_obj({"patient_dob": "1999-09-09"}) == {"patient_dob": "[DOB]"}
     assert redact.is_phi_key("Patient_Member_ID") and not redact.is_phi_key("payer_name")
+
+
+# ---------- review fixes (Chloe's NITs promoted by the Delivery Lead) ----------
+
+PROSE_UNCHANGED = [
+    "Resubmit line 1 Office visit the right way",
+    "Resubmit line 2 Vitamin D test with the right code, that way",
+    "Member: eligibility ended before 08/14/2025, so CO-27 applies.",
+    "Patient: responsibility is $0.00 because CO-197 applies to line 1.",
+    "Member ID: not on file, so CO-16 with N290 applies.",
+    "DOB: not needed for this denial; CO-97 with M80 applies.",
+]
+
+
+@pytest.mark.parametrize("text", PROSE_UNCHANGED)
+def test_billing_prose_is_not_redacted(text):
+    from remitwatch import phi_scan
+
+    assert redact.redact_text(text) == text
+    assert phi_scan.scan_run([], [text]) == []
+
+
+def test_address_needs_address_shape():
+    assert redact.redact_text("lives at 500 Oak St today") == "lives at [ADDRESS] today"
+    assert redact.redact_text("742 EVERGREEN TERRACE, SPRINGFIELD") == "[ADDRESS], SPRINGFIELD"
+    assert redact.redact_text(f"Address: {CANARY['address']}") == "Address: [ADDRESS]"
+    assert redact.redact_text("12 North Maple Ave") == "[ADDRESS]"
+
+
+def test_labels_take_only_identifier_shaped_values():
+    assert redact.redact_text("Member: M123456, eligibility ended") == "Member: [MEMBER_ID], eligibility ended"
+    assert redact.redact_text("Member ID: XK-2041 was termed") == "Member ID: [MEMBER_ID] was termed"
+    assert redact.redact_text("Patient: Jane Doe because CO-197") == "Patient: [NAME] because CO-197"
+    assert redact.redact_text("Patient Name: Doe, Jane was seen") == "Patient Name: [NAME] was seen"
+    assert redact.redact_text("DOB 09/09/1999 and Sex M") == "DOB [DOB] and Sex M"
+    assert redact.redact_text("Birth Date: Sep 9, 1999.") == "Birth Date: [DOB]."
+    assert redact.redact_text("NAME SYN-FISCHER, MORGAN  MID M000001  ACNT CLM-0001") == (
+        "NAME [NAME]  MID [MEMBER_ID]  ACNT CLM-0001")
+
+
+def test_protocol_name_fields_are_not_phi():
+    from remitwatch.llm.types import LLMResponse, ToolSpec, Usage
+
+    resp = LLMResponse(content=[ToolUseBlock(id="t1", name="get_claim_context",
+                                             input={"claim_id": "CLM-0001", "name": "Plain Person"})],
+                       stop_reason="tool_use", model="m", usage=Usage())
+    out = redact.redact_obj(resp)
+    assert out.content[0].name == "get_claim_context"
+    assert out.content[0].input == {"claim_id": "CLM-0001", "name": "[NAME]"}  # data dict: still PHI
+    spec = ToolSpec(name="lookup_reason_code", description="d", input_schema={"type": "object"})
+    assert redact.redact_obj(spec).name == "lookup_reason_code"
+    dumped = _full_request().model_dump(mode="json")
+    dumped["tools"] = [{"name": "get_claim_context", "description": "d", "input_schema": {}}]
+    out = redact.redact_obj(dumped)
+    assert out["tools"][0]["name"] == "get_claim_context"
+    assert out["messages"][1]["content"][0]["name"] == "get_claim_context"
+    assert out["messages"][1]["content"][0]["input"]["name"] == "[NAME]"
+    # JSON text: a tool name under "name" stays, a person's name goes
+    assert redact.redact_text('{"type": "tool_use", "name": "get_claim_context"}') == (
+        '{"type": "tool_use", "name": "get_claim_context"}')
+    assert redact.redact_text('{"name": "Plain Person"}') == '{"name": "[NAME]"}'
+    # unambiguous PHI keys are redacted in every context
+    assert redact.redact_obj({"type": "x", "patient_name": "Plain Person", "dob": "1999-09-09"}) == {
+        "type": "x", "patient_name": "[NAME]", "dob": "[DOB]"}
+
+
+def test_values_after_escaped_newline_in_repr():
+    """Labels now stop at the identifier, so values after a literal \\n in a repr must match on their own."""
+    values = [CANARY["name"], f"DOB: {CANARY['dob']}", CANARY["member_id"], CANARY["address"], CANARY["phone"]]
+    out = redact.redact_text(repr({"note": "x\n" + "\n".join(values)}))
+    for value in canary_values():  # a bare unlabelled DOB is out of scope by design (label/key only)
+        assert value not in out, value

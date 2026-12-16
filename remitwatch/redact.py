@@ -16,7 +16,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
-from remitwatch.llm.types import LLMRequest, TextBlock, ToolResultBlock, ToolUseBlock
+from remitwatch.llm.types import LLMRequest, TextBlock, ToolResultBlock, ToolSpec, ToolUseBlock
 
 T = TypeVar("T")
 
@@ -37,28 +37,40 @@ class RedactionError(Exception):
     """Redaction failed; callers drop the record (tracing) or refuse to send (guard)."""
 
 
-# A label's value runs to the first run of 2+ spaces, a double quote, or the end of the line.
-_VALUE = r"(?P<v>[^\s\"](?:[^\n\"]*?[^\s\"])?)(?=[ \t]{2,}|\"|[ \t]*\r?$)"
+# Token start: a word boundary, or right after an escaped newline/tab in a repr or JSON string ("...\\nDOB:").
+_LB = r"(?:\b|(?<=\\[nrt]))"
+# Label values must look like the identifier they label, so a label word used in prose ("Member: eligibility
+# ended ...", "Patient: responsibility is ...") is left alone and a value never swallows the rest of a sentence.
+_NAME_VALUE = r"(?P<v>(?:SYN-)?[A-Z][A-Za-z'-]*(?:,? (?:SYN-)?[A-Z][A-Za-z'-]*){0,3})"
+_ID_VALUE = r"(?P<v>(?=[A-Za-z0-9-]*\d)[A-Za-z0-9][A-Za-z0-9-]*)"
+_DATE_VALUE = (r"(?P<v>\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}|\d{8}|[A-Za-z]{3,9}\.? \d{1,2},? \d{4}"
+               r"|\d{1,2}[- ][A-Za-z]{3,9}[- ]\d{4})")
+# Address shape: house number, 1-4 capitalised words, a street-type suffix ("line 1 Office visit ... way" is not).
+ADDRESS_RE = (r"(?<![Ll]ine )(?<!LINE )(?:\b|(?<=\\[nrt]))\d{1,5}[ \t]+(?:[A-Z][A-Za-z'.-]*[ \t]+){1,4}"
+              r"(?i:ST|AVE|RD|BLVD|DR|LN|WAY|TERRACE|TER)\b")
+# A bare `name` key holding a lowercase identifier is a protocol name (tool name), not a person.
+_PROTOCOL_IDENT = r"(?![a-z0-9_.:-]+\2)"
 
 # (class, pattern). Patterns with a `v` group replace only that group.
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     # Quoted "key": "value" / 'key': 'value' for PHI keys, optionally patient_-prefixed (JSON tool results,
     # logged dicts and their Python reprs).
-    *[(cls, re.compile(rf"([\"'])(?:patient_)?{key}\1\s*:\s*([\"'])(?P<v>(?:(?!\2).)+)\2", re.I))
+    *[(cls, re.compile(rf"([\"'])(?:patient_)?{key}\1\s*:\s*([\"'])"
+                       + (_PROTOCOL_IDENT if key == "name" else "")
+                       + r"(?P<v>(?:(?!\2).)+)\2", re.I))
       for key, cls in _KEY_CLASS.items()],
     # Label-anchored values.
-    ("name", re.compile(r"\bNAME[ \t]+" + _VALUE)),
-    ("name", re.compile(r"(?i:\bPatient(?: Name)?:)[ \t]*" + _VALUE)),
-    ("member_id", re.compile(r"\bMID[ \t]+" + _VALUE)),
-    ("member_id", re.compile(r"(?i:\bMember(?: ID)?:)[ \t]*" + _VALUE)),
-    ("dob", re.compile(r"(?i:\b(?:DOB|Date of Birth|Birth Date)\b)[ \t]*:?[ \t]*" + _VALUE)),
+    ("name", re.compile(_LB + r"NAME[ \t]+" + _NAME_VALUE)),
+    ("name", re.compile(_LB + r"(?i:Patient(?: Name)?:)[ \t]*" + _NAME_VALUE)),
+    ("member_id", re.compile(_LB + r"MID[ \t]+" + _ID_VALUE)),
+    ("member_id", re.compile(_LB + r"(?i:Member(?: ID)?:)[ \t]*" + _ID_VALUE)),
+    ("dob", re.compile(_LB + r"(?i:(?:DOB|Date of Birth|Birth Date)\b)[ \t]*:?[ \t]*" + _DATE_VALUE)),
     # Free-standing patterns.
-    ("name", re.compile(r"\bSYN-[A-Za-z'-]+(?:, ?[A-Za-z'-]+| [A-Za-z'-]+)?")),
-    ("member_id", re.compile(r"\bM\d{6}\b")),
-    ("phone", re.compile(r"(?<![\w-])\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?![\w-])")),
+    ("name", re.compile(_LB + r"SYN-[A-Za-z'-]+(?:, ?[A-Za-z'-]+| [A-Za-z'-]+)?")),
+    ("member_id", re.compile(_LB + r"M\d{6}\b")),
+    ("phone", re.compile(r"(?:(?<![\w-])|(?<=\\[nrt]))\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?![\w-])")),
     ("phone", re.compile(r"\b1-\d{3}-\d{3}-\d{4}\b")),
-    ("address", re.compile(
-        r"\b\d{1,5}\s+[A-Z][A-Za-z ]+\s(?i:ST|AVE|RD|BLVD|DR|LN|WAY|TERRACE|TER)\b")),
+    ("address", re.compile(ADDRESS_RE)),
 ]
 
 # Never replaced: D11 business addresses/phones, business identifiers, and placeholders (idempotency).
@@ -132,19 +144,31 @@ def placeholder_for_key(key: str) -> str:
     return PLACEHOLDERS[cls]
 
 
-def _obj(obj, key: str | None):
-    if key is not None and obj is not None and is_phi_key(key):
+# A dict with any of these keys is an LLM protocol object (tool spec, content block): its bare `name` is a
+# tool name. Same for the llm.types models. Unambiguous PHI keys (dob, member_id, patient_*) still apply.
+_PROTOCOL_KEYS = frozenset({"type", "input_schema", "tool_use_id", "input", "description"})
+_PROTOCOL_MODELS = (ToolUseBlock, ToolSpec)
+
+
+def _key_applies(key: str, protocol: bool) -> bool:
+    return is_phi_key(key) and not (protocol and key.lower() == "name")
+
+
+def _obj(obj, key: str | None, protocol: bool = False):
+    if key is not None and obj is not None and _key_applies(key, protocol):
         return placeholder_for_key(key)
     if isinstance(obj, str):
         return redact_text(obj)
     if isinstance(obj, dict):
-        return {(redact_text(k) if isinstance(k, str) else k): _obj(v, k if isinstance(k, str) else None)
+        proto = any(isinstance(k, str) and k in _PROTOCOL_KEYS for k in obj)
+        return {(redact_text(k) if isinstance(k, str) else k): _obj(v, k if isinstance(k, str) else None, proto)
                 for k, v in obj.items()}
     if isinstance(obj, (list, tuple, set, frozenset)):
         return type(obj)(_obj(v, None) for v in obj)
     if isinstance(obj, BaseModel):
+        proto = isinstance(obj, _PROTOCOL_MODELS)
         # model_copy does not re-validate, so a placeholder in a typed field cannot raise here.
-        return obj.model_copy(update={f: _obj(getattr(obj, f), f) for f in type(obj).model_fields})
+        return obj.model_copy(update={f: _obj(getattr(obj, f), f, proto) for f in type(obj).model_fields})
     return obj
 
 

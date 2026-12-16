@@ -91,8 +91,9 @@ def _patterns() -> tuple[tuple[str, re.Pattern[str]], ...]:
         ("member_id", re.compile(rf"\b(?:{_alt(mids)})\b")),
         ("member_id", re.compile(r"\bM\d{6}\b")),
         ("address", re.compile(rf"(?:{_alt([CANARY['address']])})", re.I)),
-        ("address", re.compile(
-            r"\b\d{1,5}\s+[A-Z][A-Za-z ]+\s(?i:ST|AVE|RD|BLVD|DR|LN|WAY|TERRACE|TER)\b")),
+        ("address", re.compile(  # same address shape as the redactor (house no., 1-4 capitalised words, suffix)
+            r"(?<![Ll]ine )(?<!LINE )\b\d{1,5}[ \t]+(?:[A-Z][A-Za-z'.-]*[ \t]+){1,4}"
+            r"(?i:ST|AVE|RD|BLVD|DR|LN|WAY|TERRACE|TER)\b")),
         ("phone", re.compile(r"(?<![\w-])\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?![\w-])")),
         ("phone", re.compile(r"\b1-800-555-\d{4}\b")),
     )
