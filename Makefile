@@ -18,10 +18,12 @@ eobs:
 test:
 	PYTHONPATH=. "$(PY)" -m pytest -q
 
-# Gate 1 eval: fixture replay, no model call. EVAL_ARGS e.g. "--history /tmp/h.csv --out /tmp/o"
+# Gate 1 eval, no model call: fixture replay by default; REPLAY=evals/recordings/<run_id> replays a recorded
+# live run (extraction + explainer) at $0. EVAL_ARGS e.g. "--history /tmp/h.csv --out /tmp/o"
 eval:
-	"$(PY)" scripts/run_eval.py $(EVAL_ARGS)
+	"$(PY)" scripts/run_eval.py $(if $(REPLAY),--replay "$(REPLAY)") $(EVAL_ARGS)
 
 # Live Gate 1: also needs EVAL_LIVE_APPROVED=<today> and a "y" at the prompt. Run once, with approval.
+# Every call is recorded to evals/recordings/<run_id>/ for $0 replays.
 eval-live:
 	"$(PY)" scripts/run_eval.py --live $(EVAL_ARGS)

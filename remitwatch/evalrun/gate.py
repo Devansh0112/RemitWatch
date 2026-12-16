@@ -35,7 +35,8 @@ class GateResult(_Strict):
 
 
 def evaluate(result: RunResult) -> GateResult:
-    s, live, t = result.scores, result.mode == "live", THRESHOLDS
+    # a replay reproduces a recorded live run, so it is judged by the live rules
+    s, live, t = result.scores, result.mode in ("live", "replay"), THRESHOLDS
     reasons: list[str] = []
     if result.cases != GATE_CASES:
         reasons.append(f"partial run ({result.cases}/{GATE_CASES} cases)")
@@ -68,4 +69,10 @@ def evaluate(result: RunResult) -> GateResult:
         reasons.append(f"phi cases failed {s.phi_cases_failed}")
     if s.phi_scan_error is not None:
         reasons.append("phi scan error")
+    if s.replay_allow_drift:
+        reasons.append("not gate-eligible (--allow-drift)")
+    elif s.replay_drift:
+        reasons.append(f"replay drift {s.replay_drift}")
+    if s.replay_missing:
+        reasons.append(f"replay missing {s.replay_missing}")
     return GateResult(passed=not reasons, reasons=reasons)
