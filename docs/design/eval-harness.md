@@ -8,8 +8,9 @@ agent) against the golden set, records every run, and refuses to call a model un
 - `make eval` runs `scripts/run_eval.py` in fixture mode: recorded Opus replies through the same
   `extract()` and `match_remittance()` the product uses, then `remitwatch.agent` (explainer), the PHI scan
   and PHI cases, and the runaway cases. `remitwatch/evalrun/gate.py` applies the D6 thresholds.
-- One client seam (`remitwatch/llm/types.py`). Every client is `MeteredClient(RedactingClient(inner))`,
-  fixture and live, so the redaction path that ships is the one under test.
+- One client seam (`remitwatch/llm/types.py`). Every client that can send a request out of the process is
+  `MeteredClient(RedactingClient(inner))`, fixture and live, so the redaction path that ships is the one under
+  test. The in-process runaway stub (runaway_eval.py) is not wrapped: nothing leaves the process on that path.
 - Replay is keyed on `(purpose, case_id)`, never on prompt text (D3), so redacting the outbound prompt
   leaves recorded replies usable. A test changes every prompt and checks extraction is unchanged.
 - The answer keys (`oracle.json`, `expected.json`) are read only in `score_run`, after every stage that
@@ -27,8 +28,7 @@ agent) against the golden set, records every run, and refuses to call a model un
   `remitwatch/llm/prices.json`; with no sourced price the cost is blank (`price_unsourced`) and live refuses.
 
 ## Trade-offs
-- Saved extraction results in `data/eobs/runs/` predate later extractor fixes (CLM-0012), so replay
-  compares against `extract()` over the saved raw reply, not the saved structured result.
+- Saved run results predate an extractor fix (CLM-0012): replay compares to `extract()` over the saved raw reply.
 - Fixture explain tests the loop, not the model (D5). The cost ceiling is a loose bound; an "expected" line sits beside it.
 - history.csv is scanned whole each run, so an old row with a hit would fail every later run until fixed.
 - `run_pipeline` gained optional `run_id`/`trace_file` (EM-approved) so the CLI can name the trace first.

@@ -183,3 +183,33 @@ def install_not_built(monkeypatch):
     from types import SimpleNamespace
 
     monkeypatch.setitem(sys.modules, "remitwatch.phi_eval", SimpleNamespace(run_phi_cases=not_built))
+
+
+class SpanSpy:
+    """Stands in for tracing.span: records each span's name with its open-time and set() attributes.
+    Used instead of a trace file so the test needs no unmerged tracing code."""
+
+    def __init__(self):
+        self.spans: list[tuple[str, dict]] = []
+
+    def __call__(self, name, **attrs):
+        from contextlib import contextmanager
+
+        record = dict(attrs)
+        self.spans.append((name, record))
+
+        class _Handle:
+            def set(self, **more):
+                record.update(more)
+
+            def fail(self, exc, status="error"):
+                record["status"] = status
+
+        @contextmanager
+        def cm():
+            yield _Handle()
+
+        return cm()
+
+    def named(self, name):
+        return [attrs for n, attrs in self.spans if n == name]
