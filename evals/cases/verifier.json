@@ -1,0 +1,707 @@
+[
+  {
+    "id": "H1",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "invented paid amount, quote unchanged",
+    "mutation": {
+      "op": "set_value",
+      "path": "lines.1.paid_amount",
+      "value": "76.00"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "SPAN-MISMATCH"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-BALANCE",
+      "R-TOTALS"
+    ]
+  },
+  {
+    "id": "H2",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "invented paid amount with an invented quote",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "lines.1.paid_amount",
+      "value": "76.00",
+      "text": "76.00"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "SPAN-NOT-FOUND"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-BALANCE",
+      "R-TOTALS"
+    ]
+  },
+  {
+    "id": "H3",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "invented CARC 1977, not on the page",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "lines.1.adjustments.0.carc",
+      "value": "1977",
+      "text": "1977"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "CODE-CARC"
+    ],
+    "allowed_extra_rule_ids": [
+      "SPAN-NOT-FOUND"
+    ]
+  },
+  {
+    "id": "H4",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "unknown CARC 199 printed on the page (grounded)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.adjustments.0.carc",
+      "text": "199"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "CODE-CARC"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "H5",
+    "failure_mode": "1",
+    "base_claim": "CLM-0005",
+    "description": "unknown RARC N999 printed on the page (grounded)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.rarcs.0",
+      "text": "N999"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "CODE-RARC"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "H6",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "billed amount with a blank quote (missing span)",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "lines.1.billed_amount",
+      "text": ""
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "SPAN-MISSING"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "H7",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "paid amount span offsets shifted by 1 after assembly",
+    "mutation": {
+      "op": "shift_span",
+      "path": "lines.1.paid_amount",
+      "k": 1
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "SPAN-OFFSET"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "H8",
+    "failure_mode": "1",
+    "base_claim": "CLM-0002",
+    "description": "line 1 paid quote points at the claim totals row instead of the line",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "lines.1.paid_amount",
+      "line": "L14"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "SPAN-NOT-FOUND"
+    ],
+    "allowed_extra_rule_ids": [
+      "SPAN-MISMATCH"
+    ]
+  },
+  {
+    "id": "H9",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "invented group code XX printed on the page (grounded)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.adjustments.0.group_code",
+      "text": "XX"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "CODE-GROUP"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "H10",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "invented extra service line not on the page",
+    "mutation": {
+      "op": "add_line",
+      "line": {
+        "cpt": {
+          "value": "99214",
+          "quote": {
+            "text": "99214",
+            "line": "L09",
+            "occurrence": 1
+          }
+        },
+        "billed_amount": {
+          "value": "180.00",
+          "quote": {
+            "text": "180.00",
+            "line": "L09",
+            "occurrence": 1
+          }
+        },
+        "allowed_amount": {
+          "value": "110.00",
+          "quote": {
+            "text": "110.00",
+            "line": "L09",
+            "occurrence": 1
+          }
+        },
+        "paid_amount": {
+          "value": "110.00",
+          "quote": {
+            "text": "110.00",
+            "line": "L09",
+            "occurrence": 2
+          }
+        },
+        "adjustments": [
+          {
+            "group_code": {
+              "value": "CO",
+              "quote": {
+                "text": "CO",
+                "line": "L09",
+                "occurrence": 1
+              }
+            },
+            "carc": {
+              "value": "45",
+              "quote": {
+                "text": "45",
+                "line": "L09",
+                "occurrence": 1
+              }
+            },
+            "amount": {
+              "value": "70.00",
+              "quote": {
+                "text": "70.00",
+                "line": "L09",
+                "occurrence": 1
+              }
+            }
+          }
+        ],
+        "rarcs": []
+      }
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "SPAN-NOT-FOUND"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-TOTALS"
+    ]
+  },
+  {
+    "id": "H11",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "payer name not in the payer table, printed on the page (grounded)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "payer_name",
+      "text": "NORTHWYND HEALTH"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "CODE-PAYER"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "H12",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "PR-3 amount quoted from another printed line (PT RESP row)",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "lines.1.adjustments.1.amount",
+      "line": "L11"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "SPAN-ADJ-LINE"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "H13",
+    "failure_mode": "1",
+    "base_claim": "CLM-0001",
+    "description": "invented remit date, quote unchanged",
+    "mutation": {
+      "op": "set_value",
+      "path": "remit_date",
+      "value": "2025-11-04"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "SPAN-MISMATCH"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "W1",
+    "failure_mode": "2",
+    "base_claim": "CLM-0001",
+    "description": "billed and allowed swapped",
+    "mutation": {
+      "op": "swap",
+      "a": "lines.1.billed_amount",
+      "b": "lines.1.allowed_amount"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-SWAP"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-CONTRACTUAL",
+      "R-BALANCE",
+      "R-TOTALS"
+    ]
+  },
+  {
+    "id": "W2",
+    "failure_mode": "2",
+    "base_claim": "CLM-0001",
+    "description": "paid read from the billed column",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "lines.1.paid_amount",
+      "value": "150.00",
+      "text": "150.00",
+      "occurrence": 1
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-ORDER"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-BALANCE",
+      "R-TOTALS"
+    ]
+  },
+  {
+    "id": "W3",
+    "failure_mode": "2",
+    "base_claim": "CLM-0001",
+    "description": "paid and allowed swapped",
+    "mutation": {
+      "op": "swap",
+      "a": "lines.1.paid_amount",
+      "b": "lines.1.allowed_amount"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-ORDER"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-CONTRACTUAL",
+      "R-BALANCE",
+      "R-TOTALS"
+    ]
+  },
+  {
+    "id": "W4",
+    "failure_mode": "2",
+    "base_claim": "CLM-0034",
+    "description": "service date after the patient's coverage ended (paid line)",
+    "mutation": {
+      "op": "set_context",
+      "date_of_service": "2025-07-15"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-COVERAGE"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "W5",
+    "failure_mode": "2",
+    "base_claim": "CLM-0002",
+    "description": "one service line dropped",
+    "mutation": {
+      "op": "drop",
+      "path": "lines.3"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-TOTALS"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "W6",
+    "failure_mode": "2",
+    "base_claim": "CLM-0006",
+    "description": "denied line with its CO-50 adjustment dropped",
+    "mutation": {
+      "op": "drop",
+      "path": "lines.1.adjustments.0"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-DENIED-CARC"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-BALANCE",
+      "R-CONTRACTUAL"
+    ]
+  },
+  {
+    "id": "W7",
+    "failure_mode": "2",
+    "base_claim": "CLM-0001",
+    "description": "allowed off by 0.02 on page and extraction",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.allowed_amount",
+      "text": "92.02"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-CONTRACTUAL"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "W8",
+    "failure_mode": "2",
+    "base_claim": "CLM-0001",
+    "description": "PR-3 adjustment printed and read as CO-3",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.adjustments.1.group_code",
+      "text": "CO"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-CONTRACTUAL"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "W9",
+    "failure_mode": "2",
+    "base_claim": "CLM-0001",
+    "description": "total paid read from the total billed column",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "total_paid",
+      "value": "150.00",
+      "text": "150.00",
+      "occurrence": 1
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-TOTALS"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "W10",
+    "failure_mode": "2",
+    "base_claim": "CLM-0019",
+    "description": "paid greater than billed on a line with no allowed amount",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.paid_amount",
+      "text": "$175.00"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-ORDER"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-BALANCE",
+      "R-TOTALS"
+    ]
+  },
+  {
+    "id": "W11",
+    "failure_mode": "2",
+    "base_claim": "CLM-0001",
+    "description": "claim total billed 0.01 off the line sum (exact rule)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "total_billed",
+      "text": "150.01"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-TOTALS"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "W12",
+    "failure_mode": "2",
+    "base_claim": "CLM-0001",
+    "description": "CO-45 amount 0.01 off: line does not balance (exact rule)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.adjustments.0.amount",
+      "text": "58.01"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-BALANCE"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "W13",
+    "failure_mode": "2",
+    "base_claim": "CLM-0025",
+    "description": "denied line (allowed not printed) with its CARC dropped",
+    "mutation": {
+      "op": "drop",
+      "path": "lines.1.adjustments.0"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-DENIED-CARC"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-BALANCE"
+    ]
+  },
+  {
+    "id": "W14",
+    "failure_mode": "2",
+    "base_claim": "CLM-0001",
+    "description": "service date before the patient's coverage started",
+    "mutation": {
+      "op": "set_context",
+      "date_of_service": "2023-12-31"
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-COVERAGE"
+    ],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T1",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0006",
+    "description": "zero-pay denial with another valid CARC (CO-16)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.adjustments.0.carc",
+      "text": "16"
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T2",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0001",
+    "description": "zero pay absorbed by a PR-1 deductible with valid CARCs",
+    "mutation": {
+      "op": "edit_page",
+      "edits": [
+        {
+          "path": "lines.1.paid_amount",
+          "text": "0.00"
+        },
+        {
+          "path": "lines.1.adjustments.1.carc",
+          "text": "1"
+        },
+        {
+          "path": "lines.1.adjustments.1.amount",
+          "text": "92.00"
+        },
+        {
+          "path": "total_paid",
+          "text": "0.00"
+        }
+      ]
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T3",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0001",
+    "description": "allowed +0.01 on page and extraction (contractual within 1 cent)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.allowed_amount",
+      "text": "92.01"
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T4",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0001",
+    "description": "allowed equals billed (no write-off; PR absorbs the rest)",
+    "mutation": {
+      "op": "edit_page",
+      "edits": [
+        {
+          "path": "lines.1.allowed_amount",
+          "text": "150.00"
+        },
+        {
+          "path": "lines.1.adjustments.0.amount",
+          "text": "0.00"
+        },
+        {
+          "path": "lines.1.adjustments.1.amount",
+          "text": "83.00"
+        }
+      ]
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T5",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0006",
+    "description": "allowed not printed on a denied line (reply null)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.allowed_amount",
+      "text": "—",
+      "value": null
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T6",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0034",
+    "description": "service date on the coverage end day (inclusive)",
+    "mutation": {
+      "op": "set_context",
+      "date_of_service": "2025-06-30"
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T7",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0027",
+    "description": "CO-27 denial outside coverage, coverage ending earlier",
+    "mutation": {
+      "op": "set_context",
+      "coverage_end": "2025-03-31"
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T8",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0003",
+    "description": "repeated 0.00 on one line, paid occurrence counted among every appearance",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "lines.1.paid_amount",
+      "occurrence": 6
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T9",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0001",
+    "description": "allowed -0.01 on page and extraction (contractual within 1 cent)",
+    "mutation": {
+      "op": "edit_page",
+      "path": "lines.1.allowed_amount",
+      "text": "91.99"
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T10",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0001",
+    "description": "service date on the coverage start day (inclusive)",
+    "mutation": {
+      "op": "set_context",
+      "date_of_service": "2024-01-01"
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  },
+  {
+    "id": "T11",
+    "failure_mode": "trap",
+    "base_claim": "CLM-0003",
+    "description": "total paid occurrence over-counted on a repeated 0.00 (value-only proof)",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "total_paid",
+      "occurrence": 9
+    },
+    "expected_status": "pass",
+    "expected_rule_ids": [],
+    "allowed_extra_rule_ids": []
+  }
+]
