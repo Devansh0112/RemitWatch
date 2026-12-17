@@ -1,0 +1,35 @@
+{
+  "rows": [
+    {
+      "code": "CO",
+      "label": "Contractual Obligations",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "code": "CR",
+      "label": "Corrections and Reversals",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "code": "OA",
+      "label": "Other Adjustments",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "code": "PI",
+      "label": "Payer Initiated Reductions",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "code": "PR",
+      "label": "Patient Responsibility",
+      "valid_from": null,
+      "valid_to": null
+    }
+  ],
+  "version": "2026-12-17"
+}

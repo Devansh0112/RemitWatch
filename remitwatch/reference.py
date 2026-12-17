@@ -1,4 +1,4 @@
-"""Versioned reference tables (CARC, RARC, payers) shipped as package data."""
+"""Versioned reference tables (CARC, RARC, group codes, payers) shipped as package data."""
 from __future__ import annotations
 
 import json
@@ -79,6 +79,16 @@ class RarcTable(_Strict):
         return self
 
 
+class GroupCodeTable(_Strict):
+    version: str = Field(pattern=_VERSION_PATTERN)
+    rows: list[GroupCodeInfo]
+
+    @model_validator(mode="after")
+    def _unique_codes(self) -> GroupCodeTable:
+        _reject_duplicates([r.code for r in self.rows], "code")
+        return self
+
+
 class PayerTable(_Strict):
     version: str = Field(pattern=_VERSION_PATTERN)
     rows: list[PayerInfo]
@@ -95,14 +105,18 @@ class PayerTable(_Strict):
         return self
 
 
-def _in_window(row: CarcInfo | RarcInfo, on: date) -> bool:
+def _in_window(row: CarcInfo | RarcInfo | GroupCodeInfo, on: date) -> bool:
     return (row.valid_from is None or row.valid_from <= on) and (
         row.valid_to is None or on <= row.valid_to
     )
 
 
 class ReferenceData:
-    def __init__(self, *, carc: CarcTable, rarc: RarcTable, payers: PayerTable) -> None:
+    def __init__(self, *, carc: CarcTable, rarc: RarcTable, payers: PayerTable,
+                 group_codes: GroupCodeTable | None = None) -> None:
+        # No group table means no known group code: every lookup raises (fail closed), never a pass.
+        self._group_table = group_codes
+        self._group = {} if group_codes is None else {r.code: r for r in group_codes.rows}
         self._carc_table = carc
         self._rarc_table = rarc
         self._payer_table = payers
@@ -136,11 +150,15 @@ class ReferenceData:
             raise UnknownCode(f"unknown payer name {name!r}") from None
 
     def group_code(self, code: str, *, on: date) -> GroupCodeInfo:
-        raise NotImplementedError("reference/group_code")
+        """Exact lookup (no case folding, no trimming): an unknown code is reported, never guessed."""
+        row = self._group.get(code)
+        if row is None or not _in_window(row, on):
+            raise UnknownCode(f"group code {code} is not valid on {on}")
+        return row
 
     @property
-    def group_codes_version(self) -> str:
-        raise NotImplementedError("reference/group_code")
+    def group_codes_version(self) -> str:  # separate from `versions` on purpose (see versions below)
+        return "none" if self._group_table is None else self._group_table.version
 
     @property
     def versions(self) -> dict[str, str]:  # unchanged: feeds MatchResult.table_versions (recorded explain requests)
@@ -161,4 +179,5 @@ def load_reference_data() -> ReferenceData:
         carc=CarcTable.model_validate(read("carc.json")),
         rarc=RarcTable.model_validate(read("rarc.json")),
         payers=PayerTable.model_validate(read("payers.json")),
+        group_codes=GroupCodeTable.model_validate(read("group_codes.json")),
     )
