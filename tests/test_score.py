@@ -149,3 +149,16 @@ def test_replay_reruns_extraction_on_saved_replies(tmp_path):
     ).stdout
     assert "Held for review: 0.0%" in out
     (ROOT / "docs" / "reports" / "extraction-accuracy-saved-model.md").unlink()
+
+
+def test_held_flag_marks_every_field_held():
+    # OD2: a verifier review counts as held, even when the assembled remittance exists.
+    outcomes = score_page(oracle("CLM-0002"), extract(page("CLM-0002"), _Replay(oracle("CLM-0002")), REF), REF,
+                          held=True)
+    assert outcomes and {o.outcome for o in outcomes} == {"held"}
+    assert summarize(outcomes).held_share == 1.0
+
+
+def test_held_flag_default_is_unchanged():
+    result = extract(page("CLM-0002"), _Replay(oracle("CLM-0002")), REF)
+    assert score_page(oracle("CLM-0002"), result, REF) == score_page(oracle("CLM-0002"), result, REF, held=False)
