@@ -20,6 +20,7 @@ from tests.eval_fixtures import (
     fake_outcomes,
     install_not_built,
     install_stage_fakes,
+    install_verifier_fakes,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -353,29 +354,130 @@ def test_pipeline_span_attribute_contract(tmp_path, monkeypatch):
             assert s["source_sha256"] == source_hash(page), name
 
 
-def test_held_claim_is_labelled_held_by_extraction(tmp_path, monkeypatch):
-    # RCA NIT: a claim the extractor held is "held by extraction: <problem>", not "missing from results", and its
-    # denied line is "not explained: claim held by extraction" (labels only; grading still counts the miss).
-    from remitwatch.agent import checks
-    from remitwatch.extractor import service
+def _verifier_built() -> bool:
+    try:
+        from remitwatch.verifier.context import load_claim_contexts
+        load_claim_contexts(ROOT / "data" / "golden")
+    except NotImplementedError:
+        return False
+    return True
+
+
+integration = pytest.mark.skipif(not _verifier_built(), reason="needs the real verifier (verifier-integration)")
+
+
+def test_review_claim_skips_match_and_explainer(tmp_path, monkeypatch):
+    # V6-AC6 / PLAN routing point: a review claim never reaches match_remittance or the explainer
+    seen = install_stage_fakes(monkeypatch)
+    v = install_verifier_fakes(monkeypatch, golden_review={"CLM-0003": ["R-ORDER"]})
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert len(v["route"]) == 50 and v["route"][0][1] == "ctx-CLM-0001"
+    queue = v["route"][0][2]
+    assert queue.path == tmp_path / r.run_id / "review_queue.jsonl"
+    assert "CLM-0003" not in v["match"] and len(v["match"]) == 49 and len(set(v["match"])) == 49
+    assert "CLM-0003" not in seen["explain"]["matches"] and v["queued"] == ["CLM-0003"]
+    s = r.scores
+    assert (s.verifier_golden_pass, s.verifier_golden_total, s.verifier_new_false_holds) == (49, 50, 1)
+    assert s.extraction_held_share > 0  # OD2: the review counts as held
+    assert "CLM-0003 held for biller review: R-ORDER" in r.differences
+    assert r.reviews == ["CLM-0003: R-ORDER (lines.1.paid_amount)"]
+    assert r.verifier_gate.passed is False and "verifier golden pass 49/50" in r.verifier_gate.reasons
+
+
+def test_all_pass_fills_verifier_scores_and_gate(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch)
+    v = install_verifier_fakes(monkeypatch)
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert len(v["match"]) == 50 and r.reviews == []
+    assert (r.scores.verifier_golden_pass, r.scores.verifier_new_false_holds) == (50, 0)
+    assert r.gate.passed and r.verifier_gate.passed, r.verifier_gate.reasons
+    hist = tmp_path / "h.csv"
+    final = pipeline.finalize_run(r, latest_path=tmp_path / "latest.md", history_path=hist)
+    row = hist.read_text().splitlines()[1].split(",")
+    assert row[-4:] == ["50", "1.0000", "1.0000", "0"]
+    latest = (tmp_path / "latest.md").read_text()
+    assert "VERIFIER GATE: PASS" in latest and "## Biller review\n\n- none" in latest
+    assert final.verifier_gate.passed
+
+
+def test_verifier_eval_failures_fail_the_verifier_gate_only(tmp_path, monkeypatch):
+    from remitwatch.evalrun.verifier_eval import VerifierEvalScores
 
     seen = install_stage_fakes(monkeypatch)
+    install_verifier_fakes(monkeypatch, eval_scores=VerifierEvalScores(
+        mode1_caught=12, mode1_total=13, mode2_caught=14, mode2_total=14, traps_passed=11, traps_total=11,
+        failures=["H4: missing ['CODE-CARC'] (got [])"]))
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert r.gate.passed and not r.verifier_gate.passed
+    assert r.verifier_gate.reasons == ["verifier #1 caught 12/13"]
+    assert "verifier case H4: missing ['CODE-CARC'] (got [])" in r.differences
+
+
+def test_verifier_crash_on_one_claim_fails_closed(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch)
+    v = install_verifier_fakes(monkeypatch)
+    fake = pipeline.routing.route_case
+
+    def route(cid, *a):
+        if cid == "CLM-0005":
+            raise ValueError("boom")
+        return fake(cid, *a)
+    monkeypatch.setattr(pipeline.routing, "route_case", route)
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert "CLM-0005" not in v["match"] and "verify failed for CLM-0005: ValueError" in r.differences
+    assert r.scores.verifier_golden_pass == 49 and not r.verifier_gate.passed
+
+
+def test_held_claim_is_labelled_held_for_biller_review(tmp_path, monkeypatch):
+    # The Gate 1 RCA labels, now from the verifier: "<cid> held for biller review: <sorted rule ids>", and its
+    # denied line is "not explained: held for biller review" (labels only; grading still counts the miss).
+    from remitwatch.agent import checks
+
+    seen = install_stage_fakes(monkeypatch)
+    install_verifier_fakes(monkeypatch, golden_review={"CLM-0027": ["R-TOTALS", "R-COVERAGE"]})
     monkeypatch.setattr(checks, "score_explanations", lambda outcomes, key: checks.ExplainScore(
         passed=8, total=9, failures=["CLM-0027 line 1: no outcome"]))
-    real_extract = service.extract
-
-    def holding_extract(source, reader, ref):
-        out = real_extract(source, reader, ref)
-        if "CLM-0027" in source[:2000] and out.claims:
-            c = out.claims[0]
-            held = c.result.model_copy(update={"remittance": None,
-                                               "header_problems": ["claim totals: total_paid: quote '0.00' not found on L15"]})
-            out = out.model_copy(update={"claims": [c.model_copy(update={"result": held})]})
-        return out
-
-    monkeypatch.setattr(pipeline, "extract", holding_extract)
     r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
-    assert "CLM-0027 held by extraction: claim totals: total_paid: quote '0.00' not found on L15" in r.differences
+    assert "CLM-0027 held for biller review: R-COVERAGE, R-TOTALS" in r.differences
     assert not any(d == "CLM-0027 missing from results" for d in r.differences)
-    assert "explain: CLM-0027 line 1: not explained: claim held by extraction" in r.differences
+    assert "explain: CLM-0027 line 1: not explained: held for biller review" in r.differences
     assert r.scores.claims_matching == 49  # no gate effect: still a miss
+
+
+@pytest.mark.skipif(_verifier_built(), reason="stub-branch behaviour only")
+def test_stub_verifier_keeps_gate1_and_fails_the_verifier_gate(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch)
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    assert r.gate.passed is True and r.scores.verifier_golden_pass is None and r.scores.verifier_eval is None
+    assert r.verifier_gate.reasons == ["verifier not run", "verifier eval not run"]
+
+
+@integration
+def test_verify_checks_span_under_every_case(tmp_path, monkeypatch):
+    # OBS-AC1/AC2: one verify_checks per pipeline.case, after extract and before match; keys == SPAN_ATTRS
+    from remitwatch import tracing
+    from remitwatch.verifier.trace import SPAN_ATTRS
+    from tests.eval_fixtures import SpanSpy
+
+    seen = install_stage_fakes(monkeypatch)
+    spy = SpanSpy()
+    monkeypatch.setattr(tracing, "span", spy)
+    run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    names = [n for n, _ in spy.spans if n in ("pipeline.case", "ingest", "extract", "verify_checks", "match")]
+    per_case = " ".join(names).split("pipeline.case")[1:]
+    assert len(per_case) == 50
+    assert all(c.split() == ["ingest", "extract", "verify_checks", "match"] for c in per_case)
+    for name, attrs in spy.spans:
+        if name == "verify_checks":
+            assert set(attrs) == SPAN_ATTRS and attrs["status"] == "pass"
+
+
+@integration
+def test_real_verifier_fixture_run(tmp_path, monkeypatch):
+    seen = install_stage_fakes(monkeypatch)
+    r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
+    s = r.scores
+    assert (s.verifier_golden_pass, s.verifier_golden_total, s.verifier_new_false_holds) == (50, 50, 0)
+    assert s.verifier_eval.failures == [] and r.verifier_gate.passed, r.verifier_gate.reasons
+    assert not (tmp_path / r.run_id / "review_queue.jsonl").exists() or \
+        (tmp_path / r.run_id / "review_queue.jsonl").read_text() == ""

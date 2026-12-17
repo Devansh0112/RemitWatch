@@ -11,7 +11,16 @@ import pytest
 from remitwatch import tracing
 from remitwatch.llm import live
 from remitwatch.llm.replay import ReplayClient, load_extraction_replays
-from tests.eval_fixtures import install_not_built, install_stage_fakes
+from tests.eval_fixtures import install_not_built, install_stage_fakes, install_verifier_fakes
+
+
+def _verifier_built() -> bool:
+    try:
+        from remitwatch.verifier.context import load_claim_contexts
+        load_claim_contexts(ROOT / "data" / "golden")
+    except NotImplementedError:
+        return False
+    return True
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "run_eval.py"
@@ -25,7 +34,16 @@ LINE_PATTERNS = [
     r"explain pass rate: (\d\.\d{4} \(\d+/\d+\)|not run)", r"phi leaks: (\d+|not run)",
     r"runaway pass: (\d+/\d+|not run)", r"cost usd: (\d+\.\d{4}|unsourced)",
     r"trace file: (traces/\S+\.jsonl|\S+\.jsonl|none)", r"GATE 1: (PASS|FAIL \(.+\))",
+    # VERIFIER GATE block (BACKLOG V7-AC5)
+    r"verifier golden pass: (\d+/\d+|not run)", r"verifier new false holds: (\d+|not run)",
+    r"verifier #1 caught: (\d+/\d+|not run)", r"verifier #2 caught: (\d+/\d+|not run)",
+    r"verifier traps passed: (\d+/\d+|not run)", r"VERIFIER GATE: (PASS|FAIL \(.+\))",
 ]
+GATE1 = 15  # index of the GATE 1 line in the block
+
+
+def _passed(block) -> bool:
+    return block[GATE1] == "GATE 1: PASS" and block[-1] == "VERIFIER GATE: PASS"
 
 
 def _load_cli():
@@ -37,8 +55,8 @@ def _load_cli():
 
 def _check_block(text: str):
     lines = [l for l in text.splitlines() if l.strip()]
-    block = lines[-16:]
-    assert len(block) == 16
+    block = lines[-len(LINE_PATTERNS):]
+    assert len(block) == len(LINE_PATTERNS)
     for pat, line in zip(LINE_PATTERNS, block):
         assert re.fullmatch(pat, line), (pat, line)
     return block
@@ -52,7 +70,7 @@ def test_stdout_lines_regex(tmp_path):
     assert block[8] == "match accuracy (claims): 1.0000 (50/50)"
     assert block[9] == "match accuracy (lines): 1.0000 (64/64)"
     # Subprocess: whatever A/C code is merged runs for real, so check consistency, not a fixed verdict.
-    assert out.returncode == (0 if block[-1] == "GATE 1: PASS" else 1)
+    assert out.returncode == (0 if _passed(block) else 1)
     assert len((tmp_path / "h.csv").read_text().splitlines()) == 2
 
 
@@ -109,7 +127,7 @@ def test_live_proceeds_only_with_flag_env_and_yes(tmp_path, monkeypatch, capsys)
     code = cli.main(["--live", "--history", str(tmp_path / "h.csv"), "--out", str(tmp_path / "o")])
     out = capsys.readouterr().out
     block = _check_block(out)
-    assert block[1] == "mode: live" and code == (0 if block[-1] == "GATE 1: PASS" else 1)
+    assert block[1] == "mode: live" and code == (0 if _passed(block) else 1)
     assert ",live," in (tmp_path / "h.csv").read_text()
     rec = re.search(r"^recording: (evals/recordings/\S+-live)$", out, re.M)
     assert rec and (tmp_path / rec.group(1) / "calls.jsonl").is_file()
@@ -125,7 +143,12 @@ def test_exit_code_on_fail(tmp_path, monkeypatch):
         assert cli.main(args) == 1
     seen = install_stage_fakes(monkeypatch)
     monkeypatch.setattr(cli.pipeline, "run_pipeline", _with_explainer(cli.pipeline.run_pipeline, seen["explainer"]))
-    assert cli.main(args) == 0
+    with pytest.MonkeyPatch.context() as mp:
+        assert cli.main(args) == (0 if _verifier_built() else 1)  # GATE 1 PASS; VERIFIER GATE needs the verifier
+        install_verifier_fakes(mp)
+        assert cli.main(args) == 0
+        install_verifier_fakes(mp, golden_review={"CLM-0001": ["R-ORDER"]})
+        assert cli.main(args) == 1  # GATE 1 may pass; a golden review fails the VERIFIER GATE
     assert cli.main(args + ["--cases", "CLM-0001"]) == 1  # partial run never passes
     assert cli.main(args + ["--cases", "CLM-9999"]) == 2  # usage error
 
@@ -156,6 +179,7 @@ def test_writes_latest_md_and_trace(tmp_path, monkeypatch, capsys):
     assert block[14] == f"trace file: {trace}"
     latest = (tmp_path / "evals" / "latest.md").read_text()
     assert "GATE 1: " in latest and "## Differences" in latest and "## Wrong values" in latest
+    assert "VERIFIER GATE: " in latest and "## Biller review" in latest
 
 
 def test_makefile_targets():
@@ -204,7 +228,7 @@ def test_make_eval_with_space_in_path(tmp_path):
             latest.write_bytes(before)
     block = _check_block(out.stdout)
     assert block[4] == "extraction field accuracy: 1.0000 (584/584)"
-    assert block[-1].startswith("GATE 1: ")
+    assert block[GATE1].startswith("GATE 1: ") and block[-1].startswith("VERIFIER GATE: ")
     assert "No such file or directory" not in out.stderr
     assert len((tmp_path / "h.csv").read_text().splitlines()) == 2
 

@@ -213,3 +213,43 @@ class SpanSpy:
 
     def named(self, name):
         return [attrs for n, attrs in self.spans if n == name]
+
+
+def install_verifier_fakes(monkeypatch, *, golden_review=None, eval_scores=None):
+    """Fake the verifier stage the pipeline calls (Chloe's routing/context, the case eval). Returns captured calls.
+    golden_review: {claim_id: [rule ids]} sent to review; every other claim passes with its extracted remittance."""
+    from remitwatch.evalrun import pipeline
+    from remitwatch.evalrun.verifier_eval import VerifierEvalScores
+    from remitwatch.extraction import source_hash
+    from remitwatch.verifier.models import VERIFIER_VERSION, Finding, VerifierResult
+
+    golden_review = golden_review or {}
+    seen: dict = {"route": [], "match": [], "queued": []}
+
+    def route_case(claim_id, extraction, page, ref, context, queue):
+        seen["route"].append((claim_id, context, queue))
+        ids = sorted(set(golden_review.get(claim_id, [])))
+        verdict = VerifierResult(
+            claim_id=claim_id, source_sha256=source_hash(page), verifier_version=VERIFIER_VERSION,
+            status="review" if ids else "pass",
+            findings=[Finding(field="lines.1.paid_amount", rule_id=i, expected=None, found=None, source_span=None)
+                      for i in ids])
+        if ids:
+            seen["queued"].append(claim_id)
+            return verdict, None
+        claim = next(c for c in extraction.claims if c.reported_claim_id == claim_id)
+        return verdict, claim.result.remittance
+
+    real_match = pipeline.match_remittance
+
+    def match(remittance, ref):
+        seen["match"].append(remittance.claim_id)
+        return real_match(remittance, ref)
+
+    scores = eval_scores or VerifierEvalScores(mode1_caught=13, mode1_total=13, mode2_caught=14, mode2_total=14,
+                                               traps_passed=11, traps_total=11, failures=[])
+    monkeypatch.setattr(pipeline.routing, "route_case", route_case)
+    monkeypatch.setattr(pipeline.verifier_context, "load_claim_contexts", lambda d: {"CLM-0001": "ctx-CLM-0001"})
+    monkeypatch.setattr(pipeline.verifier_eval, "run_verifier_eval", lambda ref, **kw: scores)
+    monkeypatch.setattr(pipeline, "match_remittance", match)
+    return seen

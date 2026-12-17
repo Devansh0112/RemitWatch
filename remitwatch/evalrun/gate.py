@@ -78,3 +78,47 @@ def evaluate(result: RunResult) -> GateResult:
     if s.replay_missing:
         reasons.append(f"replay missing {s.replay_missing}")
     return GateResult(passed=not reasons, reasons=reasons)
+
+
+# ---------- VERIFIER GATE (Verifier PLAN section 7; BACKLOG section 5) ----------
+# GV1 golden 50/50 pass, 0 new false holds, GATE 1 PASS; GV3 every #1 and #2 case caught (>= 8 each);
+# GV4 every trap passes (>= 4); GV5 phi leaks 0, no scan error, cost 0. GV2 (live replay) is reported only,
+# GV6 (make test, docs, PR) is checked outside the run. None (not run) always fails.
+VERIFIER_MIN_CASES = {"1": 8, "2": 8, "trap": 4}
+
+
+def evaluate_verifier(result: RunResult) -> GateResult:
+    s = result.scores
+    reasons: list[str] = []
+    if s.verifier_golden_pass is None or s.verifier_golden_total is None or s.verifier_new_false_holds is None:
+        reasons.append("verifier not run")
+    else:
+        if s.verifier_golden_total != GATE_CASES or s.verifier_golden_pass != s.verifier_golden_total:
+            reasons.append(f"verifier golden pass {s.verifier_golden_pass}/{GATE_CASES}")
+        if s.verifier_new_false_holds != 0:
+            reasons.append(f"verifier new false holds {s.verifier_new_false_holds}")
+    ev = s.verifier_eval
+    if ev is None:
+        reasons.append("verifier eval not run")
+    else:
+        for label, done, total, minimum in (("#1 caught", ev.mode1_caught, ev.mode1_total, VERIFIER_MIN_CASES["1"]),
+                                            ("#2 caught", ev.mode2_caught, ev.mode2_total, VERIFIER_MIN_CASES["2"]),
+                                            ("traps passed", ev.traps_passed, ev.traps_total,
+                                             VERIFIER_MIN_CASES["trap"])):
+            if total < minimum:
+                reasons.append(f"verifier {label} {done}/{total} (< {minimum} cases)")
+            elif done != total:
+                reasons.append(f"verifier {label} {done}/{total}")
+    if not result.gate.passed:
+        reasons.append("GATE 1 not PASS")
+    if s.phi_leaks is None:
+        reasons.append("phi scan not run")
+    elif s.phi_leaks != 0:
+        reasons.append(f"phi leaks {s.phi_leaks}")
+    if s.phi_scan_error is not None:
+        reasons.append("phi scan error")
+    if result.cost_usd is None:
+        reasons.append("cost unsourced")
+    elif result.cost_usd != 0:
+        reasons.append(f"cost {result.cost_usd:.4f} != 0")
+    return GateResult(passed=not reasons, reasons=reasons)

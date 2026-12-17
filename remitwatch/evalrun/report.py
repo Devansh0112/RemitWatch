@@ -40,6 +40,25 @@ def stdout_lines(result: RunResult) -> list[str]:
         f"cost usd: {'unsourced' if result.cost_usd is None else f'{result.cost_usd:.4f}'}",
         f"trace file: {result.trace_file if result.trace_file is not None else 'none'}",
         gate_line(result),
+        *verifier_lines(result),
+    ]
+
+
+def _count(done: int | None, total: int | None) -> str:
+    return "not run" if done is None or total is None else f"{done}/{total}"
+
+
+def verifier_lines(result: RunResult) -> list[str]:
+    """BACKLOG V7-AC5: regex-checkable lines, then the VERIFIER GATE line. GATE 1's lines are unchanged."""
+    s, ev = result.scores, result.scores.verifier_eval
+    g = result.verifier_gate
+    return [
+        f"verifier golden pass: {_count(s.verifier_golden_pass, s.verifier_golden_total)}",
+        f"verifier new false holds: {'not run' if s.verifier_new_false_holds is None else s.verifier_new_false_holds}",
+        f"verifier #1 caught: {_count(*((ev.mode1_caught, ev.mode1_total) if ev else (None, None)))}",
+        f"verifier #2 caught: {_count(*((ev.mode2_caught, ev.mode2_total) if ev else (None, None)))}",
+        f"verifier traps passed: {_count(*((ev.traps_passed, ev.traps_total) if ev else (None, None)))}",
+        "VERIFIER GATE: PASS" if g.passed else f"VERIFIER GATE: FAIL ({'; '.join(g.reasons)})",
     ]
 
 
@@ -57,4 +76,6 @@ def render_latest_md(result: RunResult) -> str:
     head = [f"# Gate 1 eval: {result.run_id}", "", "```", *stdout_lines(result), "```", ""]
     if result.notes:
         head += [f"Notes: {result.notes}", ""]
+    # V6-AC9: each biller review with its rule ids and field paths (no values)
+    head += ["## Biller review", "", *([f"- {r}" for r in result.reviews] or ["- none"]), ""]
     return redact.redact_text("\n".join(head)) + render_findings(result.differences, result.wrong_values)
