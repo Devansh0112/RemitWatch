@@ -29,6 +29,7 @@ from remitwatch.evalrun import gate, metrics, report
 from remitwatch.evalrun import history
 from remitwatch.evalrun.clients import Clients, build_clients, wrap
 from remitwatch.evalrun.gate import GateResult
+from remitwatch.evalrun.verifier_eval import VerifierEvalScores
 from remitwatch.extraction import ExtractedRemittance, source_hash
 from remitwatch.extractor.llm_reader import LLMPageReader
 from remitwatch.extractor.readers import INSTRUCTIONS_VERSION as EXT
@@ -73,6 +74,11 @@ class StageScores(_Strict):
     replay_missing: int | None = None      # replay only: calls with no recording
     replay_allow_drift: bool = False       # replay only: drifted calls were replayed anyway (not gate-eligible)
     replay_ineligible: list[str] = []      # replay only: "recording truncated" / "recording partial"
+    # Verifier build (None = not run; a None never passes the VERIFIER GATE):
+    verifier_golden_pass: int | None = None       # golden cases whose VerifierResult is "pass"
+    verifier_golden_total: int | None = None      # golden cases verified
+    verifier_new_false_holds: int | None = None   # "review" although the extraction scores all right
+    verifier_eval: VerifierEvalScores | None = None   # evals/cases/verifier.json
 
 
 class RunResult(_Strict):

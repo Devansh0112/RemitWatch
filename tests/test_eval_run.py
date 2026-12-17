@@ -5,7 +5,7 @@ import pytest
 
 from remitwatch import redact
 from remitwatch.evalrun import clients as clients_mod
-from remitwatch.evalrun import pipeline
+from remitwatch.evalrun import history, pipeline
 from remitwatch.evalrun.clients import Clients, build_clients
 from remitwatch.evalrun.pipeline import run_pipeline
 from remitwatch.llm import guard, live
@@ -252,13 +252,13 @@ def test_finalize_writes_exactly_what_it_scanned(tmp_path, monkeypatch):
     trace.write_text('{"name": "eval.run"}\n')
     r = run_pipeline("fixture", out_dir=tmp_path / "o", explainer=seen["explainer"], trace_file=trace)
     hist = tmp_path / "h.csv"
-    hist.write_text("timestamp_utc,git_sha\nold,row\n")
+    hist.write_text(history.HISTORY_HEADER + "\nold,row\n")
     latest = tmp_path / "evals" / "latest.md"
     final = pipeline.finalize_run(r, latest_path=latest, history_path=hist)
     paths, texts = seen["scans"][-1]
     assert trace in paths
     assert texts == [latest.read_text(), hist.read_text()]
-    assert hist.read_text().startswith("timestamp_utc,git_sha\nold,row\n")
+    assert hist.read_text().startswith(history.HISTORY_HEADER + "\nold,row\n")
     assert final.gate.passed is True and "GATE 1: PASS" in latest.read_text()
     # latest.md's findings section is byte-equal to the scanned findings.md
     assert latest.read_text().endswith((tmp_path / "o" / r.run_id / "findings.md").read_text())
