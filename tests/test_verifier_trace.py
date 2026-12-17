@@ -68,7 +68,7 @@ def traced(tmp_path, monkeypatch):
     tracing.configure_tracing(path)
     calls = []
 
-    def fake_verify(extraction, *, claim_id, page, ref, context, rules=None):
+    def fake_verify(extraction, *, claim_id, page, ref, context, rules):  # no default: rules=None must be passed
         calls.append({"extraction": extraction, "claim_id": claim_id, "page": page, "ref": ref, "context": context,
                       "rules": rules})
         return fake_verify.result

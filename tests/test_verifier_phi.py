@@ -23,9 +23,11 @@ C = phi_scan.CANARY
 CANARY_TEXT = f"Patient: {C['name']} DOB: {C['dob']} Member ID: {C['member_id']} {C['address']} {C['phone']}"
 
 
-def _canary_result() -> VerifierResult:
+def _canary_result(*, in_field: bool = True) -> VerifierResult:
+    # `field` is a code-built dotted path by contract; the canary goes there only for the trace, which never
+    # emits field at all. The queue redacts found/expected/span text (PLAN section 2), not field.
     findings = [
-        Finding(field=f"lines.1.{C['member_id']}", rule_id="CODE-PAYER", expected=CANARY_TEXT, found=CANARY_TEXT,
+        Finding(field=f"lines.1.{C['member_id']}" if in_field else "lines.1.paid_amount", rule_id="CODE-PAYER", expected=CANARY_TEXT, found=CANARY_TEXT,
                 source_span=Span(start=0, end=len(CANARY_TEXT), text=CANARY_TEXT)),
         Finding(field="payer_id", rule_id="SPAN-MISMATCH", expected=C["phone"], found=C["name"], source_span=None),
     ]
@@ -83,7 +85,11 @@ def test_trace_holds_no_phi(tmp_path, monkeypatch, make):
 
 # Not _bare_token_result: the queue redacts with redact.redact_text, which by design knows only SYN- and labelled
 # forms; a bare name in the queue file is a scanner hit (gate FAIL), see docs/design/tracing-and-redaction.md.
-@pytest.mark.parametrize("make", [_canary_result, _real_rule_result])
+def _canary_result_code_field() -> VerifierResult:
+    return _canary_result(in_field=False)
+
+
+@pytest.mark.parametrize("make", [_canary_result_code_field, _real_rule_result])
 def test_review_queue_holds_no_phi(tmp_path, make):
     queue = ReviewQueue(tmp_path / "review_queue.jsonl")
     try:

@@ -49,7 +49,7 @@ def traced_verify(extraction: ExtractionResult, *, claim_id: str, page: str, ref
     An exception escaping core.verify is recorded on the span (redacted type and message) and re-raised.
     """
     with tracing.span(SPAN_NAME, claim_id=claim_id, stage=STAGE) as handle:
-        result = core.verify(extraction, claim_id=claim_id, page=page, ref=ref, context=context)
+        result = core.verify(extraction, claim_id=claim_id, page=page, ref=ref, context=context, rules=None)  # REGISTRY
         handle.set(**span_attributes(result, rules_run=_rules_run(result),
                                      instructions_version=extraction.audit.instructions_version))
     return result
