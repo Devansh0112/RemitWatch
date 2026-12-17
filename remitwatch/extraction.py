@@ -243,14 +243,14 @@ def line_or_review(data: dict) -> ExtractedRemitLine | LineInReview:
         return LineInReview(line_number=data["line_number"], problems=_problems(exc))
 
 
-class VerificationResult(_Strict):
+class AssemblyResult(_Strict):
     remittance: ExtractedRemittance | None
     header_problems: list[str] = Field(default_factory=list)
 
 
-def apply_verification(extracted: ExtractedRemittance, source: str) -> VerificationResult:
+def apply_verification(extracted: ExtractedRemittance, source: str) -> AssemblyResult:
     if source_hash(source) != extracted.source_sha256:
-        return VerificationResult(
+        return AssemblyResult(
             remittance=None, header_problems=["source_sha256: does not match source"]
         )
     header_problems = [
@@ -259,7 +259,7 @@ def apply_verification(extracted: ExtractedRemittance, source: str) -> Verificat
         if path.split(".")[0] != "lines"
     ]
     if header_problems:
-        return VerificationResult(remittance=None, header_problems=header_problems)
+        return AssemblyResult(remittance=None, header_problems=header_problems)
     ready: list[ExtractedRemitLine] = []
     in_review = list(extracted.lines_in_review)
     for line in extracted.lines:
@@ -274,7 +274,7 @@ def apply_verification(extracted: ExtractedRemittance, source: str) -> Verificat
         else:
             ready.append(line)
     in_review.sort(key=lambda r: r.line_number)
-    return VerificationResult(
+    return AssemblyResult(
         remittance=extracted.model_copy(update={"lines": ready, "lines_in_review": in_review})
     )
 
@@ -291,7 +291,7 @@ def _identify(data: object) -> tuple[int | None, str | None]:
         return None, f"line_number: {exc.errors()[0]['msg']}"
 
 
-def assemble(header: dict, lines: list[dict], source: str) -> VerificationResult:
+def assemble(header: dict, lines: list[dict], source: str) -> AssemblyResult:
     """Extraction service entry point. Span proofs only; never raises on bad lines."""
     ready: list[ExtractedRemitLine] = []
     in_review: list[LineInReview] = []
@@ -332,7 +332,7 @@ def assemble(header: dict, lines: list[dict], source: str) -> VerificationResult
                 continue
             header_problems += _problems_of(e)
     if header_problems:
-        return VerificationResult(remittance=None, header_problems=header_problems)
+        return AssemblyResult(remittance=None, header_problems=header_problems)
     return apply_verification(extracted, source)
 
 

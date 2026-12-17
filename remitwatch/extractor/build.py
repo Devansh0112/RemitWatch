@@ -9,7 +9,7 @@ proofs are ever produced here.
 
 from __future__ import annotations
 
-from remitwatch.extraction import VerificationResult, assemble
+from remitwatch.extraction import AssemblyResult, assemble
 from remitwatch.extractor.locate import find_quote
 from remitwatch.extractor.reply import QuotedValue, ReplyClaim, ReplyLine
 from remitwatch.extractor.values import Kind, agrees, parse_date, parse_money
@@ -72,7 +72,7 @@ def _line_input(n: int, line: ReplyLine, source: str) -> tuple[dict, list[str]]:
     return data, notes
 
 
-def build_and_assemble(claim: ReplyClaim, source: str, ref: ReferenceData) -> VerificationResult:
+def build_and_assemble(claim: ReplyClaim, source: str, ref: ReferenceData) -> AssemblyResult:
     header: dict = {}
     header_notes: list[str] = []
     for field, kind in (("claim_id", "text"), ("remit_date", "date")):
@@ -110,7 +110,7 @@ def build_and_assemble(claim: ReplyClaim, source: str, ref: ReferenceData) -> Ve
 
     result = assemble(header, lines, source)
     if header_notes:
-        return VerificationResult(remittance=None, header_problems=header_notes + result.header_problems)
+        return AssemblyResult(remittance=None, header_problems=header_notes + result.header_problems)
     if result.remittance is None:
         return result
     in_review = [

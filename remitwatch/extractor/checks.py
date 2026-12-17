@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
-from remitwatch.extraction import ExtractedRemitLine, LineInReview, VerificationResult
+from remitwatch.extraction import ExtractedRemitLine, LineInReview, AssemblyResult
 from remitwatch.extractor.locate import find_quote
 from remitwatch.extractor.reply import QuotedValue, ReplyClaim
 from remitwatch.extractor.values import agrees, parse_money
@@ -40,7 +40,7 @@ def _line_problems(line: ExtractedRemitLine, ref: ReferenceData, on) -> list[str
     return problems
 
 
-def check_lines(result: VerificationResult, ref: ReferenceData) -> VerificationResult:
+def check_lines(result: AssemblyResult, ref: ReferenceData) -> AssemblyResult:
     remit = result.remittance
     if remit is None:
         return result

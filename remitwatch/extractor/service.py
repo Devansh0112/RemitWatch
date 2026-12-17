@@ -10,7 +10,7 @@ from collections import Counter
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from remitwatch.extraction import VerificationResult, source_hash
+from remitwatch.extraction import AssemblyResult, source_hash
 from remitwatch.extractor.build import build_and_assemble
 from remitwatch.extractor.checks import check_lines, check_totals
 from remitwatch.extractor.locate import label_lines
@@ -25,7 +25,7 @@ class _Out(BaseModel):
 
 class ClaimResult(_Out):
     reported_claim_id: str | None
-    result: VerificationResult
+    result: AssemblyResult
     totals_checked: bool
 
 
@@ -75,7 +75,7 @@ def extract(source: str, reader: PageReader, ref: ReferenceData) -> ExtractionRe
     for claim in reply.claims:
         cid = claim.claim_id.value
         if seen[cid] > 1:
-            result = VerificationResult(
+            result = AssemblyResult(
                 remittance=None,
                 header_problems=[f"claim_id: {cid} is reported more than once on this page"],
             )
@@ -84,7 +84,7 @@ def extract(source: str, reader: PageReader, ref: ReferenceData) -> ExtractionRe
         result = build_and_assemble(claim, source, ref)
         checked, problem = check_totals(claim, source)
         if problem:
-            result = VerificationResult(
+            result = AssemblyResult(
                 remittance=None, header_problems=[*result.header_problems, problem]
             )
         else:
