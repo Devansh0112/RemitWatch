@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 HISTORY_HEADER = (
     "timestamp_utc,git_sha,git_dirty,subject,mode,model,cases,field_accuracy,extraction_wrong_passed,"
     "extraction_wrong_blank,extraction_held_share,match_accuracy_claims,match_accuracy_lines,"
-    "explain_pass_rate,phi_leaks,runaway_pass,cost_usd,notes"
+    "explain_pass_rate,phi_leaks,runaway_pass,cost_usd,notes,"
+    "verifier_golden_pass,verifier_catch_rate,verifier_trap_pass,verifier_new_false_holds"
 )
 COLUMNS = HISTORY_HEADER.split(",")
 ROOT = Path(__file__).resolve().parents[2]
@@ -60,6 +61,11 @@ def build_row(result: RunResult) -> dict[str, str]:
         "runaway_pass": _f(s.runaway_pass),
         "cost_usd": "" if result.cost_usd is None else f"{result.cost_usd:.4f}",
         "notes": result.notes,
+        # Verifier eval (OD5): int count / 4dp / 4dp / int; blank until verifier/eval wires them in.
+        "verifier_golden_pass": "",
+        "verifier_catch_rate": "",
+        "verifier_trap_pass": "",
+        "verifier_new_false_holds": "",
     }
 
 

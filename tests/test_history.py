@@ -9,9 +9,15 @@ from tests.eval_fixtures import make_result
 ROOT = Path(__file__).resolve().parent.parent
 
 
+VERIFIER_COLUMNS = ["verifier_golden_pass", "verifier_catch_rate", "verifier_trap_pass", "verifier_new_false_holds"]
+
+
 def test_header_exact():
     assert HISTORY_HEADER.split(",")[3] == "subject"
-    assert (ROOT / "evals" / "history.csv").read_text().splitlines()[0] == HISTORY_HEADER
+    assert HISTORY_HEADER.split(",")[-4:] == VERIFIER_COLUMNS
+    # Line 1 of evals/history.csv is migrated once on verifier/eval (OD5); until then it is the Gate 1 header.
+    line1 = (ROOT / "evals" / "history.csv").read_text().splitlines()[0]
+    assert line1 in (HISTORY_HEADER, ",".join(HISTORY_HEADER.split(",")[:-4]))
 
 
 def test_append_one_row_header_once(tmp_path):
@@ -40,6 +46,11 @@ def test_fixture_row_values(tmp_path):
     assert row["timestamp_utc"].endswith("Z")
     with open(tmp_path / "h.csv", newline="") as f:
         assert list(csv.DictReader(f))[0] == row
+
+
+def test_verifier_columns_blank_until_wired(tmp_path):
+    row = append_row(tmp_path / "h.csv", make_result())
+    assert [row[k] for k in VERIFIER_COLUMNS] == ["", "", "", ""]
 
 
 def test_blank_only_for_stage_not_run(tmp_path):

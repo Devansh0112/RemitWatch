@@ -143,7 +143,8 @@ def test_history_header_exact():
     assert history.HISTORY_HEADER == (
         "timestamp_utc,git_sha,git_dirty,subject,mode,model,cases,field_accuracy,extraction_wrong_passed,"
         "extraction_wrong_blank,extraction_held_share,match_accuracy_claims,match_accuracy_lines,"
-        "explain_pass_rate,phi_leaks,runaway_pass,cost_usd,notes"
+        "explain_pass_rate,phi_leaks,runaway_pass,cost_usd,notes,"
+        "verifier_golden_pass,verifier_catch_rate,verifier_trap_pass,verifier_new_false_holds"
     )
 
 
