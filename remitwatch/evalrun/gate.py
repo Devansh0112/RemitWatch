@@ -82,8 +82,9 @@ def evaluate(result: RunResult) -> GateResult:
 
 # ---------- VERIFIER GATE (Verifier PLAN section 7; BACKLOG section 5) ----------
 # GV1 golden 50/50 pass, 0 new false holds, GATE 1 PASS; GV3 every #1 and #2 case caught (>= 8 each);
-# GV4 every trap passes (>= 4); GV5 phi leaks 0, no scan error, cost 0. GV2 (live replay) is reported only,
-# GV6 (make test, docs, PR) is checked outside the run. None (not run) always fails.
+# GV4 every trap passes (>= 4); GV5 phi leaks 0, no scan error, cost 0. GV2 (live recording replay): the same
+# checks with drift 0, while GATE 1's replay verdict is reported, not required (OD8). GV6 (make test, docs, PR)
+# is checked outside the run. None (not run) always fails.
 VERIFIER_MIN_CASES = {"1": 8, "2": 8, "trap": 4}
 
 
@@ -109,8 +110,13 @@ def evaluate_verifier(result: RunResult) -> GateResult:
                 reasons.append(f"verifier {label} {done}/{total} (< {minimum} cases)")
             elif done != total:
                 reasons.append(f"verifier {label} {done}/{total}")
-    if not result.gate.passed:
+    if result.mode == "fixture" and not result.gate.passed:   # GV1: GATE 1 (fixture) still PASS
         reasons.append("GATE 1 not PASS")
+    if result.mode == "replay":  # GV2 (reported, OD8): the replay must not drift; GATE 1 replay is reported only
+        if s.replay_allow_drift:
+            reasons.append("not gate-eligible (--allow-drift)")
+        elif s.replay_drift:
+            reasons.append(f"replay drift {s.replay_drift}")
     if s.phi_leaks is None:
         reasons.append("phi scan not run")
     elif s.phi_leaks != 0:

@@ -132,3 +132,12 @@ def test_verifier_gate_needs_zero_cost():
 def test_gate1_thresholds_untouched_by_verifier():
     # a failing verifier never changes GATE 1
     assert gate.evaluate(_vres(verifier_golden_pass=0, verifier_eval=_ev(m1=(0, 13)))).passed is True
+
+
+def test_verifier_gate_on_replay_reports_gate1_and_needs_no_drift():
+    from remitwatch.evalrun.gate import GateResult
+
+    base = _vres().model_copy(update={"mode": "replay", "gate": GateResult(passed=False, reasons=["replay missing 1"])})
+    assert gate.evaluate_verifier(base).passed is True
+    drift = base.model_copy(update={"scores": base.scores.model_copy(update={"replay_drift": 2})})
+    assert gate.evaluate_verifier(drift).reasons == ["replay drift 2"]
