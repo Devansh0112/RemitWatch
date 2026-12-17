@@ -268,7 +268,7 @@ def test_pass_rule_subset_and_superset():
                "H2": ["SPAN-MISMATCH"],                     # expected id missing
                "H4": ["CODE-CARC", "R-BALANCE"],            # extra id not allowed
                "W1": [*w1.expected_rule_ids, *w1.allowed_extra_rule_ids],  # every allowed extra is fine
-               "W3": ["R-ORDER", "R-SWAP"],                 # both for one defect
+               "W3": ["R-ORDER", "R-SWAP"],                 # both for one defect (R-SWAP is not allowed)
                "T1": ["CODE-CARC"]}                         # trap held
     scores = ve.run_verifier_eval(REF, contexts=golden_contexts(), verify=_fake(answers))
     failed = {f.split(":", 1)[0] for f in scores.failures}

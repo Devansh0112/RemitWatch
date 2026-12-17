@@ -6,8 +6,9 @@ declared mutation. Pipeline per case: oracle reply -> mutate -> extract(page', <
 mutated JSON>, ref) -> optional post-assembly op (shift_span) -> verify. No LLM, no reader client, no network.
 
 Pass rule (BACKLOG V7-AC3): a #1/#2 case passes iff status == "review" and
-expected_rule_ids <= rule ids <= expected_rule_ids | allowed_extra_rule_ids (and, for #2, never both R-SWAP
-and R-ORDER); a trap passes iff status == "pass". Outcomes carry rule ids only, never values or quotes.
+expected_rule_ids <= rule ids <= expected_rule_ids | allowed_extra_rule_ids; a trap passes iff status == "pass".
+(No #2 case allows both swap and order ids, so the subset rule also fails a case where both fire; rule-id
+literals live only in the verifier package, its tests, the case file and docs.) Outcomes carry rule ids only.
 """
 
 from __future__ import annotations
@@ -364,8 +365,6 @@ def judge(case: EvalCase, verdict: VerifierResult) -> tuple[bool, str | None]:
         return False, f"missing {sorted(expected - set(ids))} (got {ids})"
     if not set(ids) <= allowed:
         return False, f"unexpected {sorted(set(ids) - allowed)} (got {ids})"
-    if case.failure_mode == "2" and {"R-SWAP", "R-ORDER"} <= set(ids):
-        return False, "R-SWAP and R-ORDER both fired for one defect"
     return True, None
 
 
