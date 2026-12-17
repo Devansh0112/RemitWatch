@@ -2,6 +2,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from remitwatch.eval.score import format_report, score_page, summarize
 from remitwatch.extractor import extract
 from remitwatch.extractor.reply import ModelReply, Quote, QuotedValue
@@ -9,6 +11,9 @@ from remitwatch.reference import load_reference_data
 from tests.oracle_fixtures import claim_ids, oracle, page
 
 REF = load_reference_data()
+# verifier/grounding: extraction no longer holds on rules (PLAN section 1); these holds come back when verifier/eval
+# passes score_page(held=verdict.status == "review") (OD2). strict: the marker must be removed at integration.
+_HOLD_MOVED = pytest.mark.xfail(strict=True, reason="hold moved to the verifier; verifier/eval wires score_page(held=)")
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -35,6 +40,7 @@ def test_oracle_run_scores_all_right():
     assert (report.wrong_passed, report.wrong_blank, report.held_share) == (0, 0, 0.0)
 
 
+@_HOLD_MOVED
 def test_wrong_value_caught_by_balance():
     claim = oracle("CLM-0001")
     line = claim.lines[0]
@@ -56,6 +62,7 @@ def test_wrong_value_that_passed():
     assert {o.field for o in report.wrong_values} == {"cpt"}
 
 
+@_HOLD_MOVED
 def test_adjustment_from_another_line_is_held_not_passed():
     claim = oracle("CLM-0001")
     pr = claim.lines[0].adjustments[1].group_code
@@ -81,6 +88,7 @@ def test_printed_value_where_blank_expected_is_wrong():
     assert _by(_score("CLM-0019", claim), "allowed_amount", 1) == ["wrong"]
 
 
+@_HOLD_MOVED
 def test_line_in_review_is_held():
     claim = oracle("CLM-0008")
     claim.lines[1].adjustments = []
@@ -89,6 +97,7 @@ def test_line_in_review_is_held():
     assert _by(outcomes, "paid_amount", 1) == ["right"]
 
 
+@_HOLD_MOVED
 def test_dropped_line_is_held():
     claim = oracle("CLM-0008")
     claim.lines = claim.lines[:1]
@@ -115,6 +124,7 @@ def test_run_accuracy_oracle_script():
     assert "Wrong values that passed every check: 0" in out
 
 
+@_HOLD_MOVED
 def test_extra_claim_on_page_is_wrong():
     claim = oracle("CLM-0001")
     other = oracle("CLM-0001")
