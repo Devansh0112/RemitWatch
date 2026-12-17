@@ -15,7 +15,7 @@ from remitwatch.extractor.build import build_and_assemble
 from remitwatch.extractor.checks import check_lines, check_totals
 from remitwatch.extractor.locate import label_lines
 from remitwatch.extractor.readers import INSTRUCTIONS_VERSION, PageReader, ReaderError
-from remitwatch.extractor.reply import ModelReply
+from remitwatch.extractor.reply import ModelReply, ReplyClaim
 from remitwatch.reference import ReferenceData
 
 
@@ -26,7 +26,8 @@ class _Out(BaseModel):
 class ClaimResult(_Out):
     reported_claim_id: str | None
     result: AssemblyResult
-    totals_checked: bool
+    totals_checked: bool = False  # legacy: saved runs still load (extra="forbid")
+    reply: ReplyClaim | None = None  # the model's claim before anything is dropped; the verifier reads it
 
 
 class AuditRecord(_Out):
@@ -79,7 +80,7 @@ def extract(source: str, reader: PageReader, ref: ReferenceData) -> ExtractionRe
                 remittance=None,
                 header_problems=[f"claim_id: {cid} is reported more than once on this page"],
             )
-            claims.append(ClaimResult(reported_claim_id=cid, result=result, totals_checked=False))
+            claims.append(ClaimResult(reported_claim_id=cid, result=result, totals_checked=False, reply=claim))
             continue
         result = build_and_assemble(claim, source, ref)
         checked, problem = check_totals(claim, source)
@@ -90,6 +91,8 @@ def extract(source: str, reader: PageReader, ref: ReferenceData) -> ExtractionRe
         else:
             result = check_lines(result, ref)
         claims.append(
-            ClaimResult(reported_claim_id=claim.claim_id.value, result=result, totals_checked=checked)
+            ClaimResult(
+                reported_claim_id=claim.claim_id.value, result=result, totals_checked=checked, reply=claim
+            )
         )
     return ExtractionResult(claims=claims, audit=AuditRecord(**audit))
