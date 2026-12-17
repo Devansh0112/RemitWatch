@@ -37,6 +37,13 @@ class RarcInfo(_Strict):
     valid_to: date | None = None
 
 
+class GroupCodeInfo(_Strict):
+    code: str
+    label: str
+    valid_from: date | None = None
+    valid_to: date | None = None
+
+
 class PayerInfo(_Strict):
     payer_id: str
     names: list[str] = Field(min_length=1)
@@ -128,8 +135,15 @@ class ReferenceData:
         except KeyError:
             raise UnknownCode(f"unknown payer name {name!r}") from None
 
+    def group_code(self, code: str, *, on: date) -> GroupCodeInfo:
+        raise NotImplementedError("reference/group_code")
+
     @property
-    def versions(self) -> dict[str, str]:
+    def group_codes_version(self) -> str:
+        raise NotImplementedError("reference/group_code")
+
+    @property
+    def versions(self) -> dict[str, str]:  # unchanged: feeds MatchResult.table_versions (recorded explain requests)
         return {
             "carc": self._carc_table.version,
             "rarc": self._rarc_table.version,
