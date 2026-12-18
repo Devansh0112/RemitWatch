@@ -3,7 +3,7 @@
 In memory plus a JSON-lines file at `path`, like the proposal store (D10). Each entry is keyed by
 idempotency_key = sha256(claim_id|source_sha256|verifier_version|",".join(sorted(rule_ids))) with the rule ids
 unique, so storing the same result twice keeps one entry, also across runs that reuse the file (non-negotiable 4).
-found/expected/span text go through redact.redact_text before anything is written (non-negotiable 5).
+field/found/expected/span text go through redact.redact_text before anything is written (non-negotiable 5).
 Nothing here approves, resolves or acts on an entry.
 """
 
@@ -35,7 +35,7 @@ def _safe(f: Finding) -> dict:
     if f.source_span is not None:  # offsets kept, text redacted (so not re-validated as a Span)
         span = {"kind": "span", "start": f.source_span.start, "end": f.source_span.end,
                 "text": redact.redact_text(f.source_span.text)}
-    return {"field": f.field, "rule_id": f.rule_id, "expected": _text(f.expected), "found": _text(f.found),
+    return {"field": _text(f.field), "rule_id": f.rule_id, "expected": _text(f.expected), "found": _text(f.found),
             "source_span": span}
 
 

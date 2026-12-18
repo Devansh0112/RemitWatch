@@ -108,6 +108,15 @@ def test_found_expected_and_span_text_are_redacted(tmp_path):
     assert by_rule["SCHEMA"]["found"] == "quote '[NAME]' not found on L07"
 
 
+def test_finding_field_is_redacted(tmp_path):  # B->C BLOCKING 1: a SCHEMA field comes from problem text
+    q = ReviewQueue(tmp_path / "q.jsonl")
+    q.add(_review(_finding("SCHEMA", f"lines.1.{NAME}", found="bad", expected=None)))
+    text = q.path.read_text(encoding="utf-8")
+    assert NAME not in text and "Larsen" not in text
+    (f,) = json.loads(text)["findings"]
+    assert f["field"] == "lines.1.[NAME]"
+
+
 # ---------- route_case ----------
 
 class _Fixed:

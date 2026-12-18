@@ -31,7 +31,7 @@ deterministic `VerifierResult` that routes the whole remittance to matching or t
 - **Coverage context** (`verifier/context.py`) keeps service date and (payer_id, start, end) only. A claim whose
   patient is missing has no context, so R-COVERAGE reports `no coverage record`.
 - **Review queue** keys on unique sorted rule ids, reloads its file so a rerun adds nothing, refuses pass results,
-  and redacts found/expected/span text with `redact_text` before writing (span offsets kept, text redacted).
+  and redacts field/found/expected/span text with `redact_text` before writing (span offsets kept, text redacted).
 - **Routing** calls `trace.traced_verify` so the `verify_checks` span opens in one place; review returns no
   remittance, so matching and the explainer never see it.
 

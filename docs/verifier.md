@@ -44,7 +44,7 @@ R-SWAP reads only (allowed, billed) and R-ORDER reads paid against allowed, or a
 
 ## Contract and trade-offs
 
-`VerifierResult{claim_id, source_sha256, verifier_version, status, findings}`; status is `pass` iff there are no findings, which are deduped and sorted by (field, rule_id, found). A finding carries `expected`, `found` (extracted text as is) and the located span or null. Same input gives byte-identical JSON. Queue entries are keyed by sha256(claim_id | source_sha256 | verifier_version | sorted rule ids), so a retry stores one entry; found, expected and span text are redacted first.
+`VerifierResult{claim_id, source_sha256, verifier_version, status, findings}`; status is `pass` iff there are no findings, which are deduped and sorted by (field, rule_id, found). A finding carries `expected`, `found` (extracted text as is) and the located span or null. Same input gives byte-identical JSON. Queue entries are keyed by sha256(claim_id | source_sha256 | verifier_version | sorted rule ids), so a retry stores one entry; field, found, expected and span text are redacted first.
 
 Trade-offs: whole-remittance review (OD1) puts more items in review than per-line holds, in exchange for one simple route. Coverage uses the claim record's service date (OD3), not a date read from the page, so extraction and the $0 recordings are unchanged. Rejected: a model judging matches (non-negotiable 1), per-line review, and keeping the checks in extraction next to new ones (two implementations per rule).
 
