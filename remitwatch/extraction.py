@@ -70,6 +70,23 @@ class Span(_Strict):
     def verify(self, source: str) -> bool:
         return source[self.start:self.end] == self.text
 
+    def signed_in(self, source: str) -> bool:
+        """True if source prints the amount at this span as negative, with the sign outside the span.
+
+        find_quote's whole-token check does not treat "-" or "(" as part of a token (that is how CO-45 splits),
+        so "25.00" is found inside "-25.00", "25.00-" and "(25.00)". Signed forms: a "-" right before the amount
+        (a "$" may sit between) that is not glued to a letter or digit (CO-45 is not a sign); a "-" right after
+        it; or "(" before and ")" after. Used by SPAN-MISMATCH and R-TOTALS (C->A review #1).
+        """
+        before = self.start - 1
+        if before >= 0 and source[before] == "$":
+            before -= 1
+        prev = source[before] if before >= 0 else ""
+        after = source[self.end] if self.end < len(source) else ""
+        if prev == "-" and not (before >= 1 and source[before - 1].isalnum()):
+            return True
+        return after == "-" or (prev == "(" and after == ")")
+
 
 class ReviewerEntry(_Strict):
     kind: Literal["reviewer"] = "reviewer"

@@ -237,12 +237,7 @@ def test_signed_value_quoting_its_sign_is_fine():
     ("x -$25.00", "25.00", True), ("x $-25.00", "25.00", True), ("x ($25.00)", "25.00", True),
     ("PR-3 25.00", "25.00", False), ("CO-45 58.00", "45", False), ("x $25.00", "25.00", False),
     ("x (25.00", "25.00", False), ("-25.00", "-25.00", False), ("25.00", "25.00", False)])
-def test_signed_on_page(text, target, signed):
+def test_span_signed_in(text, target, signed):
     start = text.index(target)
-    span = Span(start=start, end=start + len(target), text=target)
-    assert spans.signed_on_page(text, span) is signed
-
-
-def test_signed_on_page_none_span_is_false():
-    assert spans.signed_on_page("x -25.00", None) is False
+    assert Span(start=start, end=start + len(target), text=target).signed_in(text) is signed
 
