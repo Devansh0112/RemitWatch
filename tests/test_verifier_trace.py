@@ -141,3 +141,14 @@ def test_tracing_disabled_still_returns_the_verdict(monkeypatch):
     result = _result()
     monkeypatch.setattr(core, "verify", lambda *a, **k: result)
     assert trace.traced_verify(_extraction(), claim_id="CLM-0001", page="P", ref=None, context=None) is result
+
+
+def test_trace_imports_extraction_service_for_annotations_only():
+    # C->A review #7 (BACKLOG V1-2 AC3): the type is needed only in an annotation, so the import sits under
+    # `if TYPE_CHECKING:` and is never executed. core.py/routing.py need it for the PLAN contract signature.
+    import ast
+    from pathlib import Path
+
+    tree = ast.parse((Path(__file__).resolve().parent.parent / "remitwatch/verifier/trace.py").read_text())
+    runtime = {n.module for n in tree.body if isinstance(n, ast.ImportFrom)}
+    assert "remitwatch.extractor.service" not in runtime

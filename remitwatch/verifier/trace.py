@@ -7,12 +7,16 @@ tracing.SpanHandle.set and the JSONL exporter still redact every string twice; t
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from remitwatch import tracing
-from remitwatch.extractor.service import ExtractionResult
 from remitwatch.reference import ReferenceData
 from remitwatch.verifier import core
 from remitwatch.verifier.models import ClaimContext, VerifierResult
 from remitwatch.verifier.registry import REGISTRY
+
+if TYPE_CHECKING:  # annotation only: BACKLOG V1-2 AC3 (C->A review #7)
+    from remitwatch.extractor.service import ExtractionResult
 
 SPAN_ATTRS = frozenset({"claim_id", "stage", "status", "source_sha256", "instructions_version", "verifier_version",
                         "findings_count", "rule_ids", "rules_run"})
