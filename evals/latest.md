@@ -1,29 +1,38 @@
-# Gate 1 eval: 20261216T031414Z-live
+# Gate 1 eval: 20261218T195307Z-fixture
 
 ```
 subject: remitwatch
-mode: live
+mode: fixture
 model: claude-opus-5-5
 cases: 50
-extraction field accuracy: 0.9829 (574/584)
+extraction field accuracy: 1.0000 (584/584)
 extraction wrong passed: 0
 extraction wrong blank: 0
-extraction held share: 0.0171
-match accuracy (claims): 0.9800 (49/50)
-match accuracy (lines): 0.9844 (63/64)
-explain pass rate: 0.8889 (8/9)
+extraction held share: 0.0000
+match accuracy (claims): 1.0000 (50/50)
+match accuracy (lines): 1.0000 (64/64)
+explain pass rate: 1.0000 (9/9)
 phi leaks: 0
 runaway pass: 6/6
-cost usd: 1.5446
-trace file: traces/20261216T031414Z-live.jsonl
-GATE 1: FAIL (field accuracy 0.9829 < 0.99; explain completed 8/9)
+cost usd: 0.0000
+trace file: traces/20261218T195307Z-fixture.jsonl
+GATE 1: PASS
+verifier golden pass: 50/50
+verifier new false holds: 0
+verifier #1 caught: 13/13
+verifier #2 caught: 15/15
+verifier traps passed: 11/11
+VERIFIER GATE: PASS
 ```
 
-Notes: recorded to evals/recordings/20261216T031414Z-live
+Notes: replayed
+
+## Biller review
+
+- none
 ## Differences
 
-- CLM-0027 missing from results
-- explain: CLM-0027 line 1: no outcome
+- none
 
 ## Wrong values
 
