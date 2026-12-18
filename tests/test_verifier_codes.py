@@ -98,16 +98,41 @@ def test_unknown_payer():
     assert f.source_span is not None and f.source_span.text == "NORTHWIND"
 
 
-def test_codes_skip_when_remit_date_unreadable_but_payer_is_still_checked():
+def test_unknown_codes_still_reported_when_remit_date_unreadable():
+    # C->A review #4: with no readable remit date, a code that is in no row of the table on any date is still
+    # reported (expected has no date); a code the table knows is not judged (its window needs the date).
     claim = oracle("CLM-0001")
     claim.remit_date.value = "11/03/2025"  # not ISO: remit_date None, SPAN-MISMATCH reports it
     claim.lines[0].adjustments[0].carc.value = "1977"
+    claim.lines[0].adjustments[1].group_code.value = "XX"
     claim.payer_name.value = "NOBODY"
     inp = rule_input(claim, page("CLM-0001"), ref=REF)
     assert inp.remit_date is None
-    assert codes.code_carc(inp) == codes.code_rarc(inp) == codes.code_group(inp) == []
+    (carc,) = codes.code_carc(inp)
+    assert (carc.field, carc.found) == ("lines.1.adjustments.0.carc", "1977")
+    assert carc.expected == f"code in carc version {REF.versions['carc']}"
+    (group,) = codes.code_group(inp)
+    assert (group.field, group.found) == ("lines.1.adjustments.1.group_code", "XX")
+    assert group.expected == f"code in group_codes version {REF.group_codes_version}"
+    assert codes.code_rarc(inp) == []  # CLM-0001 has no RARC
     (f,) = codes.code_payer(inp)
     assert f.expected == "code in payers version 2026-12-14"
+
+
+def test_unknown_rarc_reported_when_remit_date_unreadable():
+    claim = oracle("CLM-0019")
+    claim.remit_date.value = "not a date"
+    claim.lines[0].rarcs[0].value = "ZZ999"
+    (f,) = codes.code_rarc(rule_input(claim, page("CLM-0019"), ref=REF))
+    assert (f.field, f.found) == ("lines.1.rarcs.0", "ZZ999")
+
+
+def test_known_codes_not_judged_without_remit_date():
+    for cid in ("CLM-0001", "CLM-0019"):
+        claim = oracle(cid)
+        claim.remit_date.value = "not a date"
+        inp = rule_input(claim, page(cid), ref=REF)
+        assert codes.code_carc(inp) == codes.code_rarc(inp) == codes.code_group(inp) == []
 
 
 def test_no_reply_gives_nothing():

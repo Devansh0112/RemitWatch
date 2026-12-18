@@ -156,6 +156,14 @@ class ReferenceData:
             raise UnknownCode(f"group code {code} is not valid on {on}")
         return row
 
+    def knows(self, table: str, code: str) -> bool:
+        """Is code a row of the carc, rarc or group_codes table on ANY date (exact, no window).
+
+        For when the remit date is unreadable: a code absent from every row is unknown whatever the date.
+        """
+        rows = {"carc": self._carc, "rarc": self._rarc, "group_codes": self._group}[table]
+        return code in rows
+
     @property
     def group_codes_version(self) -> str:  # separate from `versions` on purpose (see versions below)
         return "none" if self._group_table is None else self._group_table.version

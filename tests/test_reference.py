@@ -140,3 +140,9 @@ def test_group_code_literal_and_table_agree():
 
     raw = json.loads(resources.files("remitwatch.refdata").joinpath("group_codes.json").read_text())
     assert set(get_args(GroupCode)) == {r.code for r in GroupCodeTable.model_validate(raw).rows}
+
+
+def test_knows_is_exact_and_dateless():
+    ref = load_reference_data()
+    assert ref.knows("carc", "45") and ref.knows("group_codes", "CO")
+    assert not ref.knows("carc", "1977") and not ref.knows("group_codes", "co") and not ref.knows("rarc", "ZZ999")
