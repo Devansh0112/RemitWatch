@@ -21,18 +21,22 @@ def test_header_exact():
     assert (ROOT / "evals" / "history.csv").read_text().splitlines()[0] == HISTORY_HEADER
 
 
-def _main_history() -> bytes:
-    out = subprocess.run(["git", "show", "main:evals/history.csv"], cwd=ROOT, capture_output=True)
+PRE_MIGRATION = "0dc6006"  # main before verifier/eval migrated line 1 (OD5); a fixed commit, not a moving branch
+
+
+def _pre_migration_history() -> bytes:
+    out = subprocess.run(["git", "show", f"{PRE_MIGRATION}:evals/history.csv"], cwd=ROOT, capture_output=True)
     if out.returncode != 0:
-        pytest.skip("branch main is not available in this checkout")
+        pytest.skip(f"commit {PRE_MIGRATION} is not available in this checkout")
     return out.stdout
 
 
 def test_migration_is_header_only():
-    # OD5: only line 1 changes; every data row stays byte-identical to main (lines 2..n).
-    old, new = _main_history(), (ROOT / "evals" / "history.csv").read_bytes()
-    assert old.split(b"\n", 1)[1] == new.split(b"\n", 1)[1]
-    assert old.split(b"\n", 1)[0].decode() == ",".join(HISTORY_HEADER.split(",")[:-4])
+    # OD5: only line 1 changes; every pre-migration data row stays byte-identical (a prefix: later rows may follow).
+    old, new = _pre_migration_history(), (ROOT / "evals" / "history.csv").read_bytes()
+    old_header, old_rows = old.split(b"\n", 1)
+    assert new.split(b"\n", 1)[1].startswith(old_rows)
+    assert old_header.decode() == ",".join(HISTORY_HEADER.split(",")[:-4])
 
 
 def test_old_rows_read_as_blank():
