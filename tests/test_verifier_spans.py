@@ -205,3 +205,44 @@ def test_adjustment_parts_from_different_lines_go_to_review():
 
 
 # ---------------------------------------------------------------- SPAN-OFFSET: see tests/test_review.py
+
+
+# ---------------------------------------------------------------- SPAN-MISMATCH: sign context (C->A review #1)
+
+_PR3 = "PR-3       25.00"  # CLM-0001 L10: the reply quotes "25.00" for this adjustment amount
+
+
+@pytest.mark.parametrize("printed", ["PR-3      -25.00", "PR-3       25.00-", "PR-3      (25.00)",
+                                     "PR-3     -$25.00", "PR-3    ($25.00)"])
+def test_signed_page_amount_does_not_ground_an_unsigned_value(printed):
+    src = page("CLM-0001").replace(_PR3, printed)
+    assert src != page("CLM-0001")
+    claim = oracle("CLM-0001")
+    inp = rule_input(claim, src)
+    (f,) = spans.span_mismatch(inp)
+    assert (f.field, f.rule_id, f.found, f.expected) == ("lines.1.adjustments.1.amount", "SPAN-MISMATCH", "25.00",
+                                                         "-25.00")
+    assert f.source_span is not None and f.source_span.text == "25.00" and f.source_span.verify(src)
+
+
+def test_signed_value_quoting_its_sign_is_fine():
+    src = page("CLM-0001").replace(_PR3, "PR-3      -25.00")
+    claim = oracle("CLM-0001")
+    claim.lines[0].adjustments[1].amount = quote_on(src, "L10", "-25.00", "-25.00")
+    assert spans.span_mismatch(rule_input(claim, src)) == []
+
+
+@pytest.mark.parametrize("text, target, signed", [
+    ("PR-3 -25.00", "25.00", True), ("PR-3 25.00-", "25.00", True), ("x (25.00) y", "25.00", True),
+    ("x -$25.00", "25.00", True), ("x $-25.00", "25.00", True), ("x ($25.00)", "25.00", True),
+    ("PR-3 25.00", "25.00", False), ("CO-45 58.00", "45", False), ("x $25.00", "25.00", False),
+    ("x (25.00", "25.00", False), ("-25.00", "-25.00", False), ("25.00", "25.00", False)])
+def test_signed_on_page(text, target, signed):
+    start = text.index(target)
+    span = Span(start=start, end=start + len(target), text=target)
+    assert spans.signed_on_page(text, span) is signed
+
+
+def test_signed_on_page_none_span_is_false():
+    assert spans.signed_on_page("x -25.00", None) is False
+
