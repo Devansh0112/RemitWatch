@@ -7,7 +7,8 @@ A live run records every model call to evals/recordings/<run_id>/ (calls.jsonl +
 --replay DIR re-runs extraction AND the explainer from that recording at $0, never touching the network.
 
 Inputs (pages, recorded replies, answer keys) come from this repo; outputs (history, out dir, traces,
-evals/latest.md) are written relative to the current directory. Exit 0 PASS, 1 FAIL, 2 refused/usage.
+evals/latest.md) are written relative to the current directory. Exit 0 when GATE 1 and the VERIFIER GATE both
+PASS, 1 on any FAIL, 2 refused/usage.
 
 Live needs ALL of: --live, EVAL_LIVE_APPROVED=<today ISO date>, and a TTY prompt answered "y". The cost
 ceiling is printed first, and every check runs before `anthropic` can be imported.
@@ -150,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"recording: {result.recording}")  # replay it with: make eval REPLAY=<this dir>
     for line in report.stdout_lines(result):
         print(line)
-    return 0 if result.gate.passed else 1
+    return 0 if result.gate.passed and result.verifier_gate.passed else 1
 
 
 if __name__ == "__main__":

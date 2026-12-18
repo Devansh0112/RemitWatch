@@ -99,7 +99,10 @@ def _split(result: ExtractionResult, claim_id: str):
     return match, [c for c in result.claims if c is not match]
 
 
-def score_page(expected: ReplyClaim, result: ExtractionResult, ref: ReferenceData) -> list[FieldOutcome]:
+def score_page(expected: ReplyClaim, result: ExtractionResult, ref: ReferenceData, *,
+               held: bool = False) -> list[FieldOutcome]:
+    """held=True: the verifier sent this remittance to biller review (OD2), so every field is held even when
+    an assembled remittance exists."""
     cid = expected.claim_id.value
     want_header = {
         "claim_id": cid,
@@ -120,7 +123,7 @@ def score_page(expected: ReplyClaim, result: ExtractionResult, ref: ReferenceDat
         for c in others
     ]
     extracted = None if match is None else match.result.remittance
-    if extracted is None:
+    if extracted is None or held:
         return [out(f, None, "held", v) for f, v in want_header.items()] + [
             out(f, n, "held", v) for n, fields in want_lines.items() for f, v in fields.items()
         ] + extras

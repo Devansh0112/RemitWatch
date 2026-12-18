@@ -36,7 +36,7 @@ def test_end_to_end_all_pages_with_oracle(reader, golden_remits):
         assert out.audit.failure is None
         (claim,) = out.claims
         assert claim.reported_claim_id == cid
-        assert claim.totals_checked
+        assert claim.totals_checked is False and claim.reply == oracle_reply(cid).claims[0]  # legacy field
         remit = claim.result.remittance
         assert remit is not None and remit.lines_in_review == [], cid
         plain, gold = remit.to_plain(), golden_remits[cid]
@@ -76,13 +76,14 @@ def test_audit_record(reader):
     assert ExtractionResult.model_validate_json(out.model_dump_json()) == out
 
 
-def test_totals_failure_sends_whole_claim_to_review():
+def test_extract_holds_nothing_on_rules():
+    # A dropped line (R-TOTALS) is no longer held by extraction: the claim is built and the verifier decides.
     reply = oracle_reply("CLM-0008")
     reply.claims[0].lines = reply.claims[0].lines[:1]
     out = extract(page("CLM-0008"), _Fixed(reply.model_dump_json()), REF)
     (claim,) = out.claims
-    assert claim.result.remittance is None
-    assert claim.result.header_problems == ["claim totals: lines add up to billed 220.00, page shows 288.00"]
+    assert claim.result.remittance is not None and claim.result.header_problems == []
+    assert claim.reply == reply.claims[0]
 
 
 def test_oracle_reader_unknown_page(reader):
@@ -132,11 +133,11 @@ def test_unexpected_reader_exception_is_page_failure():
     assert out.audit.failure == "reader failed: RuntimeError: boom"
 
 
-def test_claim_reported_twice_goes_to_review():
+def test_claim_reported_twice_is_built_twice_for_the_verifier():
+    # E3 moved: DUP-CLAIM is decided in verifier/core; extraction builds every claim it is given.
     reply = oracle_reply("CLM-0007")
     reply.claims = [reply.claims[0], reply.claims[0].model_copy(deep=True)]
     out = extract(page("CLM-0007"), _Fixed(reply.model_dump_json()), REF)
-    assert len(out.claims) == 2
+    assert [c.reported_claim_id for c in out.claims] == ["CLM-0007", "CLM-0007"]
     for claim in out.claims:
-        assert claim.result.remittance is None
-        assert claim.result.header_problems == ["claim_id: CLM-0007 is reported more than once on this page"]
+        assert claim.result.remittance is not None and claim.reply is not None

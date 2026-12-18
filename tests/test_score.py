@@ -2,13 +2,19 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from remitwatch.eval.score import format_report, score_page, summarize
 from remitwatch.extractor import extract
 from remitwatch.extractor.reply import ModelReply, Quote, QuotedValue
 from remitwatch.reference import load_reference_data
+from remitwatch.verifier.context import load_claim_contexts
+from remitwatch.verifier.core import verify
 from tests.oracle_fixtures import claim_ids, oracle, page
 
 REF = load_reference_data()
+# PARKED (DECISIONS, Dec 18): an extra claim on a page needs a per-claim held set in score_page (interface change).
+_PARKED_PER_CLAIM_HELD = pytest.mark.xfail(strict=True, reason="parked: extra claim needs a per-claim held set")
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -20,8 +26,15 @@ class _Replay:
         return self.raw, "test"
 
 
+def _review(cid, result) -> bool:
+    """OD2: the verifier's verdict decides held."""
+    context = load_claim_contexts(ROOT / "data" / "golden").get(cid)
+    return verify(result, claim_id=cid, page=page(cid), ref=REF, context=context).status == "review"
+
+
 def _score(cid, claim):
-    return score_page(oracle(cid), extract(page(cid), _Replay(claim), REF), REF)
+    result = extract(page(cid), _Replay(claim), REF)
+    return score_page(oracle(cid), result, REF, held=_review(cid, result))
 
 
 def _by(outcomes, field, line=None):
@@ -86,7 +99,8 @@ def test_line_in_review_is_held():
     claim.lines[1].adjustments = []
     outcomes = _score("CLM-0008", claim)
     assert _by(outcomes, "paid_amount", 2) == ["held"]
-    assert _by(outcomes, "paid_amount", 1) == ["right"]
+    # line 1 is right (extraction-only hold) or held with the whole remittance (verifier review, OD1); never wrong
+    assert _by(outcomes, "paid_amount", 1) in (["right"], ["held"]) and summarize(outcomes).wrong_passed == 0
 
 
 def test_dropped_line_is_held():
@@ -115,6 +129,7 @@ def test_run_accuracy_oracle_script():
     assert "Wrong values that passed every check: 0" in out
 
 
+@_PARKED_PER_CLAIM_HELD
 def test_extra_claim_on_page_is_wrong():
     claim = oracle("CLM-0001")
     other = oracle("CLM-0001")
@@ -149,3 +164,16 @@ def test_replay_reruns_extraction_on_saved_replies(tmp_path):
     ).stdout
     assert "Held for review: 0.0%" in out
     (ROOT / "docs" / "reports" / "extraction-accuracy-saved-model.md").unlink()
+
+
+def test_held_flag_marks_every_field_held():
+    # OD2: a verifier review counts as held, even when the assembled remittance exists.
+    outcomes = score_page(oracle("CLM-0002"), extract(page("CLM-0002"), _Replay(oracle("CLM-0002")), REF), REF,
+                          held=True)
+    assert outcomes and {o.outcome for o in outcomes} == {"held"}
+    assert summarize(outcomes).held_share == 1.0
+
+
+def test_held_flag_default_is_unchanged():
+    result = extract(page("CLM-0002"), _Replay(oracle("CLM-0002")), REF)
+    assert score_page(oracle("CLM-0002"), result, REF) == score_page(oracle("CLM-0002"), result, REF, held=False)

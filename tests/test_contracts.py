@@ -143,7 +143,8 @@ def test_history_header_exact():
     assert history.HISTORY_HEADER == (
         "timestamp_utc,git_sha,git_dirty,subject,mode,model,cases,field_accuracy,extraction_wrong_passed,"
         "extraction_wrong_blank,extraction_held_share,match_accuracy_claims,match_accuracy_lines,"
-        "explain_pass_rate,phi_leaks,runaway_pass,cost_usd,notes"
+        "explain_pass_rate,phi_leaks,runaway_pass,cost_usd,notes,"
+        "verifier_golden_pass,verifier_catch_rate,verifier_trap_pass,verifier_new_false_holds"
     )
 
 
@@ -249,3 +250,30 @@ def test_api_key_env_cleared():
 
     assert "ANTHROPIC_API_KEY" not in os.environ
     assert "EVAL_LIVE_APPROVED" not in os.environ
+
+
+# ---------- Verifier contracts: ClaimResult.reply (PLAN section 2) ----------
+
+class _Raw:
+    def __init__(self, raw: str):
+        self.raw = raw
+
+    def read(self, labeled_page: str) -> tuple[str, str]:
+        return self.raw, "fixed"
+
+
+def test_claim_result_carries_the_reply_claim():
+    from remitwatch.extractor.service import ClaimResult, extract
+    from remitwatch.reference import load_reference_data
+    from tests.oracle_fixtures import oracle_reply, page
+
+    reply = oracle_reply("CLM-0001")
+    out = extract(page("CLM-0001"), _Raw(reply.model_dump_json()), load_reference_data())
+    assert [c.reply for c in out.claims] == reply.claims
+    # Duplicate claim ids still carry the claim the model reported.
+    dup = reply.model_copy(update={"claims": [reply.claims[0], reply.claims[0]]})
+    out = extract(page("CLM-0001"), _Raw(dup.model_dump_json()), load_reference_data())
+    assert [c.reply for c in out.claims] == dup.claims
+    # Saved runs written before `reply` existed still load (defaults).
+    legacy = ClaimResult.model_validate({"reported_claim_id": "X", "result": {"remittance": None}})
+    assert legacy.reply is None and legacy.totals_checked is False

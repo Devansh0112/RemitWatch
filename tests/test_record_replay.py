@@ -1,5 +1,6 @@
 """Record a live run (fake SDK, never the network) and replay it at $0 (record/replay feature)."""
 
+import csv
 import json
 import re
 import subprocess
@@ -212,8 +213,9 @@ def test_phi_in_recording_fails_gate(tmp_path, monkeypatch):
 def test_history_mode_and_recording_path(tmp_path, monkeypatch):
     r, _ = _record(tmp_path, monkeypatch)
     finalize_run(r, latest_path=tmp_path / "latest.md", history_path=tmp_path / "h.csv")
-    row = (tmp_path / "h.csv").read_text().splitlines()[1].split(",")
-    assert row[4] == "live" and f"recorded to {tmp_path / 'rec' / 'REC'}" in row[-1]
+    with open(tmp_path / "h.csv", newline="") as f:
+        row = list(csv.DictReader(f))[0]  # notes is no longer the last column (OD5)
+    assert row["mode"] == "live" and f"recorded to {tmp_path / 'rec' / 'REC'}" in row["notes"]
 
 
 _REPLAY_CHILD = """

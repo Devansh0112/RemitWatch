@@ -7,6 +7,8 @@ from pydantic import ValidationError
 from remitwatch.reference import (
     CarcInfo,
     CarcTable,
+    GroupCodeInfo,
+    GroupCodeTable,
     PayerInfo,
     PayerTable,
     RarcTable,
@@ -77,3 +79,70 @@ def test_same_payer_name_under_two_payers_rejected():
         PayerTable(version="2026-12-14", rows=[
             PayerInfo(payer_id="A", names=["Acme Health"], appeal_window_days=1, timely_filing_days=1),
             PayerInfo(payer_id="B", names=[" ACME  health"], appeal_window_days=1, timely_filing_days=1)])
+
+
+# ---------- group-code table (OD6): versioned beside CARC/RARC, reported never guessed ----------
+
+def test_group_codes_load_with_their_own_version():
+    ref = load_reference_data()
+    assert ref.group_codes_version == "2026-12-17"
+    assert [ref.group_code(c, on=D).code for c in ["CO", "PR", "OA", "PI", "CR"]] == ["CO", "PR", "OA", "PI", "CR"]
+    # versions is unchanged: it feeds MatchResult.table_versions and recorded explain requests (Elena's ruling)
+    assert set(ref.versions) == {"carc", "rarc", "payers"}
+
+
+def test_group_code_table_ships_in_package():
+    assert (resources.files("remitwatch") / "refdata" / "group_codes.json").is_file()
+
+
+@pytest.mark.parametrize("code", ["XX", "co", " CO", "CO ", "C", "", "PRX"])
+def test_unknown_group_codes_raise_never_normalised(code):
+    with pytest.raises(UnknownCode):
+        load_reference_data().group_code(code, on=D)
+
+
+def test_group_code_window_is_inclusive():  # fake table
+    row = GroupCodeInfo(code="ZZ", label="x", valid_from=date(2020, 1, 1), valid_to=date(2020, 12, 31))
+    ref = ReferenceData(carc=CarcTable(version="2026-12-14", rows=[]),
+                        rarc=RarcTable(version="2026-12-14", rows=[]),
+                        payers=PayerTable(version="2026-12-14", rows=[]),
+                        group_codes=GroupCodeTable(version="2026-12-17", rows=[row]))
+    assert ref.group_code("ZZ", on=date(2020, 1, 1)).code == "ZZ"
+    assert ref.group_code("ZZ", on=date(2020, 12, 31)).code == "ZZ"
+    for d in [date(2019, 12, 31), date(2021, 1, 1)]:
+        with pytest.raises(UnknownCode):
+            ref.group_code("ZZ", on=d)
+
+
+def test_no_group_table_fails_closed():
+    # A ReferenceData built without a group table knows no group code: every lookup is unknown (review), never a pass.
+    ref = ReferenceData(carc=CarcTable(version="2026-12-14", rows=[]),
+                        rarc=RarcTable(version="2026-12-14", rows=[]),
+                        payers=PayerTable(version="2026-12-14", rows=[]))
+    with pytest.raises(UnknownCode):
+        ref.group_code("CO", on=D)
+    assert ref.group_codes_version == "none"
+
+
+def test_duplicate_group_code_rejected():
+    row = GroupCodeInfo(code="CO", label="x")
+    with pytest.raises(ValidationError):
+        GroupCodeTable(version="2026-12-17", rows=[row, row])
+
+
+def test_group_code_literal_and_table_agree():
+    # C->A review #6: the schema's GroupCode Literal and refdata/group_codes.json are two sources of truth. A code
+    # added to only one would look accepted by the table and still be dropped as SCHEMA (or the reverse).
+    import json
+    from typing import get_args
+
+    from remitwatch.models import GroupCode
+
+    raw = json.loads(resources.files("remitwatch.refdata").joinpath("group_codes.json").read_text())
+    assert set(get_args(GroupCode)) == {r.code for r in GroupCodeTable.model_validate(raw).rows}
+
+
+def test_knows_is_exact_and_dateless():
+    ref = load_reference_data()
+    assert ref.knows("carc", "45") and ref.knows("group_codes", "CO")
+    assert not ref.knows("carc", "1977") and not ref.knows("group_codes", "co") and not ref.knows("rarc", "ZZ999")
