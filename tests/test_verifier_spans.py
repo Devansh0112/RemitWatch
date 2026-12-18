@@ -241,3 +241,16 @@ def test_span_signed_in(text, target, signed):
     start = text.index(target)
     assert Span(start=start, end=start + len(target), text=target).signed_in(text) is signed
 
+
+# ---------------------------------------------------------------- SPAN-MISMATCH: hyphen suffix on IDs (C->A #2)
+
+def test_hyphen_suffix_does_not_ground_claim_id():
+    src = page("CLM-0001").replace("ACNT CLM-0001  ", "ACNT CLM-0001-B ")
+    (f,) = spans.span_mismatch(rule_input(oracle("CLM-0001"), src))
+    assert (f.field, f.found, f.expected) == ("claim_id", "CLM-0001", "CLM-0001-B")
+
+
+def test_hyphen_suffix_does_not_ground_cpt():
+    src = page("CLM-0001").replace("99213     ", "99213-25  ")
+    (f,) = spans.span_mismatch(rule_input(oracle("CLM-0001"), src))
+    assert (f.field, f.found, f.expected) == ("lines.1.cpt", "99213", "99213-25")

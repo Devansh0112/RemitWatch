@@ -96,12 +96,31 @@ def span_not_found(inp: RuleInput) -> list[Finding]:
             if not _missing(qv) and _span_of(inp.page, qv) is None]
 
 
+def _is_id(field: str) -> bool:
+    return field in ("claim_id", "payer_claim_control_number") or field.endswith(".cpt")
+
+
+def _hyphen_suffixed(page: str, span: Span | None) -> str | None:
+    """The whole printed ID if the span is followed by "-<alnum>" (CLM-0001-B, 99213-25), else None.
+
+    find_quote's whole-token check does not glue a "-", so "CLM-0001" is found inside "CLM-0001-B". The shared
+    _joins stays as it is (CO-45 must split); IDs get this stricter check here only (C->A review #2).
+    """
+    if span is None or page[span.end:span.end + 1] != "-" or not page[span.end + 1:span.end + 2].isalnum():
+        return None
+    end = span.end
+    while end < len(page) and (page[end].isalnum() or page[end] == "-"):
+        end += 1
+    return page[span.start:end]
+
+
 def span_mismatch(inp: RuleInput) -> list[Finding]:
     """The value does not say what its quote says (agrees: money, date with no MMDDYY, exact text).
 
     This is also the finding for an unreadable value, which every other rule skips. A blank quote is
     SPAN-MISSING only. A money value that agrees with its quote is still a mismatch when the page prints the
-    quote in a signed context (Span.signed_in): the span holds "25.00" but the page says "-25.00".
+    quote in a signed context (Span.signed_in): the span holds "25.00" but the page says "-25.00". Likewise an
+    ID (claim_id, PCN, cpt) whose span is followed by "-<alnum>" on the page: the page prints a longer ID.
     """
     if inp.reply is None:
         return []
@@ -118,6 +137,10 @@ def span_mismatch(inp: RuleInput) -> list[Finding]:
             if span is not None and span.signed_in(inp.page):
                 out.append(_finding(f, "SPAN-MISMATCH", found=qv.value,
                                     expected=f"{-abs(parse_money(qv.quote.text)):.2f}", span=span))
+        elif _is_id(f):
+            glued = _hyphen_suffixed(inp.page, _span_of(inp.page, qv))
+            if glued is not None:
+                out.append(_finding(f, "SPAN-MISMATCH", found=qv.value, expected=glued, span=_span_of(inp.page, qv)))
     return out
 
 
