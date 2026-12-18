@@ -9,6 +9,8 @@ import json
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from remitwatch.extractor.reply import Quote, QuotedValue, ReplyAdjustment
 from remitwatch.verifier.context import load_claim_contexts
 from remitwatch.verifier.models import ClaimContext, CoverageWindow
@@ -283,6 +285,27 @@ def test_r_coverage_exception_needs_carc_27_exactly():
     claim = oracle("CLM-0027")
     claim.lines[0].adjustments[0].carc.value = "50"
     assert [f.found for f in run("R-COVERAGE", claim)] == ["outside coverage window"]
+
+
+def test_r_coverage_unreadable_paid_outside_window_fails_closed():  # B->C NIT 2
+    claim = oracle("CLM-0027")
+    claim.lines[0].paid_amount.value = "O.OO"
+    assert [(f.field, f.found) for f in run("R-COVERAGE", claim)] == [("lines.1", "outside coverage window")]
+
+
+@pytest.mark.parametrize("group", ["CO", "PR", "OA"])
+def test_r_coverage_carc_27_exception_accepts_any_group_code(group):  # B->C NIT 5: pinned per Elena's OD3 ruling
+    claim = oracle("CLM-0027")
+    claim.lines[0].adjustments[0].group_code.value = group
+    assert run("R-COVERAGE", claim) == []
+
+
+@pytest.mark.parametrize("cid, context", [("CLM-0008", None), ("CLM-0027", "golden")])
+def test_r_coverage_no_lines_is_never_a_silent_pass(cid, context):  # B->C NIT 3
+    claim = oracle(cid)
+    claim.lines = []
+    expected = "no coverage record" if context is None else "outside coverage window"
+    assert [(f.field, f.found) for f in run("R-COVERAGE", claim, context=context)] == [("lines", expected)]
 
 
 def _ctx(dos, start=date(2024, 1, 1), end=None, payer="PAYER-BLUEPEAK"):

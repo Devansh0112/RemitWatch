@@ -129,7 +129,9 @@ def r_coverage(inp: RuleInput) -> list[Finding]:
     """The claim record's service date must sit in a coverage window for the remittance payer (OD3).
 
     Outside every window, a line passes only when it is denied for coverage: paid == 0 and an adjustment with
-    CARC "27". The finding never carries a date. Skipped when the payer is unresolved (CODE-PAYER reports it).
+    CARC "27" (any group code). An unreadable paid amount does not prove the exception, and a reply with no lines
+    gets one finding on `lines`: both fail closed. The finding never carries a date. Skipped when the payer is
+    unresolved (CODE-PAYER reports it).
     """
     if inp.reply is None or inp.payer_id is None:
         return []
@@ -142,13 +144,13 @@ def r_coverage(inp: RuleInput) -> list[Finding]:
         if covered:
             return []
         found = "outside coverage window"
+    if not inp.reply.lines:  # nothing to excuse: one claim-level finding, never a silent pass
+        return [Finding(field="lines", rule_id="R-COVERAGE", expected=None, found=found, source_span=None)]
     out: list[Finding] = []
     for n, line in _lines(inp):
-        if found == "outside coverage window":
-            paid = _money(line.paid_amount)
-            if paid is None:
-                continue
-            if paid == _ZERO and any(a.carc.value == _COVERAGE_ENDED_CARC for a in line.adjustments):
-                continue
+        # the exception must be PROVEN: an unreadable paid amount is not paid 0 (fail closed)
+        if (found == "outside coverage window" and _money(line.paid_amount) == _ZERO
+                and any(a.carc.value == _COVERAGE_ENDED_CARC for a in line.adjustments)):
+            continue
         out.append(Finding(field=f"lines.{n}", rule_id="R-COVERAGE", expected=None, found=found, source_span=None))
     return out
