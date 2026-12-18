@@ -1,6 +1,7 @@
-"""Gate 1 eval pipeline (PLAN section 3.5).
+"""Gate 1 eval pipeline (PLAN section 3.5) plus the verifier stage (Verifier PLAN section 2 "Routing point").
 
-Order: build clients -> per case ingest/extract/match -> explain -> score_run (first read of the answer
+Order: build clients -> per case ingest/extract/VERIFY/match (review skips match and the explainer and lands in
+<out>/review_queue.jsonl) -> verifier eval cases -> explain -> score_run (first read of the answer
 keys) -> runaway cases -> final differences + findings.md -> PHI scan (run files + every outbound prompt)
 + #8 PHI cases -> gate. Stages backed by SWE-A/SWE-C code that is not built yet
 (NotImplementedError/ImportError) score None, and None always fails the gate.
@@ -25,10 +26,11 @@ from remitwatch.agent import checks, runaway_eval, tools
 from remitwatch.agent.models import EXPLAINER_INSTRUCTIONS_VERSION as EXP
 from remitwatch.agent.models import AgentOutcome
 from remitwatch.eval.score import FieldOutcome, score_page
-from remitwatch.evalrun import gate, metrics, report
+from remitwatch.evalrun import gate, metrics, report, verifier_eval
 from remitwatch.evalrun import history
 from remitwatch.evalrun.clients import Clients, build_clients, wrap
 from remitwatch.evalrun.gate import GateResult
+from remitwatch.evalrun.verifier_eval import VerifierEvalScores
 from remitwatch.extraction import ExtractedRemittance, source_hash
 from remitwatch.extractor.llm_reader import LLMPageReader
 from remitwatch.extractor.readers import INSTRUCTIONS_VERSION as EXT
@@ -42,6 +44,10 @@ from remitwatch.llm.usage import UsageLedger, load_prices
 from remitwatch.matcher import MatchResult, match_remittance
 from remitwatch.models import AnswerKey, Claim, _Strict
 from remitwatch.reference import ReferenceData, load_reference_data
+from remitwatch.verifier import context as verifier_context
+from remitwatch.verifier import routing
+from remitwatch.verifier.models import ClaimContext, VerifierResult
+from remitwatch.verifier.review_queue import ReviewQueue
 
 Mode = Literal["fixture", "live", "replay"]  # "replay" = a recorded live run replayed at $0 (gated like live)
 
@@ -73,6 +79,11 @@ class StageScores(_Strict):
     replay_missing: int | None = None      # replay only: calls with no recording
     replay_allow_drift: bool = False       # replay only: drifted calls were replayed anyway (not gate-eligible)
     replay_ineligible: list[str] = []      # replay only: "recording truncated" / "recording partial"
+    # Verifier build (None = not run; a None never passes the VERIFIER GATE):
+    verifier_golden_pass: int | None = None       # golden cases whose VerifierResult is "pass"
+    verifier_golden_total: int | None = None      # golden cases verified
+    verifier_new_false_holds: int | None = None   # "review" although the extraction scores all right
+    verifier_eval: VerifierEvalScores | None = None   # evals/cases/verifier.json
 
 
 class RunResult(_Strict):
@@ -91,6 +102,8 @@ class RunResult(_Strict):
     gate: GateResult
     notes: str
     recording: Path | None = None   # live: where this run was recorded; replay: the recording replayed
+    verifier_gate: GateResult = GateResult(passed=False, reasons=["not evaluated"])
+    reviews: list[str] = []         # "<claim_id>: <rule ids> (<fields>)" per biller-review claim; ids/paths only
 
 
 
@@ -122,6 +135,11 @@ class _Run:
     store: object | None = None
     outcomes: list[AgentOutcome] | None = None
     problems: list[str] = field(default_factory=list)
+    contexts: dict[str, ClaimContext] | None = None    # None: the context loader is not built
+    review_queue: ReviewQueue | None = None
+    verifications: dict[str, VerifierResult] = field(default_factory=dict)
+    verify_failed: set[str] = field(default_factory=set)   # route_case raised: no verdict (fail closed)
+    verifier_built: bool = True     # False once routing raised NotImplementedError/ImportError (a stub branch)
 
 
 def _stage(run: _Run, name: str, fn: Callable[[], object]) -> object | None:
@@ -158,17 +176,42 @@ def _extract_and_match(run: _Run, clients: Clients) -> None:
                 sp.set(source_sha256=result.audit.source_sha256, failed=result.audit.failure is not None,
                        claims=len(result.claims))
             run.extractions[cid] = result
-            claim = next((c for c in result.claims if c.reported_claim_id == cid), None)
-            remittance = None if claim is None else claim.result.remittance
+            remittance = _route(run, cid, result, page, case_span)
             if remittance is None:
-                case_span.set(status="held")
-                continue  # no remittance -> no MatchResult; grading counts it as missing
+                continue  # review/held -> no MatchResult; grading counts it as missing
             run.remittances[cid] = remittance
             with tracing.span("match", stage="match", claim_id=cid, source_sha256=sha,
                               instructions_version=EXT) as sp:
                 run.matches[cid] = match_remittance(remittance.to_plain(), run.ref)
                 sp.set(status=run.matches[cid].status)
             case_span.set(status="matched")
+
+
+def _route(run: _Run, cid: str, result: ExtractionResult, page: str, case_span) -> ExtractedRemittance | None:
+    """The verifier routing point: only a "pass" verdict returns a remittance for matching (OD1). route_case
+    opens the verify_checks span and queues a review. On a branch where the verifier is still a stub, the
+    legacy extraction result is used and the verifier scores stay None, so the VERIFIER GATE fails."""
+    if run.verifier_built:
+        try:
+            verdict, remittance = routing.route_case(cid, result, page, run.ref, (run.contexts or {}).get(cid),
+                                                     run.review_queue)
+        except NOT_BUILT:
+            run.verifier_built = False
+        except Exception as exc:  # fail closed: no verdict, no match; the case cannot count as a golden pass
+            run.problems.append(f"verify failed for {cid}: {type(exc).__name__}")
+            run.verify_failed.add(cid)
+            case_span.set(status="review")
+            return None
+        else:
+            run.verifications[cid] = verdict
+            if remittance is None:
+                case_span.set(status="review")
+            return remittance
+    claim = next((c for c in result.claims if c.reported_claim_id == cid), None)
+    remittance = None if claim is None else claim.result.remittance
+    if remittance is None:
+        case_span.set(status="held")
+    return remittance
 
 
 def _build_store(run: _Run) -> object:
@@ -200,7 +243,18 @@ class _Scored:
     differences: list[str]
     explain: object | None
     explain_completed: int | None = None
-    held: dict[str, str] = field(default_factory=dict)   # claim id -> why extraction held it
+    held: dict[str, str] = field(default_factory=dict)   # claim id -> label: why it did not reach the matcher
+    golden_pass: int | None = None
+    false_holds: int | None = None
+
+
+def _held_label(run: _Run, cid: str) -> str:
+    verdict = run.verifications.get(cid)
+    if verdict is not None and verdict.status == "review":
+        return "held for biller review: " + ", ".join(sorted({f.rule_id for f in verdict.findings}))
+    if cid in run.verify_failed:
+        return "held: verify failed"
+    return "held by extraction: " + _held_reason(run, cid)
 
 
 def _held_reason(run: _Run, cid: str) -> str:
@@ -218,7 +272,9 @@ def _held_reason(run: _Run, cid: str) -> str:
 def _explain_label(failure: str, held: dict[str, str]) -> str:
     cid = failure.split(" ", 1)[0]
     if cid in held and failure.endswith(": no outcome"):
-        return failure[: -len("no outcome")] + "not explained: claim held by extraction"
+        why = ("held for biller review" if held[cid].startswith("held for biller review")
+               else "verify failed" if held[cid] == "held: verify failed" else "claim held by extraction")
+        return failure[: -len("no outcome")] + f"not explained: {why}"
     return failure
 
 
@@ -228,13 +284,19 @@ def score_run(run: _Run) -> _Scored:
     key = AnswerKey.model_validate_json((GOLDEN / "expected.json").read_text(encoding="utf-8"))
     key = key.model_copy(update={"claims": {c: key.claims[c] for c in run.case_ids if c in key.claims}})
     outcomes = []
+    false_holds = 0
     for cid in run.case_ids:
         expected = ModelReply.model_validate(oracle[cid]).claims[0]
-        outcomes += score_page(expected, run.extractions[cid], run.ref)
+        verdict = run.verifications.get(cid)
+        review = verdict is not None and verdict.status == "review"
+        outcomes += score_page(expected, run.extractions[cid], run.ref, held=review)  # OD2: review counts as held
+        if review:  # a false hold: held although the extraction scores all right (BACKLOG section 2)
+            unheld = score_page(expected, run.extractions[cid], run.ref)
+            false_holds += bool(unheld) and all(o.outcome == "right" for o in unheld)
     graded = grade(run.matches, key)
-    held = {cid: _held_reason(run, cid) for cid in run.case_ids if cid not in run.matches}
-    # grading.py says "missing from results"; for a claim the extractor held, say why (label only, same score)
-    graded_diffs = [f"{d.split(' ', 1)[0]} held by extraction: {held[d.split(' ', 1)[0]]}"
+    held = {cid: _held_label(run, cid) for cid in run.case_ids if cid not in run.matches}
+    # grading.py says "missing from results"; for a held claim, say why (label only, same score)
+    graded_diffs = [f"{d.split(' ', 1)[0]} {held[d.split(' ', 1)[0]]}"
                     if d.endswith(" missing from results") and d.split(" ", 1)[0] in held else d
                     for d in graded.differences]
     lines_ok, lines_total = metrics.line_matches(run.matches, key)
@@ -249,7 +311,9 @@ def score_run(run: _Run) -> _Scored:
         completed = len(denied & done)
     return _Scored(fields=metrics.field_scores(outcomes), claims_matching=graded.claims_matching,
                    lines_matching=lines_ok, lines_total=lines_total, differences=graded_diffs,
-                   explain=explain, explain_completed=completed, held=held)
+                   explain=explain, explain_completed=completed, held=held,
+                   golden_pass=sum(v.status == "pass" for v in run.verifications.values()) if run.verifier_built else None,
+                   false_holds=false_holds if run.verifier_built else None)
 
 
 def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = None,
@@ -265,6 +329,8 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
     run = _Run(run_id=run_id, mode=mode, model=model, case_ids=_case_ids(case_ids), ref=ref,
                out=Path(out_dir) / run_id)
     run.out.mkdir(parents=True, exist_ok=True)
+    run.contexts = _stage(run, "verifier contexts", lambda: verifier_context.load_claim_contexts(GOLDEN))
+    run.review_queue = ReviewQueue(run.out / "review_queue.jsonl")  # biller review: a file, no write tool
     ledger, prompt_log = UsageLedger(), PromptLog()
     run_dir = _inputs(Path(run_dir))
     recording: Path | None = None
@@ -307,6 +373,9 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
         _extract_and_match(run, active)
         run.outcomes = _stage(run, "explain", lambda: _explain(run, active, explainer, injected, rebuild))
         scored = score_run(run)
+        verifier_scores = _stage(run, "verifier eval", lambda: verifier_eval.run_verifier_eval(ref, contexts=run.contexts))
+        if verifier_scores is not None:
+            run.problems.extend(f"verifier case {f}" for f in verifier_scores.failures)
         runaway = None
         if run.store is not None:
             runaway = _stage(run, "runaway", lambda: runaway_eval.run_runaway_cases(run.store, ref, RUNAWAY_CASES))
@@ -365,6 +434,10 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
             replay_allow_drift=bool(replayer is not None and allow_drift),
             replay_ineligible=ineligible if replayer is not None else [],
             explain_completed=scored.explain_completed,
+            verifier_golden_pass=scored.golden_pass,
+            verifier_golden_total=n if scored.golden_pass is not None else None,
+            verifier_new_false_holds=scored.false_holds,
+            verifier_eval=verifier_scores,
             runaway_pass=(runaway.passed / runaway.total if runaway.total else 0.0) if runaway is not None else None,
             runaway_passed=runaway.passed if runaway is not None else None,
             runaway_total=runaway.total if runaway is not None else None,
@@ -382,10 +455,11 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
             usage={k: v for k, v in ledger.totals().items()}, differences=differences,
             wrong_values=f.wrong_values, agent_outcomes=run.outcomes or [], trace_file=trace_file,
             gate=GateResult(passed=False, reasons=["not evaluated"]), notes="; ".join(notes),
-            recording=recording,
+            recording=recording, reviews=_reviews(run),
         )
-        result = result.model_copy(update={"gate": gate.evaluate(result)})
-        root.set(gate="PASS" if result.gate.passed else "FAIL")
+        result = _gated(result)
+        root.set(gate="PASS" if result.gate.passed else "FAIL",
+                 verifier_gate="PASS" if result.verifier_gate.passed else "FAIL")
     if mode == "live" and recording is not None:
         totals = ledger.totals().values()
         _write_manifest(recording, run_id=run_id, model=model, started=started, status="complete",
@@ -395,6 +469,24 @@ def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = Non
                         input_tokens=sum(u.input_tokens for u in totals),
                         output_tokens=sum(u.output_tokens for u in totals), cost=cost)
     return result
+
+
+def _reviews(run: _Run) -> list[str]:
+    """V6-AC9: claim id, rule ids and field paths of each review. No found/expected/span text."""
+    out = []
+    for cid in run.case_ids:
+        verdict = run.verifications.get(cid)
+        if verdict is not None and verdict.status == "review":
+            ids = ", ".join(sorted({f.rule_id for f in verdict.findings}))
+            fields = ", ".join(sorted({report.safe_field(f.field) for f in verdict.findings}))
+            out.append(f"{cid}: {ids} ({fields})")
+    return out
+
+
+def _gated(result: RunResult) -> RunResult:
+    """Evaluate GATE 1 first (the VERIFIER GATE requires it), then the VERIFIER GATE."""
+    result = result.model_copy(update={"gate": gate.evaluate(result)})
+    return result.model_copy(update={"verifier_gate": gate.evaluate_verifier(result)})
 
 
 def _manifest_status(recording: Path) -> str:
@@ -420,15 +512,14 @@ def _write_manifest(recording: Path, *, run_id: str, model: str, started: dateti
 
 def _with_phi(result: RunResult, phi_leaks: int) -> RunResult:
     scores = result.scores.model_copy(update={"phi_leaks": phi_leaks})
-    updated = result.model_copy(update={"scores": scores})
-    return updated.model_copy(update={"gate": gate.evaluate(updated)})
+    return _gated(result.model_copy(update={"scores": scores}))
 
 
 def _scan_error(result: RunResult, error: str) -> RunResult:
     scores = result.scores.model_copy(update={"phi_scan_error": error})
     updated = result.model_copy(update={"scores": scores,
                                         "differences": [*result.differences, f"final phi scan failed: {error}"]})
-    return updated.model_copy(update={"gate": gate.evaluate(updated)})
+    return _gated(updated)
 
 
 def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) -> RunResult:
@@ -438,10 +529,13 @@ def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) ->
     exactly the text it scanned. A hit raises phi_leaks (so the gate fails) and the texts are rendered and
     scanned again until the count is stable; PHI never comes from the numeric lines, so that takes at most
     one extra pass. If the stage did not run (phi_leaks None) the gate already fails; the files are written
-    and the final scan is still attempted."""
+    and the final scan is still attempted. latest.md fails closed BEFORE it is written: if the scan flags the
+    rendered report itself, or cannot run, only the code-built gate lines are written (report.withheld_latest_md)."""
     base = result.scores.phi_leaks
     trace = result.trace_file
     current, row, extra = result, history.build_row(result), 0
+    hits_in_latest: list = []
+    withheld: str | None = None
     for _ in range(4):
         latest_text = report.render_latest_md(current)
         row = history.rescore_row(row, current)
@@ -451,7 +545,9 @@ def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) ->
             paths += [p for p in sorted(Path(result.recording).iterdir()) if p.is_file()]
         try:
             hits = phi_scan.scan_run(paths, [latest_text, history_text])
+            hits_in_latest = [h for h in hits if getattr(h, "source", None) == "text[0]"]
         except Exception as exc:
+            withheld = f"final phi scan failed: {type(exc).__name__}"
             if base is None:  # the stage never ran: the gate already fails with "phi scan not run"
                 break
             # Fail closed: the written files could not be checked, so the run cannot PASS, and the
@@ -465,6 +561,11 @@ def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) ->
             break
         extra = len(hits)
         current = _with_phi(result, base + extra)
+    if withheld is None and hits_in_latest:
+        kinds = ", ".join(sorted({str(getattr(h, "kind", "phi")) for h in hits_in_latest}))
+        withheld = f"the final PHI scan flagged it ({kinds})"
+    if withheld is not None:  # fail closed BEFORE the write: unchecked or leaking text never reaches the file
+        latest_text = report.withheld_latest_md(current, withheld)
     latest_path = Path(latest_path)
     latest_path.parent.mkdir(parents=True, exist_ok=True)
     latest_path.write_text(latest_text, encoding="utf-8")
