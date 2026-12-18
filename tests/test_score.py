@@ -8,12 +8,13 @@ from remitwatch.eval.score import format_report, score_page, summarize
 from remitwatch.extractor import extract
 from remitwatch.extractor.reply import ModelReply, Quote, QuotedValue
 from remitwatch.reference import load_reference_data
+from remitwatch.verifier.context import load_claim_contexts
+from remitwatch.verifier.core import verify
 from tests.oracle_fixtures import claim_ids, oracle, page
 
 REF = load_reference_data()
-# verifier/grounding: extraction no longer holds on rules (PLAN section 1); these holds come back when verifier/eval
-# passes score_page(held=verdict.status == "review") (OD2). strict: the marker must be removed at integration.
-_HOLD_MOVED = pytest.mark.xfail(strict=True, reason="hold moved to the verifier; verifier/eval wires score_page(held=)")
+# PARKED (DECISIONS, Dec 18): an extra claim on a page needs a per-claim held set in score_page (interface change).
+_PARKED_PER_CLAIM_HELD = pytest.mark.xfail(strict=True, reason="parked: extra claim needs a per-claim held set")
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -26,16 +27,9 @@ class _Replay:
 
 
 def _review(cid, result) -> bool:
-    """OD2: the verifier's verdict decides held. On a branch where the verifier is still a stub, extraction's
-    own holds are all there is (held=False adds nothing)."""
-    try:
-        from remitwatch.verifier.context import load_claim_contexts
-        from remitwatch.verifier.core import verify
-
-        context = load_claim_contexts(ROOT / "data" / "golden").get(cid)
-        return verify(result, claim_id=cid, page=page(cid), ref=REF, context=context).status == "review"
-    except (NotImplementedError, ImportError):
-        return False
+    """OD2: the verifier's verdict decides held."""
+    context = load_claim_contexts(ROOT / "data" / "golden").get(cid)
+    return verify(result, claim_id=cid, page=page(cid), ref=REF, context=context).status == "review"
 
 
 def _score(cid, claim):
@@ -54,7 +48,6 @@ def test_oracle_run_scores_all_right():
     assert (report.wrong_passed, report.wrong_blank, report.held_share) == (0, 0, 0.0)
 
 
-@_HOLD_MOVED
 def test_wrong_value_caught_by_balance():
     claim = oracle("CLM-0001")
     line = claim.lines[0]
@@ -76,7 +69,6 @@ def test_wrong_value_that_passed():
     assert {o.field for o in report.wrong_values} == {"cpt"}
 
 
-@_HOLD_MOVED
 def test_adjustment_from_another_line_is_held_not_passed():
     claim = oracle("CLM-0001")
     pr = claim.lines[0].adjustments[1].group_code
@@ -102,7 +94,6 @@ def test_printed_value_where_blank_expected_is_wrong():
     assert _by(_score("CLM-0019", claim), "allowed_amount", 1) == ["wrong"]
 
 
-@_HOLD_MOVED
 def test_line_in_review_is_held():
     claim = oracle("CLM-0008")
     claim.lines[1].adjustments = []
@@ -112,7 +103,6 @@ def test_line_in_review_is_held():
     assert _by(outcomes, "paid_amount", 1) in (["right"], ["held"]) and summarize(outcomes).wrong_passed == 0
 
 
-@_HOLD_MOVED
 def test_dropped_line_is_held():
     claim = oracle("CLM-0008")
     claim.lines = claim.lines[:1]
@@ -139,7 +129,7 @@ def test_run_accuracy_oracle_script():
     assert "Wrong values that passed every check: 0" in out
 
 
-@_HOLD_MOVED
+@_PARKED_PER_CLAIM_HELD
 def test_extra_claim_on_page_is_wrong():
     claim = oracle("CLM-0001")
     other = oracle("CLM-0001")

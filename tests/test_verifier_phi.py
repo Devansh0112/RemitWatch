@@ -92,9 +92,5 @@ def _canary_result_code_field() -> VerifierResult:
 @pytest.mark.parametrize("make", [_canary_result_code_field, _real_rule_result])
 def test_review_queue_holds_no_phi(tmp_path, make):
     queue = ReviewQueue(tmp_path / "review_queue.jsonl")
-    try:
-        added = queue.add(make())
-    except NotImplementedError:
-        pytest.skip("review_queue is a contract stub on this branch (verifier/rules implements it)")
-    assert added is True
+    assert queue.add(make()) is True  # never skipped: the real queue is built on integration
     assert phi_scan.scan_run([queue.path], []) == []
