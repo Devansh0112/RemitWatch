@@ -6,7 +6,7 @@ The verifier must send every hallucinated (#1) and wrong-meaning (#2) value to b
 that actually routes on the verdict, and a gate that fails when either side slips.
 
 ## Decision
-- `evals/cases/verifier.json`: 38 cases (13 #1, 14 #2, 11 traps). Each takes one golden extraction (the
+- `evals/cases/verifier.json`: 39 cases (13 #1, 15 #2, 11 traps). Each takes one golden extraction (the
   oracle reply plus the rendered page) and applies one declared op: `set_value`, `set_quoted`, `swap`, `drop`,
   `add_line` (H10 only), `edit_page`, `shift_span` (after assembly), `set_context` (OD3: the claim's date, not
   the extraction). Then `extract()` with a static reader, then `core.verify`. No reader client, no LLM.
@@ -25,9 +25,11 @@ that actually routes on the verdict, and a gate that fails when either side slip
   `run_eval.py` exits 0 only when both gates pass. GATE 1 thresholds are unchanged.
 
 ## Trade-offs
-- A verifier stub (`NotImplementedError`) falls back to the extraction result so Gate 1 tests stay green
-  on a stub branch, and the VERIFIER GATE fails with "verifier not run". Any other routing error fails closed.
-- Tests that need the real verifier skip on a stub branch and run on verifier-integration.
+- No stub fallback: any routing error, a missing verifier (`NotImplementedError`/`ImportError`) included,
+  fails closed. The claim gets no verdict and no match, goes to review with a recorded "verify failed" problem,
+  and cannot count as a golden pass, so the VERIFIER GATE fails. A verifier eval that cannot run scores None
+  and the gate reports "verifier eval not run".
+- Tests always run against the real verifier; none skip on a stub.
 
 ## Rejected
 - Hand-written mutated JSON per case: hard to review and drifts from the oracle. The ops are 1-2 lines each.
