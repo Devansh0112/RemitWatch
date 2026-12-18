@@ -2,13 +2,59 @@
 
 from __future__ import annotations
 
+import typing
 from typing import TYPE_CHECKING
+
+from pydantic import BaseModel
 
 from remitwatch import redact
 from remitwatch.eval.score import FieldOutcome
+from remitwatch.extraction import ExtractedRemittance
+from remitwatch.extractor.reply import ModelReply
 
 if TYPE_CHECKING:
     from remitwatch.evalrun.pipeline import RunResult
+
+
+def _field_names(model: type[BaseModel], seen: set[type] | None = None) -> set[str]:
+    """Every field name of a model and of the models nested in its annotations."""
+    seen = set() if seen is None else seen
+    if model in seen:
+        return set()
+    seen.add(model)
+    names = set(model.model_fields)
+    stack = [f.annotation for f in model.model_fields.values()]
+    while stack:
+        t = stack.pop()
+        if isinstance(t, type) and issubclass(t, BaseModel):
+            names |= _field_names(t, seen)
+        stack.extend(typing.get_args(t))
+    return names
+
+
+# Finding.field is code-built ("lines.2.paid_amount"), except SCHEMA, whose field is text taken from an assembly
+# or pydantic problem. Only a dotted path made of schema field names and indexes is written; anything else is
+# "[field]" (non-negotiable 5: a bare surname would get past redact_text).
+FIELD_SEGMENTS = frozenset(_field_names(ExtractedRemittance) | _field_names(ModelReply) | {"claim"})
+
+
+def safe_field(path: str) -> str:
+    if path == "*":
+        return path
+    parts = path.split(".")
+    if parts[0] in FIELD_SEGMENTS and all(p in FIELD_SEGMENTS or p.isdigit() for p in parts):
+        return path
+    return "[field]"
+
+
+def withheld_latest_md(result: RunResult, why: str) -> str:
+    """latest.md when the final scan found PHI in the rendered report, or could not scan it: only code-built
+    lines, never the body."""
+    g = result.verifier_gate
+    return "\n".join([
+        f"# Gate 1 eval: {result.run_id}", "", "```", gate_line(result),
+        "VERIFIER GATE: PASS" if g.passed else f"VERIFIER GATE: FAIL ({'; '.join(g.reasons)})", "```", "",
+        f"Report withheld: {why}; nothing else was written.", ""])
 
 
 def _rate(rate: float | None, n: int | None, total: int | None) -> str:

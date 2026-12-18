@@ -320,6 +320,7 @@ def test_finalize_scan_error_fails_closed(tmp_path, monkeypatch):
     text = latest.read_text()
     assert "GATE 1: FAIL (phi scan error)" in text and "GATE 1: PASS" not in text
     assert "final phi scan failed: RuntimeError" in text
+    assert "Report withheld" in text and "## Biller review" not in text  # unchecked body never written
 
 
 def test_pipeline_span_attribute_contract(tmp_path, monkeypatch):
@@ -481,3 +482,82 @@ def test_real_verifier_fixture_run(tmp_path, monkeypatch):
     assert s.verifier_eval.failures == [] and r.verifier_gate.passed, r.verifier_gate.reasons
     assert not (tmp_path / r.run_id / "review_queue.jsonl").exists() or \
         (tmp_path / r.run_id / "review_queue.jsonl").read_text() == ""
+
+
+# ---------- V6-AC8: latest.md PHI canary (A->B #2) ----------
+
+def _canary_findings():
+    from remitwatch.extraction import Span
+    from remitwatch.phi_scan import CANARY
+    from remitwatch.verifier.models import Finding
+
+    surname = CANARY["name"].split(" ")[-1]
+    span_text = f"{CANARY['name']} {CANARY['dob']}"
+    from remitwatch.verifier.models import finding_key
+
+    return sorted([
+        Finding(field=f"lines.1.{surname}", rule_id="SPAN-MISMATCH", expected=CANARY["member_id"],
+                found=CANARY["name"], source_span=Span(start=0, end=len(span_text), text=span_text)),
+        Finding(field=f"lines.1.{surname.lower()}", rule_id="SCHEMA", expected=None, found=surname, source_span=None),
+        Finding(field=CANARY["name"], rule_id="R-TOTALS", expected=None, found=None, source_span=None),
+    ], key=finding_key)
+
+
+def _canary_pieces() -> list[str]:
+    from remitwatch.phi_scan import CANARY
+
+    surname = CANARY["name"].split(" ")[-1]
+    return [CANARY["name"], surname, surname.lower(), CANARY["member_id"], CANARY["dob"]]
+
+
+def test_review_field_paths_are_allowlisted():
+    from remitwatch.evalrun import report
+
+    for ok in ("*", "remit_date", "claim.total_paid", "lines.2.paid_amount", "lines.2.adjustments.0.carc",
+               "lines.1.rarcs.0", "payer_claim_control_number"):
+        assert report.safe_field(ok) == ok
+    for bad in ("lines.1.Testpatient", "lines.1.testpatient", "SYN-Canary Testpatient", "lines.1.paid amount",
+                "1.lines", "", "lines..1"):
+        assert report.safe_field(bad) == "[field]", bad
+
+
+def test_latest_md_canary_never_written(tmp_path, monkeypatch):
+    # V6-AC8: the D9 canary in a finding's field, found, expected and span text, run through the REAL scanner
+    from remitwatch import phi_scan
+
+    real_scan = phi_scan.scan_run
+    seen = install_stage_fakes(monkeypatch)
+    monkeypatch.setattr(phi_scan, "scan_run", real_scan)
+    install_verifier_fakes(monkeypatch, review_findings={"CLM-0003": _canary_findings()})
+    r = run_pipeline("fixture", out_dir=tmp_path / "o", explainer=seen["explainer"])
+    latest, hist = tmp_path / "latest.md", tmp_path / "h.csv"
+    final = pipeline.finalize_run(r, latest_path=latest, history_path=hist)
+    text = latest.read_text()
+    assert "CLM-0003: R-TOTALS, SCHEMA, SPAN-MISMATCH ([field])" in text
+    for piece in _canary_pieces():
+        assert piece.lower() not in text.lower()
+        for p in (tmp_path / "o" / r.run_id).iterdir():
+            assert piece.lower() not in p.read_text().lower(), p.name
+    assert final.scores.phi_leaks == 0
+
+
+def test_latest_md_with_phi_is_withheld_before_write(tmp_path, monkeypatch):
+    # fail closed BEFORE the write: whatever reaches latest.md, a scan hit in it means the body is never written
+    from remitwatch import phi_scan
+    from remitwatch.phi_scan import CANARY
+
+    real_scan = phi_scan.scan_run
+    seen = install_stage_fakes(monkeypatch)
+    monkeypatch.setattr(phi_scan, "scan_run", real_scan)
+    r = run_pipeline("fixture", out_dir=tmp_path / "o", explainer=seen["explainer"])
+    surname = CANARY["name"].split(" ")[-1]  # a bare surname: redact_text alone does not catch it
+    leaky = r.model_copy(update={"reviews": [f"CLM-0003: R-TOTALS (lines.1.{surname})"],
+                                 "differences": [*r.differences, f"note {surname.lower()}"]})
+    latest = tmp_path / "latest.md"
+    final = pipeline.finalize_run(leaky, latest_path=latest, history_path=tmp_path / "h.csv")
+    text = latest.read_text()
+    for piece in _canary_pieces():
+        assert piece.lower() not in text.lower()
+    assert "withheld" in text and final.scores.phi_leaks > 0
+    assert not final.gate.passed and not final.verifier_gate.passed
+    assert "VERIFIER GATE: FAIL" in text and real_scan([latest], []) == []

@@ -473,7 +473,7 @@ def _reviews(run: _Run) -> list[str]:
         verdict = run.verifications.get(cid)
         if verdict is not None and verdict.status == "review":
             ids = ", ".join(sorted({f.rule_id for f in verdict.findings}))
-            fields = ", ".join(sorted({f.field for f in verdict.findings}))
+            fields = ", ".join(sorted({report.safe_field(f.field) for f in verdict.findings}))
             out.append(f"{cid}: {ids} ({fields})")
     return out
 
@@ -524,10 +524,13 @@ def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) ->
     exactly the text it scanned. A hit raises phi_leaks (so the gate fails) and the texts are rendered and
     scanned again until the count is stable; PHI never comes from the numeric lines, so that takes at most
     one extra pass. If the stage did not run (phi_leaks None) the gate already fails; the files are written
-    and the final scan is still attempted."""
+    and the final scan is still attempted. latest.md fails closed BEFORE it is written: if the scan flags the
+    rendered report itself, or cannot run, only the code-built gate lines are written (report.withheld_latest_md)."""
     base = result.scores.phi_leaks
     trace = result.trace_file
     current, row, extra = result, history.build_row(result), 0
+    hits_in_latest: list = []
+    withheld: str | None = None
     for _ in range(4):
         latest_text = report.render_latest_md(current)
         row = history.rescore_row(row, current)
@@ -537,7 +540,9 @@ def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) ->
             paths += [p for p in sorted(Path(result.recording).iterdir()) if p.is_file()]
         try:
             hits = phi_scan.scan_run(paths, [latest_text, history_text])
+            hits_in_latest = [h for h in hits if getattr(h, "source", None) == "text[0]"]
         except Exception as exc:
+            withheld = f"final phi scan failed: {type(exc).__name__}"
             if base is None:  # the stage never ran: the gate already fails with "phi scan not run"
                 break
             # Fail closed: the written files could not be checked, so the run cannot PASS, and the
@@ -551,6 +556,11 @@ def finalize_run(result: RunResult, *, latest_path: Path, history_path: Path) ->
             break
         extra = len(hits)
         current = _with_phi(result, base + extra)
+    if withheld is None and hits_in_latest:
+        kinds = ", ".join(sorted({str(getattr(h, "kind", "phi")) for h in hits_in_latest}))
+        withheld = f"the final PHI scan flagged it ({kinds})"
+    if withheld is not None:  # fail closed BEFORE the write: unchecked or leaking text never reaches the file
+        latest_text = report.withheld_latest_md(current, withheld)
     latest_path = Path(latest_path)
     latest_path.parent.mkdir(parents=True, exist_ok=True)
     latest_path.write_text(latest_text, encoding="utf-8")

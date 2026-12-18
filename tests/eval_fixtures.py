@@ -215,9 +215,10 @@ class SpanSpy:
         return [attrs for n, attrs in self.spans if n == name]
 
 
-def install_verifier_fakes(monkeypatch, *, golden_review=None, eval_scores=None):
+def install_verifier_fakes(monkeypatch, *, golden_review=None, eval_scores=None, review_findings=None):
     """Fake the verifier stage the pipeline calls (Chloe's routing/context, the case eval). Returns captured calls.
-    golden_review: {claim_id: [rule ids]} sent to review; every other claim passes with its extracted remittance."""
+    golden_review: {claim_id: [rule ids]} sent to review; every other claim passes with its extracted remittance.
+    review_findings: {claim_id: [Finding]} sent to review with exactly these findings (field/found/expected/span)."""
     from remitwatch.evalrun import pipeline
     from remitwatch.evalrun.verifier_eval import VerifierEvalScores
     from remitwatch.extraction import source_hash
@@ -229,11 +230,12 @@ def install_verifier_fakes(monkeypatch, *, golden_review=None, eval_scores=None)
     def route_case(claim_id, extraction, page, ref, context, queue):
         seen["route"].append((claim_id, context, queue))
         ids = sorted(set(golden_review.get(claim_id, [])))
+        findings = (review_findings or {}).get(claim_id) or [
+            Finding(field="lines.1.paid_amount", rule_id=i, expected=None, found=None, source_span=None) for i in ids]
+        ids = ids or sorted({f.rule_id for f in findings})
         verdict = VerifierResult(
             claim_id=claim_id, source_sha256=source_hash(page), verifier_version=VERIFIER_VERSION,
-            status="review" if ids else "pass",
-            findings=[Finding(field="lines.1.paid_amount", rule_id=i, expected=None, found=None, source_span=None)
-                      for i in ids])
+            status="review" if ids else "pass", findings=findings)
         if ids:
             seen["queued"].append(claim_id)
             return verdict, None
