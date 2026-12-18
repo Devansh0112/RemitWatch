@@ -116,3 +116,12 @@ def test_both_totals_checked_without_early_exit():
     claim.total_billed.quote.text = "999.00"
     claim.lines[0].paid_amount.value = "100.00"
     assert [f.field for f in _run(claim)] == ["claim.total_billed", "claim.total_paid"]
+
+
+def test_signed_page_total_does_not_prove_unsigned_total():
+    # C->A review #1: "288.00" is a whole token inside "-288.00", "288.00-" and "(288.00)", but the page prints a
+    # negative total, so the unsigned extracted total is not proven (value-only proof must respect the sign).
+    for signed in ("-288.00", "288.00-", "(288.00)", "-$288.00"):
+        src = page("CLM-0008").replace("Claim total billed: 288.00", f"Claim total billed: {signed}")
+        expected = [("claim.total_billed", "R-TOTALS", None, "288.00", None)]
+        assert _shape(_run(oracle("CLM-0008"), src)) == expected, signed

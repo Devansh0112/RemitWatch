@@ -3,7 +3,8 @@
 Moved from extractor/checks.py check_totals (E12) with its semantics: exact (0.01 fails), and a total is proven
 by VALUE only. Its quote text must appear as a whole token on the cited line at any occurrence
 (`find_quote(page, line, text, 1)`), the value must agree with it, and no span is kept (CLM-0027 ruling,
-DECISIONS.md). Field spans keep the strict occurrence rule (SPAN-NOT-FOUND).
+DECISIONS.md). A quote the page prints signed (-x, x-, (x)) does not prove it (Span.signed_in, C->A review #1).
+Field spans keep the strict occurrence rule (SPAN-NOT-FOUND).
 
 Fires when: the page prints a totals row but the reply gave a null total (`claim.totals`); a total fails its
 value-only proof (`claim.total_<x>`, expected None); the line amounts do not add up to a proven total (expected =
@@ -25,7 +26,7 @@ _TOTALS_ROW = re.compile(r"\btotals?\b", re.IGNORECASE)
 
 def _proven(qv: QuotedValue, page: str) -> Decimal | None:
     q = qv.quote
-    if find_quote(page, q.line, q.text, 1) is None:
+    if (span := find_quote(page, q.line, q.text, 1)) is None or span.signed_in(page):
         return None
     if not agrees("money", qv.value, q.text):
         return None
