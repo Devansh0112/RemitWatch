@@ -40,6 +40,8 @@ deterministic `VerifierResult` that routes the whole remittance to matching or t
 Reading the reply means rules and assembly can disagree on line numbering if assembly ever reorders lines; both use
 reply order today. A swap of paid and allowed on a line with a PR adjustment fires R-CONTRACTUAL and R-BALANCE as
 well as R-ORDER, which the eval cases have to allow.
+R-TOTALS keeps check_totals' rule that a reply with one null total is held only when the page prints a "total" word;
+the other total is then not proven. Every golden page prints one and the matcher does not read totals.
 
 ## Rejected
 

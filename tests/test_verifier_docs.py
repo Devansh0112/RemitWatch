@@ -21,8 +21,8 @@ def _rows(heading: str) -> list[list[str]]:
     return [[c.strip() for c in r.strip("|").split("|")] for r in rows[2:]]
 
 
-def test_at_most_60_lines():
-    assert len(_text().splitlines()) <= 60
+def test_at_most_70_lines():  # cap raised to 70 (DECISIONS, Derrick)
+    assert len(_text().splitlines()) <= 70
 
 
 def test_inventory_table_lists_e1_to_e18_once_with_a_disposition():
