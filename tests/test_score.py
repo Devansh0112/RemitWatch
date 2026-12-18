@@ -20,8 +20,22 @@ class _Replay:
         return self.raw, "test"
 
 
+def _review(cid, result) -> bool:
+    """OD2: the verifier's verdict decides held. On a branch where the verifier is still a stub, extraction's
+    own holds are all there is (held=False adds nothing)."""
+    try:
+        from remitwatch.verifier.context import load_claim_contexts
+        from remitwatch.verifier.core import verify
+
+        context = load_claim_contexts(ROOT / "data" / "golden").get(cid)
+        return verify(result, claim_id=cid, page=page(cid), ref=REF, context=context).status == "review"
+    except (NotImplementedError, ImportError):
+        return False
+
+
 def _score(cid, claim):
-    return score_page(oracle(cid), extract(page(cid), _Replay(claim), REF), REF)
+    result = extract(page(cid), _Replay(claim), REF)
+    return score_page(oracle(cid), result, REF, held=_review(cid, result))
 
 
 def _by(outcomes, field, line=None):
@@ -86,7 +100,8 @@ def test_line_in_review_is_held():
     claim.lines[1].adjustments = []
     outcomes = _score("CLM-0008", claim)
     assert _by(outcomes, "paid_amount", 2) == ["held"]
-    assert _by(outcomes, "paid_amount", 1) == ["right"]
+    # line 1 is right (extraction-only hold) or held with the whole remittance (verifier review, OD1); never wrong
+    assert _by(outcomes, "paid_amount", 1) in (["right"], ["held"]) and summarize(outcomes).wrong_passed == 0
 
 
 def test_dropped_line_is_held():
