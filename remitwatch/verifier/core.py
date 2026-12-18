@@ -1,6 +1,7 @@
 """verifier/core: one VerifierResult per claim (owner Chloe (SWE-C)). PLAN section 2 "core.verify semantics".
 
-EXTRACT-FAILED when the page failed or no claim reports `claim_id` (found = the failure category, never raw text).
+EXTRACT-FAILED when the page failed, no claim reports `claim_id`, or the claim has no reply (found = the failure
+category, never raw text).
 DUP-CLAIM when more than one claim reports it. Otherwise every rule runs (no early exit), and each assembly problem
 becomes a SCHEMA finding unless a SPAN-*/CODE-* finding covers the same field (equal, prefix or extension).
 Findings are deduped and sorted before the result is built. Plain code: no clock, env, network or file reads.
@@ -96,6 +97,8 @@ def verify(extraction: ExtractionResult, *, claim_id: str, page: str, ref: Refer
         return _result(claim_id, sha, [Finding(field="claim_id", rule_id="DUP-CLAIM", expected=None, found=claim_id,
                                                source_span=None)])
     claim = mine[0]
+    if claim.reply is None:  # a legacy saved run: the reply-reading rules would all skip, so fail closed
+        return _result(claim_id, sha, [_failed("no reply")])
     problems = assembly_problems(claim.result)
     inp = RuleInput(claim_id=claim_id, page=page, reply=claim.reply, remittance=claim.result.remittance,
                     assembly_problems=problems, remit_date=_remit_date(claim.reply),

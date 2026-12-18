@@ -23,7 +23,7 @@ One stage, `remitwatch/verifier/`, decides. Extraction builds values and reports
 | R-DENIED-CARC | paid = 0, billed > 0 and no adjustment | `lines.N.adjustments` |
 | R-TOTALS | the page prints totals but the reply has none, a total fails its value-only proof, or the lines do not add up to it | `claim.total_*`, `claim.totals` |
 | R-COVERAGE | the claim record's service date is in no coverage window of the remittance payer, unless the line is paid 0 with CARC 27 ([A1](#a1-reason-codes-and-group-codes)) | `lines.N` (`lines` if none) |
-| EXTRACT-FAILED, DUP-CLAIM, SCHEMA | the page failed or the claim is missing; the claim is reported twice; an assembly problem no SPAN/CODE finding covers | `*`, `claim_id`, the path |
+| EXTRACT-FAILED, DUP-CLAIM, SCHEMA | the page failed, the claim is missing or has no reply; the claim is reported twice; an assembly problem no SPAN/CODE finding covers | `*`, `claim_id`, the path |
 
 R-SWAP reads only (allowed, billed) and R-ORDER reads paid against allowed, or against billed only when allowed is null, so one swap never fires both. R-CONTRACTUAL sums every non-PR group, so the 6 golden denied lines that print allowed 0.00 (a CO or OA denial equal to billed) pass; the 3 with no allowed skip it. `remitwatch/refdata/carc.json` labels CARC 27 "Service after coverage ended" (category eligibility); CLM-0027 is that denial and passes.
 

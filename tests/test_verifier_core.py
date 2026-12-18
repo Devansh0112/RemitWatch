@@ -123,6 +123,15 @@ def test_claim_not_reported_is_extract_failed():
     assert [(f.field, f.rule_id, f.found) for f in result.findings] == [("*", "EXTRACT-FAILED", "claim not reported")]
 
 
+def test_claim_without_reply_is_extract_failed():  # C->A NIT 8: legacy saved runs have reply=None
+    extraction = _built("CLM-0008", oracle("CLM-0008"))
+    extraction.claims[0].reply = None
+    result = _verify("CLM-0008", extraction)
+    assert result.status == "review"
+    assert [(f.field, f.rule_id, f.found, f.expected, f.source_span) for f in result.findings] == [
+        ("*", "EXTRACT-FAILED", "no reply", None, None)]
+
+
 def test_claim_reported_twice_goes_to_review():  # moved from test_service.py
     claim = oracle("CLM-0007")
     extraction = _extract("CLM-0007", claims=[claim, claim.model_copy(deep=True)])
