@@ -16,6 +16,9 @@
     "allowed_extra_rule_ids": [
       "R-BALANCE",
       "R-TOTALS"
+    ],
+    "expected_fields": [
+      "lines.1.paid_amount"
     ]
   },
   {
@@ -36,6 +39,9 @@
     "allowed_extra_rule_ids": [
       "R-BALANCE",
       "R-TOTALS"
+    ],
+    "expected_fields": [
+      "lines.1.paid_amount"
     ]
   },
   {
@@ -55,6 +61,9 @@
     ],
     "allowed_extra_rule_ids": [
       "SPAN-NOT-FOUND"
+    ],
+    "expected_fields": [
+      "lines.1.adjustments.0.carc"
     ]
   },
   {
@@ -71,7 +80,10 @@
     "expected_rule_ids": [
       "CODE-CARC"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1.adjustments.0.carc"
+    ]
   },
   {
     "id": "H5",
@@ -87,7 +99,10 @@
     "expected_rule_ids": [
       "CODE-RARC"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1.rarcs.0"
+    ]
   },
   {
     "id": "H6",
@@ -103,7 +118,10 @@
     "expected_rule_ids": [
       "SPAN-MISSING"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1.billed_amount"
+    ]
   },
   {
     "id": "H7",
@@ -119,13 +137,16 @@
     "expected_rule_ids": [
       "SPAN-OFFSET"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1.paid_amount"
+    ]
   },
   {
     "id": "H8",
     "failure_mode": "1",
     "base_claim": "CLM-0002",
-    "description": "line 1 paid quote points at the claim totals row instead of the line",
+    "description": "line 1 paid quote cited on the claim totals row (L14), where that amount is not printed",
     "mutation": {
       "op": "set_quoted",
       "path": "lines.1.paid_amount",
@@ -137,6 +158,9 @@
     ],
     "allowed_extra_rule_ids": [
       "SPAN-MISMATCH"
+    ],
+    "expected_fields": [
+      "lines.1.paid_amount"
     ]
   },
   {
@@ -153,7 +177,10 @@
     "expected_rule_ids": [
       "CODE-GROUP"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1.adjustments.0.group_code"
+    ]
   },
   {
     "id": "H10",
@@ -232,6 +259,13 @@
     ],
     "allowed_extra_rule_ids": [
       "R-TOTALS"
+    ],
+    "expected_fields": [
+      "lines.2.adjustments.0.amount",
+      "lines.2.allowed_amount",
+      "lines.2.billed_amount",
+      "lines.2.cpt",
+      "lines.2.paid_amount"
     ]
   },
   {
@@ -248,7 +282,10 @@
     "expected_rule_ids": [
       "CODE-PAYER"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "payer_id"
+    ]
   },
   {
     "id": "H12",
@@ -264,7 +301,10 @@
     "expected_rule_ids": [
       "SPAN-ADJ-LINE"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1.adjustments.1"
+    ]
   },
   {
     "id": "H13",
@@ -280,7 +320,10 @@
     "expected_rule_ids": [
       "SPAN-MISMATCH"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "remit_date"
+    ]
   },
   {
     "id": "W1",
@@ -300,6 +343,9 @@
       "R-CONTRACTUAL",
       "R-BALANCE",
       "R-TOTALS"
+    ],
+    "expected_fields": [
+      "lines.1.allowed_amount"
     ]
   },
   {
@@ -321,6 +367,9 @@
     "allowed_extra_rule_ids": [
       "R-BALANCE",
       "R-TOTALS"
+    ],
+    "expected_fields": [
+      "lines.1.paid_amount"
     ]
   },
   {
@@ -341,6 +390,9 @@
       "R-CONTRACTUAL",
       "R-BALANCE",
       "R-TOTALS"
+    ],
+    "expected_fields": [
+      "lines.1.paid_amount"
     ]
   },
   {
@@ -356,7 +408,10 @@
     "expected_rule_ids": [
       "R-COVERAGE"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1"
+    ]
   },
   {
     "id": "W5",
@@ -371,7 +426,11 @@
     "expected_rule_ids": [
       "R-TOTALS"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "claim.total_billed",
+      "claim.total_paid"
+    ]
   },
   {
     "id": "W6",
@@ -389,6 +448,9 @@
     "allowed_extra_rule_ids": [
       "R-BALANCE",
       "R-CONTRACTUAL"
+    ],
+    "expected_fields": [
+      "lines.1.adjustments"
     ]
   },
   {
@@ -405,7 +467,10 @@
     "expected_rule_ids": [
       "R-CONTRACTUAL"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1.allowed_amount"
+    ]
   },
   {
     "id": "W8",
@@ -421,7 +486,10 @@
     "expected_rule_ids": [
       "R-CONTRACTUAL"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1.allowed_amount"
+    ]
   },
   {
     "id": "W9",
@@ -439,7 +507,10 @@
     "expected_rule_ids": [
       "R-TOTALS"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "claim.total_paid"
+    ]
   },
   {
     "id": "W10",
@@ -458,6 +529,9 @@
     "allowed_extra_rule_ids": [
       "R-BALANCE",
       "R-TOTALS"
+    ],
+    "expected_fields": [
+      "lines.1.paid_amount"
     ]
   },
   {
@@ -474,7 +548,10 @@
     "expected_rule_ids": [
       "R-TOTALS"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "claim.total_billed"
+    ]
   },
   {
     "id": "W12",
@@ -490,7 +567,10 @@
     "expected_rule_ids": [
       "R-BALANCE"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1.paid_amount"
+    ]
   },
   {
     "id": "W13",
@@ -507,6 +587,9 @@
     ],
     "allowed_extra_rule_ids": [
       "R-BALANCE"
+    ],
+    "expected_fields": [
+      "lines.1.adjustments"
     ]
   },
   {
@@ -522,7 +605,34 @@
     "expected_rule_ids": [
       "R-COVERAGE"
     ],
-    "allowed_extra_rule_ids": []
+    "allowed_extra_rule_ids": [],
+    "expected_fields": [
+      "lines.1"
+    ]
+  },
+  {
+    "id": "W15",
+    "failure_mode": "2",
+    "base_claim": "CLM-0002",
+    "description": "line 1 paid taken from the claim totals row: 119.00 is printed on L14 (total paid), so the quote is grounded but the meaning is wrong",
+    "mutation": {
+      "op": "set_quoted",
+      "path": "lines.1.paid_amount",
+      "value": "119.00",
+      "text": "119.00",
+      "line": "L14",
+      "occurrence": 1
+    },
+    "expected_status": "review",
+    "expected_rule_ids": [
+      "R-TOTALS"
+    ],
+    "allowed_extra_rule_ids": [
+      "R-BALANCE"
+    ],
+    "expected_fields": [
+      "claim.total_paid"
+    ]
   },
   {
     "id": "T1",
@@ -616,7 +726,7 @@
     "mutation": {
       "op": "edit_page",
       "path": "lines.1.allowed_amount",
-      "text": "—",
+      "text": "\u2014",
       "value": null
     },
     "expected_status": "pass",
@@ -640,7 +750,7 @@
     "id": "T7",
     "failure_mode": "trap",
     "base_claim": "CLM-0027",
-    "description": "CO-27 denial outside coverage, coverage ending earlier",
+    "description": "CO-27 denial outside coverage, coverage ending earlier (golden is already outside coverage: a weak trap, kept as a regression check)",
     "mutation": {
       "op": "set_context",
       "coverage_end": "2025-03-31"
@@ -653,7 +763,7 @@
     "id": "T8",
     "failure_mode": "trap",
     "base_claim": "CLM-0003",
-    "description": "repeated 0.00 on one line, paid occurrence counted among every appearance",
+    "description": "repeated 0.00 on one line, paid occurrence counted among every whole-token appearance (the 0.00 inside 1,450.00 counts, so occurrence 6 is right)",
     "mutation": {
       "op": "set_quoted",
       "path": "lines.1.paid_amount",

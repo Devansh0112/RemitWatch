@@ -5,8 +5,9 @@ extraction of one claim (its oracle reply in data/eobs/oracle.json, plus the ren
 declared mutation. Pipeline per case: oracle reply -> mutate -> extract(page', <static reader returning the
 mutated JSON>, ref) -> optional post-assembly op (shift_span) -> verify. No LLM, no reader client, no network.
 
-Pass rule (BACKLOG V7-AC3): a #1/#2 case passes iff status == "review" and
-expected_rule_ids <= rule ids <= expected_rule_ids | allowed_extra_rule_ids; a trap passes iff status == "pass".
+Pass rule (BACKLOG V7-AC3): a #1/#2 case passes iff status == "review",
+expected_rule_ids <= rule ids <= expected_rule_ids | allowed_extra_rule_ids, and every expected_fields path carries
+a finding with an expected rule id; a trap passes iff status == "pass".
 (No #2 case allows both swap and order ids, so the subset rule also fails a case where both fire; rule-id
 literals live only in the verifier package, its tests, the case file and docs.) Outcomes carry rule ids only.
 """
@@ -101,6 +102,7 @@ class EvalCase(_Strict):
     expected_status: Literal["pass", "review"]
     expected_rule_ids: list[str]
     allowed_extra_rule_ids: list[str] = Field(default_factory=list)
+    expected_fields: list[str] = Field(default_factory=list)  # #1/#2: an expected rule id fires on each of these
     description: str = ""
 
     @model_validator(mode="after")
@@ -109,7 +111,8 @@ class EvalCase(_Strict):
         if unknown:
             raise ValueError(f"{self.id}: unknown rule ids {sorted(unknown)}")
         if self.failure_mode == "trap":
-            if self.expected_status != "pass" or self.expected_rule_ids or self.allowed_extra_rule_ids:
+            if self.expected_status != "pass" or self.expected_rule_ids or self.allowed_extra_rule_ids \
+                    or self.expected_fields:
                 raise ValueError(f"{self.id}: a trap expects pass with no rule ids")
         elif self.expected_status != "review" or not self.expected_rule_ids:
             raise ValueError(f"{self.id}: a #1/#2 case expects review with at least one rule id")
@@ -417,6 +420,9 @@ def judge(case: EvalCase, verdict: VerifierResult) -> tuple[bool, str | None]:
         return False, f"missing {sorted(expected - set(ids))} (got {ids})"
     if not set(ids) <= allowed:
         return False, f"unexpected {sorted(set(ids) - allowed)} (got {ids})"
+    on = {f.field for f in verdict.findings if f.rule_id in expected}
+    if not set(case.expected_fields) <= on:  # the defect is caught on the field that was mutated, not elsewhere
+        return False, f"{case.expected_rule_ids} not on {case.expected_fields}"
     return True, None
 
 

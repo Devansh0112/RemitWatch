@@ -40,9 +40,9 @@ def golden_contexts() -> dict[str, ClaimContext]:
                    for w in patients[c["patient_ref"]]["coverages"]]) for c in claims}
 
 
-def _verdict(claim_id: str, page: str, ids: list[str]) -> VerifierResult:
-    findings = sorted({Finding(field="*", rule_id=i, expected=None, found=None, source_span=None).model_dump_json()
-                       for i in ids})
+def _verdict(claim_id: str, page: str, ids: list[str], fields: list[str] | None = None) -> VerifierResult:
+    findings = sorted({Finding(field=f, rule_id=i, expected=None, found=None, source_span=None).model_dump_json()
+                       for i in ids for f in (fields or ["*"])})
     return VerifierResult(claim_id=claim_id, source_sha256=source_hash(page), verifier_version=VERIFIER_VERSION,
                           status="review" if ids else "pass",
                           findings=[Finding.model_validate_json(f) for f in findings])
@@ -77,7 +77,7 @@ def test_case_ids_and_shape():
     assert [c["id"] for c in raw] == [c.id for c in CASES]
     for c in raw:
         assert set(c) <= {"id", "failure_mode", "base_claim", "mutation", "expected_status", "expected_rule_ids",
-                          "allowed_extra_rule_ids", "description"}
+                          "allowed_extra_rule_ids", "expected_fields", "description"}
         assert c["base_claim"].startswith("CLM-") and (ROOT / "data/eobs" / f"{c['base_claim']}.txt").exists()
     for c in CASES:
         assert set(c.expected_rule_ids) <= RULE_IDS and not set(c.expected_rule_ids) & set(c.allowed_extra_rule_ids)
@@ -292,7 +292,7 @@ def _fake(answers: dict[str, list[str]]):
 
     def verify(extraction, *, claim_id, page, ref, context, rules=None):
         case = next(order)
-        return _verdict(claim_id, page, answers.get(case.id, case.expected_rule_ids))
+        return _verdict(claim_id, page, answers.get(case.id, case.expected_rule_ids), case.expected_fields)
     return verify
 
 
@@ -320,6 +320,25 @@ def test_pass_rule_subset_and_superset():
     by = {o.id: o for o in scores.cases}
     assert by["W1"].passed and by["H1"].status == "pass" and by["T1"].rule_ids == ["CODE-CARC"]
     assert scores.mode1_caught == scores.mode1_total - 3 and scores.traps_passed == scores.traps_total - 1
+
+
+def test_every_caught_case_pins_its_fields():
+    # A->B NIT 6: an expected rule firing on another field must not count as a catch
+    from remitwatch.evalrun.report import safe_field
+
+    for c in CASES:
+        if c.failure_mode == "trap":
+            assert c.expected_fields == [], c.id
+        else:
+            assert c.expected_fields and all(safe_field(f) == f for f in c.expected_fields), c.id
+
+
+def test_expected_rule_on_another_field_fails():
+    w1 = BY_ID["W1"]
+    wrong = _verdict("CLM-0001", "page", w1.expected_rule_ids, ["lines.2.allowed_amount"])
+    ok, why = ve.judge(w1, wrong)
+    assert not ok and why == f"{w1.expected_rule_ids} not on {w1.expected_fields}"
+    assert ve.judge(w1, _verdict("CLM-0001", "page", w1.expected_rule_ids, w1.expected_fields)) == (True, None)
 
 
 def test_failures_carry_ids_only():
@@ -407,3 +426,12 @@ def test_eval_can_fail_without_r_swap():
     scores = ve.run_verifier_eval(REF, contexts=golden_contexts(), rules=rules)
     assert "W1" in {f.split(":", 1)[0] for f in scores.failures}
     assert scores.mode2_caught < scores.mode2_total
+    # ...and the VERIFIER GATE prints FAIL on those scores (A->B NIT 7)
+    from remitwatch.evalrun import gate
+    from remitwatch.evalrun.gate import GateResult
+    from tests.eval_fixtures import make_result
+
+    r = make_result(gate=GateResult(passed=True, reasons=[]), verifier_golden_pass=50, verifier_golden_total=50,
+                    verifier_new_false_holds=0, verifier_eval=scores)
+    g = gate.evaluate_verifier(r)
+    assert not g.passed and g.reasons == [f"verifier #2 caught {scores.mode2_caught}/{scores.mode2_total}"]

@@ -514,7 +514,8 @@ def test_review_field_paths_are_allowlisted():
     from remitwatch.evalrun import report
 
     for ok in ("*", "remit_date", "claim.total_paid", "lines.2.paid_amount", "lines.2.adjustments.0.carc",
-               "lines.1.rarcs.0", "payer_claim_control_number"):
+               "lines.1.rarcs.0", "payer_claim_control_number", "payer_id", "lines.1", "lines.1.adjustments",
+               "lines.1.adjustments.1", "claim.total_billed"):
         assert report.safe_field(ok) == ok
     for bad in ("lines.1.Testpatient", "lines.1.testpatient", "SYN-Canary Testpatient", "lines.1.paid amount",
                 "1.lines", "", "lines..1"):
