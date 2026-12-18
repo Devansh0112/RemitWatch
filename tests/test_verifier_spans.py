@@ -254,3 +254,44 @@ def test_hyphen_suffix_does_not_ground_cpt():
     src = page("CLM-0001").replace("99213     ", "99213-25  ")
     (f,) = spans.span_mismatch(rule_input(oracle("CLM-0001"), src))
     assert (f.field, f.found, f.expected) == ("lines.1.cpt", "99213", "99213-25")
+
+
+# ---------------------------------------------------------------- SPAN-OFFSET: value-to-span (C->A #3)
+
+def _assembled(cid):
+    return build_and_assemble(oracle(cid), page(cid), REF).remittance
+
+
+def _set_value(extracted, value):
+    return extracted.model_copy(update={"value": value})
+
+
+def test_assembled_value_that_disagrees_with_its_span_is_reported():
+    from decimal import Decimal
+
+    r = _assembled("CLM-0001")
+    line = r.lines[0]
+    line = line.model_copy(update={"paid_amount": _set_value(line.paid_amount, Decimal("670.00"))})
+    bad = r.model_copy(update={"lines": [line], "claim_id": _set_value(r.claim_id, "CLM-0002")})
+    found = spans.span_offset(rule_input(oracle("CLM-0001"), page("CLM-0001"), remittance=bad))
+    assert [(f.field, f.rule_id, f.found, f.expected) for f in found] == [
+        ("claim_id", "SPAN-OFFSET", "CLM-0002", "CLM-0001"),
+        ("lines.1.paid_amount", "SPAN-OFFSET", "670.00", "67.00")]
+    assert all(f.source_span is not None and f.source_span.verify(page("CLM-0001")) for f in found)
+
+
+def test_value_check_also_runs_without_a_reply():
+    from datetime import date as _date
+
+    r = _assembled("CLM-0001")
+    bad = r.model_copy(update={"remit_date": _set_value(r.remit_date, _date(2025, 11, 4))})
+    (f,) = spans.span_offset(rule_input(None, page("CLM-0001"), remittance=bad))
+    assert (f.field, f.found, f.expected) == ("remit_date", "2025-11-04", "2025-11-03")
+
+
+def test_reply_mismatch_is_not_reported_twice():
+    # The reply already disagrees with its quote: SPAN-MISMATCH reports it; SPAN-OFFSET does not repeat it.
+    claim = oracle("CLM-0001")
+    claim.lines[0].paid_amount.value = "76.00"
+    assert ids(spans.span_mismatch(rule_input(claim, page("CLM-0001")))) == [("lines.1.paid_amount", "SPAN-MISMATCH")]
+    assert spans.span_offset(rule_input(claim, page("CLM-0001"))) == []

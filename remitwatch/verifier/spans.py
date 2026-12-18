@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from datetime import date
+from decimal import Decimal
 
 from pydantic import BaseModel
 
@@ -159,13 +161,60 @@ def _line_numbered(remittance: ExtractedRemittance, path: str) -> str:
     return ".".join(parts)
 
 
+def _span_proofs(node: object, path: str) -> Iterator[tuple[str, Extracted]]:
+    """(dotted path, Extracted) for every value whose proof is a Span, in model order (verify()'s path scheme)."""
+    if isinstance(node, Extracted):
+        if isinstance(node.proof, Span):
+            yield path, node
+    elif isinstance(node, BaseModel):
+        for name in type(node).model_fields:
+            yield from _span_proofs(getattr(node, name), f"{path}.{name}" if path else name)
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            yield from _span_proofs(item, f"{path}.{i}" if path else str(i))
+
+
+def _says(value: object, text: str) -> tuple[bool, str]:
+    """(does value say what the span text says, the text in the value's own format)."""
+    if isinstance(value, Decimal):
+        amount = parse_money(text)
+        return amount is not None and amount == value, text if amount is None else f"{amount:.2f}"
+    if isinstance(value, date):
+        day = parse_date(text)
+        return day is not None and day == value, text if day is None else day.isoformat()
+    return value == text, text
+
+
+def _value_findings(inp: RuleInput, remittance: ExtractedRemittance, skip: set[str]) -> list[Finding]:
+    """A stored value that does not say what its own (page-true) span says: the object the matcher reads.
+
+    payer_id is skipped (its proof is the payer NAME; CODE-PAYER checks the lookup). A field whose reply value
+    already disagrees with its quote is skipped too: SPAN-MISMATCH reports that one (C->A review #3).
+    """
+    reply_disagrees = set() if inp.reply is None else {
+        f for f, qv, kind in _fields(inp.reply) if qv.quote.text.strip() and not agrees(kind, qv.value, qv.quote.text)}
+    out: list[Finding] = []
+    for path, node in _span_proofs(remittance, ""):
+        field = _line_numbered(remittance, path)
+        if path in skip or field == "payer_id" or field in reply_disagrees:
+            continue
+        ok, expected = _says(node.value, node.proof.text)
+        if not ok:
+            found = f"{node.value:.2f}" if isinstance(node.value, Decimal) else str(node.value)
+            out.append(_finding(field, "SPAN-OFFSET", found=found, expected=expected, span=node.proof))
+    return out
+
+
 def span_offset(inp: RuleInput) -> list[Finding]:
-    """A stored Span proof that does not match page[start:end], or a page hash that differs (source_sha256)."""
+    """A stored Span proof that does not match page[start:end], a page hash that differs (source_sha256), or a
+    stored value that does not say what its page-true span says (value-to-span, on the object the matcher reads).
+    """
     remittance = inp.remittance
     if remittance is None:
         return []
     out: list[Finding] = []
-    for path in remittance.verify(inp.page):
+    failing = remittance.verify(inp.page)
+    for path in failing:
         if path == "source_sha256":
             out.append(_finding("source_sha256", "SPAN-OFFSET", found=remittance.source_sha256))
             continue
@@ -173,7 +222,7 @@ def span_offset(inp: RuleInput) -> list[Finding]:
         proof = node.proof if isinstance(node, Extracted) and isinstance(node.proof, Span) else None
         out.append(_finding(_line_numbered(remittance, path), "SPAN-OFFSET",
                             found=None if proof is None else proof.text, span=proof))
-    return out
+    return out + _value_findings(inp, remittance, set(failing))
 
 
 def span_adj_line(inp: RuleInput) -> list[Finding]:
