@@ -46,10 +46,51 @@ FailureMode = Literal["1", "2", "trap"]
 Op = Literal["set_value", "set_quoted", "swap", "drop", "add_line", "edit_page", "shift_span", "set_context"]
 
 
+# op -> (required keys, optional keys). Any other key is an error: a typo must not build the golden reply unchanged.
+MUTATION_KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
+    "set_value": (frozenset({"path", "value"}), frozenset()),
+    "set_quoted": (frozenset({"path"}), frozenset({"value", "text", "line", "occurrence"})),
+    "swap": (frozenset({"a", "b"}), frozenset()),
+    "drop": (frozenset({"path"}), frozenset()),
+    "add_line": (frozenset({"line"}), frozenset({"at"})),
+    "edit_page": (frozenset(), frozenset({"edits", "path", "text", "value"})),
+    "shift_span": (frozenset({"path", "k"}), frozenset()),
+    "set_context": (frozenset(), frozenset({"date_of_service", "coverage_end"})),
+}
+EDIT_KEYS = (frozenset({"path", "text"}), frozenset({"value"}))
+
+
+def _check_keys(where: str, keys: set[str], required: frozenset[str], optional: frozenset[str]) -> None:
+    if missing := required - keys:
+        raise ValueError(f"{where}: missing keys {sorted(missing)}")
+    if unknown := keys - required - optional:
+        raise ValueError(f"{where}: unknown keys {sorted(unknown)}")
+
+
 class Mutation(BaseModel):
-    """One declared op. Fields beyond `op` depend on the op (checked when the case is built)."""
+    """One declared op. Its other keys are checked per op (MUTATION_KEYS): unknown or missing keys are rejected."""
     model_config = ConfigDict(extra="allow")
     op: Op
+
+    @model_validator(mode="after")
+    def _keys(self) -> Mutation:
+        extra = dict(self.model_extra or {})
+        _check_keys(self.op, set(extra), *MUTATION_KEYS[self.op])
+        if self.op == "set_quoted" and len(extra) < 2:
+            raise ValueError("set_quoted: set at least one of value, text, line, occurrence")
+        if self.op == "set_context" and len(extra) != 1:
+            raise ValueError("set_context changes exactly one of date_of_service, coverage_end")
+        if self.op == "edit_page":
+            edits = extra["edits"] if "edits" in extra else [extra]
+            if "edits" in extra and set(extra) != {"edits"}:
+                raise ValueError("edit_page: give either edits or one path/text edit, not both")
+            if not isinstance(edits, list) or not edits:
+                raise ValueError("edit_page: edits must be a non-empty list")
+            for e in edits:
+                if not isinstance(e, dict):
+                    raise ValueError("edit_page: each edit is an object")
+                _check_keys("edit_page edit", set(e), *EDIT_KEYS)
+        return self
 
 
 class EvalCase(_Strict):
@@ -293,6 +334,13 @@ def build_case(case: EvalCase) -> BuiltCase:
         if len(context_update) != 1:
             raise ValueError(f"{case.id}: set_context changes exactly one of date_of_service, coverage_end")
     reply = ModelReply.model_validate({"claims": [claim]}).model_dump(mode="json")  # still a valid reply shape
+    if op == "shift_span" and m["k"] == 0:
+        raise ValueError(f"{case.id}: shift_span by 0 changes nothing")
+    if op not in ("shift_span", "set_context"):
+        base_claim, base_page = golden(case.base_claim)
+        base_reply = ModelReply.model_validate({"claims": [base_claim]}).model_dump(mode="json")
+        if reply == base_reply and page == base_page:
+            raise ValueError(f"{case.id}: the mutation changes nothing")
     return BuiltCase(case_id=case.id, claim_id=case.base_claim, page=page, reply=reply, shift=shift,
                      context_update=context_update)
 
@@ -335,9 +383,13 @@ def case_context(base: ClaimContext | None, update: dict | None) -> ClaimContext
     if base is None:
         raise ValueError("set_context needs a claim context")
     if "date_of_service" in update:
-        return base.model_copy(update={"date_of_service": date.fromisoformat(update["date_of_service"])})
-    end = date.fromisoformat(update["coverage_end"])
-    return base.model_copy(update={"coverages": [c.model_copy(update={"end": end}) for c in base.coverages]})
+        new = base.model_copy(update={"date_of_service": date.fromisoformat(update["date_of_service"])})
+    else:
+        end = date.fromisoformat(update["coverage_end"])
+        new = base.model_copy(update={"coverages": [c.model_copy(update={"end": end}) for c in base.coverages]})
+    if new == base:
+        raise ValueError(f"set_context {update}: changes nothing")
+    return new
 
 
 Verify = Callable[..., VerifierResult]

@@ -108,6 +108,42 @@ def test_bad_cases_are_rejected():
             ve.EvalCase.model_validate(bad)
 
 
+@pytest.mark.parametrize("mutation", [
+    {"op": "set_quoted", "path": "lines.1.paid_amount", "ocurrence": 99},   # typo: used to build golden unchanged
+    {"op": "set_value", "path": "lines.1.paid_amount", "value": "1.00", "text": "1.00"},
+    {"op": "set_value", "path": "lines.1.paid_amount"},                      # required key missing
+    {"op": "swap", "a": "lines.1.paid_amount"},
+    {"op": "shift_span", "path": "lines.1.paid_amount", "k": 1, "by": 2},
+    {"op": "set_context", "coverage_ends": "2025-01-01"},
+    {"op": "edit_page", "edits": [{"path": "lines.1.paid_amount", "txt": "1.00"}]},
+    {"op": "drop", "path": "lines.1.paid_amount", "at": 0},
+])
+def test_unknown_or_missing_mutation_keys_are_rejected(mutation):
+    good = json.loads(ve.VERIFIER_CASES.read_text())[0]
+    with pytest.raises(ValueError):
+        ve.EvalCase.model_validate({**good, "mutation": mutation})
+
+
+def test_a_mutation_that_changes_nothing_fails_the_build():
+    good = json.loads(ve.VERIFIER_CASES.read_text())
+    h = next(c for c in good if c["mutation"]["op"] == "set_quoted")
+    golden_claim, _ = ve.golden(h["base_claim"])
+    path = h["mutation"]["path"]
+    noop = ve.EvalCase.model_validate({**h, "mutation": {"op": "set_quoted", "path": path,
+                                                         "occurrence": ve.get_path(golden_claim, path)["quote"]["occurrence"]}})
+    with pytest.raises(ValueError, match="changes nothing"):
+        ve.build_case(noop)
+    zero = ve.EvalCase.model_validate({**h, "mutation": {"op": "shift_span", "path": path, "k": 0}})
+    with pytest.raises(ValueError, match="changes nothing"):
+        ve.build_case(zero)
+
+
+def test_set_context_to_the_same_date_fails():
+    ctx = golden_contexts()["CLM-0034"]
+    with pytest.raises(ValueError, match="changes nothing"):
+        ve.case_context(ctx, {"date_of_service": ctx.date_of_service.isoformat()})
+
+
 # ---------- the builder: one known defect, deterministic, synthetic ----------
 
 def _leaves(node, path=""):
@@ -152,6 +188,11 @@ def test_each_case_changes_exactly_its_declared_thing(case):
                if _reply_paths(base).get(p, "<absent>") != _reply_paths(mutated).get(p, "<absent>")}
     if op in ("shift_span", "set_context"):
         assert changed == set() and built.page == base_page
+        if op == "set_context":
+            base_ctx = golden_contexts()[case.base_claim]
+            assert ve.case_context(base_ctx, built.context_update) != base_ctx, case.id
+        else:
+            assert built.shift["k"] != 0, case.id
         assert (built.shift is not None) == (op == "shift_span")
         assert (built.context_update is not None) == (op == "set_context")
         return
@@ -162,6 +203,9 @@ def test_each_case_changes_exactly_its_declared_thing(case):
         if op == "drop":
             assert len(_reply_paths(mutated)) < len(_reply_paths(base))
         return
+    assert changed or built.page != base_page, case.id  # at least one thing changed (V7-AC2)
+    if op in ("set_value", "set_quoted", "swap"):
+        assert changed, case.id
     declared = _declared(case)
     # every changed leaf sits under a declared path; occurrences may be recounted on an edited line only
     for p in changed:
