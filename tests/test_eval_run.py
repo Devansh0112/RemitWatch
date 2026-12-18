@@ -426,6 +426,7 @@ def test_verifier_crash_on_one_claim_fails_closed(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline.routing, "route_case", route)
     r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
     assert "CLM-0005" not in v["match"] and "verify failed for CLM-0005: ValueError" in r.differences
+    assert "CLM-0005 held: verify failed" in r.differences  # A->B NIT 10: not "held by extraction"
     assert r.scores.verifier_golden_pass == 49 and not r.verifier_gate.passed
 
 
@@ -562,3 +563,23 @@ def test_latest_md_with_phi_is_withheld_before_write(tmp_path, monkeypatch):
     assert "withheld" in text and final.scores.phi_leaks > 0
     assert not final.gate.passed and not final.verifier_gate.passed
     assert "VERIFIER GATE: FAIL" in text and real_scan([latest], []) == []
+
+
+def test_held_labels_one_per_cause():
+    # A->B NIT 10: each label keeps its own test (biller review, verify crash, extraction)
+    from types import SimpleNamespace
+
+    from remitwatch.extraction import source_hash
+    from remitwatch.verifier.models import VERIFIER_VERSION, Finding, VerifierResult
+
+    review = VerifierResult(claim_id="CLM-0001", source_sha256=source_hash("p"), verifier_version=VERIFIER_VERSION,
+                            status="review", findings=[Finding(field="*", rule_id="R-TOTALS", expected=None,
+                                                               found=None, source_span=None)])
+    run = SimpleNamespace(verifications={"CLM-0001": review}, verify_failed={"CLM-0002"}, extractions={})
+    assert pipeline._held_label(run, "CLM-0001") == "held for biller review: R-TOTALS"
+    assert pipeline._held_label(run, "CLM-0002") == "held: verify failed"
+    assert pipeline._held_label(run, "CLM-0003") == "held by extraction: not extracted"
+    held = {c: pipeline._held_label(run, c) for c in ("CLM-0001", "CLM-0002", "CLM-0003")}
+    assert pipeline._explain_label("CLM-0002 line 1: no outcome", held) == "CLM-0002 line 1: not explained: verify failed"
+    assert pipeline._explain_label("CLM-0003 line 1: no outcome", held) == \
+        "CLM-0003 line 1: not explained: claim held by extraction"

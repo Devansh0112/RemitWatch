@@ -138,6 +138,7 @@ class _Run:
     contexts: dict[str, ClaimContext] | None = None    # None: the context loader is not built
     review_queue: ReviewQueue | None = None
     verifications: dict[str, VerifierResult] = field(default_factory=dict)
+    verify_failed: set[str] = field(default_factory=set)   # route_case raised: no verdict (fail closed)
     verifier_built: bool = True     # False once routing raised NotImplementedError/ImportError (a stub branch)
 
 
@@ -198,6 +199,7 @@ def _route(run: _Run, cid: str, result: ExtractionResult, page: str, case_span) 
             run.verifier_built = False
         except Exception as exc:  # fail closed: no verdict, no match; the case cannot count as a golden pass
             run.problems.append(f"verify failed for {cid}: {type(exc).__name__}")
+            run.verify_failed.add(cid)
             case_span.set(status="review")
             return None
         else:
@@ -250,6 +252,8 @@ def _held_label(run: _Run, cid: str) -> str:
     verdict = run.verifications.get(cid)
     if verdict is not None and verdict.status == "review":
         return "held for biller review: " + ", ".join(sorted({f.rule_id for f in verdict.findings}))
+    if cid in run.verify_failed:
+        return "held: verify failed"
     return "held by extraction: " + _held_reason(run, cid)
 
 
@@ -268,7 +272,8 @@ def _held_reason(run: _Run, cid: str) -> str:
 def _explain_label(failure: str, held: dict[str, str]) -> str:
     cid = failure.split(" ", 1)[0]
     if cid in held and failure.endswith(": no outcome"):
-        why = "held for biller review" if held[cid].startswith("held for biller review") else "claim held by extraction"
+        why = ("held for biller review" if held[cid].startswith("held for biller review")
+               else "verify failed" if held[cid] == "held: verify failed" else "claim held by extraction")
         return failure[: -len("no outcome")] + f"not explained: {why}"
     return failure
 
