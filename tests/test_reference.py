@@ -128,3 +128,15 @@ def test_duplicate_group_code_rejected():
     row = GroupCodeInfo(code="CO", label="x")
     with pytest.raises(ValidationError):
         GroupCodeTable(version="2026-12-17", rows=[row, row])
+
+
+def test_group_code_literal_and_table_agree():
+    # C->A review #6: the schema's GroupCode Literal and refdata/group_codes.json are two sources of truth. A code
+    # added to only one would look accepted by the table and still be dropped as SCHEMA (or the reverse).
+    import json
+    from typing import get_args
+
+    from remitwatch.models import GroupCode
+
+    raw = json.loads(resources.files("remitwatch.refdata").joinpath("group_codes.json").read_text())
+    assert set(get_args(GroupCode)) == {r.code for r in GroupCodeTable.model_validate(raw).rows}
