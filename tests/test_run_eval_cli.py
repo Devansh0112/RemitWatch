@@ -14,14 +14,6 @@ from remitwatch.llm.replay import ReplayClient, load_extraction_replays
 from tests.eval_fixtures import install_not_built, install_stage_fakes, install_verifier_fakes
 
 
-def _verifier_built() -> bool:
-    try:
-        from remitwatch.verifier.context import load_claim_contexts
-        load_claim_contexts(ROOT / "data" / "golden")
-    except NotImplementedError:
-        return False
-    return True
-
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "run_eval.py"
 PY = sys.executable
@@ -144,7 +136,7 @@ def test_exit_code_on_fail(tmp_path, monkeypatch):
     seen = install_stage_fakes(monkeypatch)
     monkeypatch.setattr(cli.pipeline, "run_pipeline", _with_explainer(cli.pipeline.run_pipeline, seen["explainer"]))
     with pytest.MonkeyPatch.context() as mp:
-        assert cli.main(args) == (0 if _verifier_built() else 1)  # GATE 1 PASS; VERIFIER GATE needs the verifier
+        assert cli.main(args) == 0  # GATE 1 PASS and VERIFIER GATE PASS on the real verifier
         install_verifier_fakes(mp)
         assert cli.main(args) == 0
         install_verifier_fakes(mp, golden_review={"CLM-0001": ["R-ORDER"]})

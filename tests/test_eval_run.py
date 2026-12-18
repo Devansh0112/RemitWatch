@@ -355,16 +355,6 @@ def test_pipeline_span_attribute_contract(tmp_path, monkeypatch):
             assert s["source_sha256"] == source_hash(page), name
 
 
-def _verifier_built() -> bool:
-    try:
-        from remitwatch.verifier.context import load_claim_contexts
-        load_claim_contexts(ROOT / "data" / "golden")
-    except NotImplementedError:
-        return False
-    return True
-
-
-integration = pytest.mark.skipif(not _verifier_built(), reason="needs the real verifier (verifier-integration)")
 
 
 def test_review_claim_skips_match_and_explainer(tmp_path, monkeypatch):
@@ -446,15 +436,23 @@ def test_held_claim_is_labelled_held_for_biller_review(tmp_path, monkeypatch):
     assert r.scores.claims_matching == 49  # no gate effect: still a miss
 
 
-@pytest.mark.skipif(_verifier_built(), reason="stub-branch behaviour only")
-def test_stub_verifier_keeps_gate1_and_fails_the_verifier_gate(tmp_path, monkeypatch):
+def test_missing_verifier_fails_closed(tmp_path, monkeypatch):
+    # A->B NIT 9: no stub fallback. A verifier that is not built is a verify failure on every case: nothing
+    # reaches the matcher, and neither gate can pass.
+    from remitwatch.evalrun import pipeline
+
+    def not_built(*a, **k):
+        raise NotImplementedError("not built")
+
     seen = install_stage_fakes(monkeypatch)
+    monkeypatch.setattr(pipeline.routing, "route_case", not_built)
     r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])
-    assert r.gate.passed is True and r.scores.verifier_golden_pass is None and r.scores.verifier_eval is None
-    assert r.verifier_gate.reasons == ["verifier not run", "verifier eval not run"]
+    assert "verify failed for CLM-0001: NotImplementedError" in r.differences
+    assert "CLM-0001 held: verify failed" in r.differences
+    assert r.scores.verifier_golden_pass == 0 and r.scores.claims_matching == 0
+    assert not r.gate.passed and not r.verifier_gate.passed
 
 
-@integration
 def test_verify_checks_span_under_every_case(tmp_path, monkeypatch):
     # OBS-AC1/AC2: one verify_checks per pipeline.case, after extract and before match; keys == SPAN_ATTRS
     from remitwatch import tracing
@@ -474,7 +472,6 @@ def test_verify_checks_span_under_every_case(tmp_path, monkeypatch):
             assert set(attrs) == SPAN_ATTRS and attrs["status"] == "pass"
 
 
-@integration
 def test_real_verifier_fixture_run(tmp_path, monkeypatch):
     seen = install_stage_fakes(monkeypatch)
     r = run_pipeline("fixture", out_dir=tmp_path, explainer=seen["explainer"])

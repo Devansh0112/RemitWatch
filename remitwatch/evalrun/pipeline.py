@@ -139,7 +139,6 @@ class _Run:
     review_queue: ReviewQueue | None = None
     verifications: dict[str, VerifierResult] = field(default_factory=dict)
     verify_failed: set[str] = field(default_factory=set)   # route_case raised: no verdict (fail closed)
-    verifier_built: bool = True     # False once routing raised NotImplementedError/ImportError (a stub branch)
 
 
 def _stage(run: _Run, name: str, fn: Callable[[], object]) -> object | None:
@@ -189,28 +188,19 @@ def _extract_and_match(run: _Run, clients: Clients) -> None:
 
 def _route(run: _Run, cid: str, result: ExtractionResult, page: str, case_span) -> ExtractedRemittance | None:
     """The verifier routing point: only a "pass" verdict returns a remittance for matching (OD1). route_case
-    opens the verify_checks span and queues a review. On a branch where the verifier is still a stub, the
-    legacy extraction result is used and the verifier scores stay None, so the VERIFIER GATE fails."""
-    if run.verifier_built:
-        try:
-            verdict, remittance = routing.route_case(cid, result, page, run.ref, (run.contexts or {}).get(cid),
-                                                     run.review_queue)
-        except NOT_BUILT:
-            run.verifier_built = False
-        except Exception as exc:  # fail closed: no verdict, no match; the case cannot count as a golden pass
-            run.problems.append(f"verify failed for {cid}: {type(exc).__name__}")
-            run.verify_failed.add(cid)
-            case_span.set(status="review")
-            return None
-        else:
-            run.verifications[cid] = verdict
-            if remittance is None:
-                case_span.set(status="review")
-            return remittance
-    claim = next((c for c in result.claims if c.reported_claim_id == cid), None)
-    remittance = None if claim is None else claim.result.remittance
+    opens the verify_checks span and queues a review. Any error, a missing verifier included, fails closed:
+    no verdict, no match, and the case cannot count as a golden pass."""
+    try:
+        verdict, remittance = routing.route_case(cid, result, page, run.ref, (run.contexts or {}).get(cid),
+                                                 run.review_queue)
+    except Exception as exc:
+        run.problems.append(f"verify failed for {cid}: {type(exc).__name__}")
+        run.verify_failed.add(cid)
+        case_span.set(status="review")
+        return None
+    run.verifications[cid] = verdict
     if remittance is None:
-        case_span.set(status="held")
+        case_span.set(status="review")
     return remittance
 
 
@@ -312,8 +302,8 @@ def score_run(run: _Run) -> _Scored:
     return _Scored(fields=metrics.field_scores(outcomes), claims_matching=graded.claims_matching,
                    lines_matching=lines_ok, lines_total=lines_total, differences=graded_diffs,
                    explain=explain, explain_completed=completed, held=held,
-                   golden_pass=sum(v.status == "pass" for v in run.verifications.values()) if run.verifier_built else None,
-                   false_holds=false_holds if run.verifier_built else None)
+                   golden_pass=sum(v.status == "pass" for v in run.verifications.values()),
+                   false_holds=false_holds)
 
 
 def run_pipeline(mode: Mode = "fixture", *, case_ids: Sequence[str] | None = None,

@@ -1,7 +1,6 @@
 """Verifier eval set (BACKLOG V7, PLAN section 2 "Eval case format"). No LLM, no network.
 
-Tests marked `integration` need the real verifier (A + C); on a branch where core.verify is still a stub they
-skip, and they run on verifier-integration. Everything else runs against fakes.
+The tests under "the real verifier" run core.verify (A + C); everything else runs against fakes.
 """
 
 from __future__ import annotations
@@ -48,20 +47,10 @@ def _verdict(claim_id: str, page: str, ids: list[str], fields: list[str] | None 
                           findings=[Finding.model_validate_json(f) for f in findings])
 
 
-def _verifier_built() -> bool:
-    try:
-        ve.run_case(BY_ID["T10"], REF, golden_contexts(), verify=_core_verify())
-    except ve.NOT_BUILT:
-        return False
-    return True
-
-
 def _core_verify():
     from remitwatch.verifier.core import verify
     return verify
 
-
-integration = pytest.mark.skipif(not _verifier_built(), reason="needs the real verifier (verifier-integration)")
 
 
 # ---------- the case file ----------
@@ -390,7 +379,6 @@ def test_eval_module_is_plain_code():
 
 # ---------- the real verifier (verifier-integration) ----------
 
-@integration
 def test_unmutated_bases_pass():
     from remitwatch.extractor.service import extract
 
@@ -403,13 +391,11 @@ def test_unmutated_bases_pass():
         assert verdict.status == "pass" and verdict.findings == [], cid
 
 
-@integration
 def test_every_case_meets_its_expectation():
     scores = ve.run_verifier_eval(REF, contexts=golden_contexts())
     assert scores.failures == []
 
 
-@integration
 def test_no_mode2_finding_has_both_swap_and_order():
     scores = ve.run_verifier_eval(REF, contexts=golden_contexts())
     for o in scores.cases:
@@ -417,7 +403,6 @@ def test_no_mode2_finding_has_both_swap_and_order():
             assert not {"R-SWAP", "R-ORDER"} <= set(o.rule_ids), o.id
 
 
-@integration
 def test_eval_can_fail_without_r_swap():
     # V7-AC8: with R-SWAP removed from the registry, W1 fails (and the verifier gate fails: test_gate.py)
     from remitwatch.verifier.registry import REGISTRY
