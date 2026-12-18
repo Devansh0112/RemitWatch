@@ -251,6 +251,7 @@ def test_r_denied_carc_zero_pay_without_adjustments_fires():
     claim.lines[0].adjustments = []
     (f,) = run("R-DENIED-CARC", claim)
     assert (f.field, f.rule_id, f.source_span) == ("lines.1.adjustments", "R-DENIED-CARC", None)
+    assert (f.expected, f.found) == (">=1 CARC", "none")  # CEO OUTPUT: expected vs. found (Felix obs 2)
 
 
 def test_r_denied_carc_pr_only_and_paid_lines_pass():

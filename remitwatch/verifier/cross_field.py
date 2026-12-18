@@ -120,7 +120,7 @@ def r_denied_carc(inp: RuleInput) -> list[Finding]:
         if billed is None or paid is None:
             continue
         if paid == _ZERO and billed > _ZERO and not line.adjustments:
-            out.append(Finding(field=f"lines.{n}.adjustments", rule_id="R-DENIED-CARC", expected=None, found=None,
+            out.append(Finding(field=f"lines.{n}.adjustments", rule_id="R-DENIED-CARC", expected=">=1 CARC", found="none",
                                source_span=None))
     return out
 
