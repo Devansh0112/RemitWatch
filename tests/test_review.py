@@ -4,7 +4,6 @@ from remitwatch.extraction import (
     ExtractedRemitLine,
     LineInReview,
     Span,
-    apply_verification,
     assemble,
     line_or_review,
     resolve_review,
@@ -19,7 +18,13 @@ from tests.eob_fixtures import (
     extracted_clm_0019,
     span,
 )
+from remitwatch.verifier.spans import span_offset
+from tests.test_verifier_spans import rule_input
 
+
+def _offset(remittance, source):
+    """SPAN-OFFSET (E11 moved out of assemble): (field, found) per stored span that fails against source."""
+    return [(f.field, f.found) for f in span_offset(rule_input(None, source, remittance=remittance))]
 
 
 def _shift(proof: Span) -> Span:
@@ -63,24 +68,19 @@ def test_verify_reports_hash_mismatch():
 
 
 def test_bad_line_span_moves_line_to_review():
-    result = apply_verification(_tampered_line(), EOB_CLM_0019)
-    assert result.remittance.lines == []
-    assert result.remittance.lines_in_review == [
-        LineInReview(line_number=1, problems=["paid_amount: span does not match source"])
-    ]
-    assert result.remittance.to_plain().lines_in_review == [1]
+    bad = _tampered_line()
+    (f,) = span_offset(rule_input(None, EOB_CLM_0019, remittance=bad))
+    assert (f.field, f.rule_id) == ("lines.1.paid_amount", "SPAN-OFFSET")
+    assert f.source_span == bad.lines[0].paid_amount.proof and f.found == f.source_span.text
 
 
 def test_wrong_source_sends_whole_eob_to_review():
-    result = apply_verification(extracted_clm_0019(), EOB_CLM_0008)
-    assert result.remittance is None
-    assert result.header_problems == ["source_sha256: does not match source"]
+    found = _offset(extracted_clm_0019(), EOB_CLM_0008)
+    assert ("source_sha256", extracted_clm_0019().source_sha256) in found
 
 
 def test_bad_header_span_sends_whole_eob_to_review():
-    result = apply_verification(_tampered_header(), EOB_CLM_0019)
-    assert result.remittance is None
-    assert result.header_problems == ["claim_id: span does not match source"]
+    assert _offset(_tampered_header(), EOB_CLM_0019) == [("claim_id", _tampered_header().claim_id.proof.text)]
 
 
 def test_assemble_clean():
@@ -164,12 +164,7 @@ def _tamper(line, field):
 def test_failing_line_moves_and_other_line_stays_ready():
     r = _two_line_clm_0008()
     bad = r.model_copy(update={"lines": [_tamper(r.lines[0], "paid_amount"), r.lines[1]]})
-    out = apply_verification(bad, EOB_CLM_0008).remittance
-    assert [l.line_number for l in out.lines] == [2]
-    assert out.lines[0] == r.lines[1]
-    assert out.lines_in_review == [
-        LineInReview(line_number=1, problems=["paid_amount: span does not match source"])
-    ]
+    assert [f for f, _ in _offset(bad, EOB_CLM_0008)] == ["lines.1.paid_amount"]  # line 2 is clean
 
 
 def test_new_failure_merges_with_existing_review_sorted():
@@ -178,10 +173,29 @@ def test_new_failure_merges_with_existing_review_sorted():
     bad = r.model_copy(
         update={"lines": [_tamper(r.lines[0], "paid_amount")], "lines_in_review": [pre]}
     )
-    out = apply_verification(bad, EOB_CLM_0008).remittance
-    assert out.lines == []
-    assert [x.line_number for x in out.lines_in_review] == [1, 2]
-    assert out.lines_in_review[1] == pre
+    assert [f for f, _ in _offset(bad, EOB_CLM_0008)] == ["lines.1.paid_amount"]
+
+
+def test_span_offset_paths_use_line_numbers_not_list_index():
+    r = _two_line_clm_0008()
+    pre = LineInReview(line_number=1, problems=["x"])
+    bad = r.model_copy(update={"lines": [_tamper(r.lines[1], "paid_amount")], "lines_in_review": [pre]})
+    assert [f for f, _ in _offset(bad, EOB_CLM_0008)] == ["lines.2.paid_amount"]  # lines[0] is line 2
+
+
+def test_span_offset_reports_nested_adjustment_and_rarc_paths():
+    r = extracted_clm_0019()
+    line = r.lines[0]
+    adj = line.adjustments[0]
+    adj = adj.model_copy(update={"carc": adj.carc.model_copy(update={"proof": _shift(adj.carc.proof)})})
+    rarc = line.rarcs[0].model_copy(update={"proof": _shift(line.rarcs[0].proof)})
+    bad = r.model_copy(update={"lines": [line.model_copy(update={"adjustments": [adj], "rarcs": [rarc]})]})
+    assert [f for f, _ in _offset(bad, EOB_CLM_0019)] == ["lines.1.adjustments.0.carc", "lines.1.rarcs.0"]
+
+
+def test_reviewer_entry_proofs_are_not_span_checked():
+    done = _two_line_clm_0008()
+    assert done.reviewer_entry_count() == 1 and _offset(done, EOB_CLM_0008) == []
 
 
 REVIEWER = {"kind": "reviewer", "reviewer_id": "STAFF-07", "entered_at": "2026-12-14T10:00:00Z"}

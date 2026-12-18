@@ -7,7 +7,8 @@ checked for internal consistency so a malformed span fails at validation.
 
 Who calls what (the contract between services):
 - the extraction service calls assemble() only, and only with Span proofs;
-  assemble() refuses ReviewerEntry proofs in its input;
+  assemble() refuses ReviewerEntry proofs in its input and never holds on a rule;
+- the verifier checks every stored span against the page (SPAN-OFFSET);
 - reviewers call resolve_review() only, which is the one place a ReviewerEntry
   proof may enter a remittance;
 - the matcher calls to_plain() only.
@@ -68,6 +69,23 @@ class Span(_Strict):
 
     def verify(self, source: str) -> bool:
         return source[self.start:self.end] == self.text
+
+    def signed_in(self, source: str) -> bool:
+        """True if source prints the amount at this span as negative, with the sign outside the span.
+
+        find_quote's whole-token check does not treat "-" or "(" as part of a token (that is how CO-45 splits),
+        so "25.00" is found inside "-25.00", "25.00-" and "(25.00)". Signed forms: a "-" right before the amount
+        (a "$" may sit between) that is not glued to a letter or digit (CO-45 is not a sign); a "-" right after
+        it; or "(" before and ")" after. Used by SPAN-MISMATCH and R-TOTALS (C->A review #1).
+        """
+        before = self.start - 1
+        if before >= 0 and source[before] == "$":
+            before -= 1
+        prev = source[before] if before >= 0 else ""
+        after = source[self.end] if self.end < len(source) else ""
+        if prev == "-" and not (before >= 1 and source[before - 1].isalnum()):
+            return True
+        return after == "-" or (prev == "(" and after == ")")
 
 
 class ReviewerEntry(_Strict):
@@ -248,37 +266,6 @@ class AssemblyResult(_Strict):
     header_problems: list[str] = Field(default_factory=list)
 
 
-def apply_verification(extracted: ExtractedRemittance, source: str) -> AssemblyResult:
-    if source_hash(source) != extracted.source_sha256:
-        return AssemblyResult(
-            remittance=None, header_problems=["source_sha256: does not match source"]
-        )
-    header_problems = [
-        f"{path}: span does not match source"
-        for path in _failing_spans(extracted, source, "")
-        if path.split(".")[0] != "lines"
-    ]
-    if header_problems:
-        return AssemblyResult(remittance=None, header_problems=header_problems)
-    ready: list[ExtractedRemitLine] = []
-    in_review = list(extracted.lines_in_review)
-    for line in extracted.lines:
-        failed = _failing_spans(line, source, "")
-        if failed:
-            in_review.append(
-                LineInReview(
-                    line_number=line.line_number,
-                    problems=[f"{p}: span does not match source" for p in failed],
-                )
-            )
-        else:
-            ready.append(line)
-    in_review.sort(key=lambda r: r.line_number)
-    return AssemblyResult(
-        remittance=extracted.model_copy(update={"lines": ready, "lines_in_review": in_review})
-    )
-
-
 def _identify(data: object) -> tuple[int | None, str | None]:
     """Return (line_number, None) or (None, problem) for a raw extractor line."""
     if not isinstance(data, Mapping):
@@ -333,7 +320,8 @@ def assemble(header: dict, lines: list[dict], source: str) -> AssemblyResult:
             header_problems += _problems_of(e)
     if header_problems:
         return AssemblyResult(remittance=None, header_problems=header_problems)
-    return apply_verification(extracted, source)
+    # No re-verification here: the verifier's SPAN-OFFSET checks every stored span (E11, PLAN section 1).
+    return AssemblyResult(remittance=extracted)
 
 
 def resolve_review(

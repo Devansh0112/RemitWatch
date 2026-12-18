@@ -1,122 +1,76 @@
 """Turn one claim from the model's reply into input for assemble().
 
-Every value is proven before it is handed on: its quote must be found on the
-named line as a whole token, and the value must agree with the quote. A value
-that cannot be proven is passed without a proof, so assemble() sends its line
-to review. Header problems send the whole remittance to review. Only Span
-proofs are ever produced here.
+Extraction BUILDS, the verifier DECIDES (docs/design/verifier-grounding.md). Each value gets a Span when its
+quote is found on the named line as a whole token (find_quote, strict occurrence). A value whose quote cannot
+be found is passed without a proof, so assemble() reports it as a schema problem; an unknown payer name leaves
+payer_id out. Nothing here holds a claim because of a rule: whether the value agrees with its quote, codes,
+adjustment lines and payer are decided by the verifier's SPAN-* and CODE-* rules. Only Span proofs are produced.
 """
 
 from __future__ import annotations
 
+from datetime import date
+
 from remitwatch.extraction import AssemblyResult, assemble
 from remitwatch.extractor.locate import find_quote
 from remitwatch.extractor.reply import QuotedValue, ReplyClaim, ReplyLine
-from remitwatch.extractor.values import Kind, agrees, parse_date, parse_money
-from remitwatch.reference import ReferenceData, UnknownCode
+from remitwatch.extractor.values import Kind, parse_money
+from remitwatch.reference import ReferenceData
 
 
-def _parse(kind: Kind, value: str):
+def _value(kind: Kind, value: str):
+    """The model's value in its schema type; left as text when unreadable (the schema then reports it)."""
     if kind == "money":
-        return parse_money(value)
+        amount = parse_money(value)
+        return value if amount is None else amount
     if kind == "date":
-        return parse_date(value)
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return value
     return value
 
 
-def prove(qv: QuotedValue, kind: Kind, source: str, field: str) -> tuple[dict | None, str | None]:
+def prove(qv: QuotedValue, kind: Kind, source: str) -> dict:
+    """{"value", "proof"} with the quote's Span, or {"value"} alone when the quote is not on its line."""
     q = qv.quote
     span = find_quote(source, q.line, q.text, q.occurrence)
-    if span is None:
-        return None, f"{field}: quote {q.text!r} not found on {q.line}"
-    if not agrees(kind, qv.value, q.text):
-        return None, f"{field}: value {qv.value} does not match quote {q.text!r}"
-    value = _parse(kind, q.text) if kind == "date" else _parse(kind, qv.value)
-    return {"value": value, "proof": span.model_dump()}, None
+    data: dict = {"value": _value(kind, qv.value)}
+    if span is not None:
+        data["proof"] = span.model_dump()
+    return data
 
 
-def _line_input(n: int, line: ReplyLine, source: str) -> tuple[dict, list[str]]:
-    notes: list[str] = []
+def _line_input(n: int, line: ReplyLine, source: str) -> dict:
+    def adjustment(a) -> dict:
+        return {"group_code": prove(a.group_code, "text", source), "carc": prove(a.carc, "text", source),
+                "amount": prove(a.amount, "money", source)}
 
-    def take(qv: QuotedValue, kind: Kind, field: str) -> dict:
-        data, problem = prove(qv, kind, source, field)
-        if problem:
-            notes.append(problem)
-            return {"value": qv.value}  # no proof: assemble sends the line to review
-        return data
-
-    def _adjustment(i: int, a) -> dict:
-        data = {
-            "group_code": take(a.group_code, "text", f"adjustments.{i}.group_code"),
-            "carc": take(a.carc, "text", f"adjustments.{i}.carc"),
-            "amount": take(a.amount, "money", f"adjustments.{i}.amount"),
-        }
-        # An adjustment is one printed unit: its three parts sit on one line.
-        if len({a.group_code.quote.line, a.carc.quote.line, a.amount.quote.line}) > 1:
-            notes.append(f"adjustments.{i}: group code, reason code and amount are not on one line")
-            data["group_code"] = {"value": a.group_code.value}  # no proof: line goes to review
-        return data
-
-    data: dict = {
+    return {
         "line_number": n,
-        "cpt": take(line.cpt, "text", "cpt"),
-        "billed_amount": take(line.billed_amount, "money", "billed_amount"),
-        "allowed_amount": (
-            None if line.allowed_amount is None
-            else take(line.allowed_amount, "money", "allowed_amount")
-        ),
-        "paid_amount": take(line.paid_amount, "money", "paid_amount"),
-        "adjustments": [_adjustment(i, a) for i, a in enumerate(line.adjustments)],
-        "rarcs": [take(r, "text", f"rarcs.{i}") for i, r in enumerate(line.rarcs)],
+        "cpt": prove(line.cpt, "text", source),
+        "billed_amount": prove(line.billed_amount, "money", source),
+        "allowed_amount": None if line.allowed_amount is None else prove(line.allowed_amount, "money", source),
+        "paid_amount": prove(line.paid_amount, "money", source),
+        "adjustments": [adjustment(a) for a in line.adjustments],
+        "rarcs": [prove(r, "text", source) for r in line.rarcs],
     }
-    return data, notes
 
 
 def build_and_assemble(claim: ReplyClaim, source: str, ref: ReferenceData) -> AssemblyResult:
-    header: dict = {}
-    header_notes: list[str] = []
-    for field, kind in (("claim_id", "text"), ("remit_date", "date")):
-        data, problem = prove(getattr(claim, field), kind, source, field)
-        if problem:
-            header_notes.append(problem)
-        else:
-            header[field] = data
-    if claim.payer_claim_control_number is None:
-        header["payer_claim_control_number"] = None
+    header: dict = {
+        "claim_id": prove(claim.claim_id, "text", source),
+        "remit_date": prove(claim.remit_date, "date", source),
+        "payer_claim_control_number": (
+            None if claim.payer_claim_control_number is None
+            else prove(claim.payer_claim_control_number, "text", source)
+        ),
+    }
+    try:
+        info = ref.payer_by_name(claim.payer_name.value)
+    except LookupError:
+        pass  # payer_id stays out: assemble reports it missing, CODE-PAYER names the cause
     else:
-        data, problem = prove(claim.payer_claim_control_number, "text", source,
-                              "payer_claim_control_number")
-        if problem:
-            header_notes.append(problem)
-        else:
-            header["payer_claim_control_number"] = data
-    data, problem = prove(claim.payer_name, "text", source, "payer_id")
-    if problem:
-        header_notes.append(problem)
-    else:
-        try:
-            info = ref.payer_by_name(claim.payer_name.value)
-            header["payer_id"] = {"value": info.payer_id, "proof": data["proof"]}
-        except UnknownCode:
-            header_notes.append(f"payer_id: unknown payer name {claim.payer_name.value!r}")
-
-    lines: list[dict] = []
-    line_notes: dict[int, list[str]] = {}
-    for n, line in enumerate(claim.lines, start=1):
-        data, notes = _line_input(n, line, source)
-        lines.append(data)
-        if notes:
-            line_notes[n] = notes
-
-    result = assemble(header, lines, source)
-    if header_notes:
-        return AssemblyResult(remittance=None, header_problems=header_notes + result.header_problems)
-    if result.remittance is None:
-        return result
-    in_review = [
-        r.model_copy(update={"problems": line_notes.get(r.line_number, []) + r.problems})
-        for r in result.remittance.lines_in_review
-    ]
-    return result.model_copy(
-        update={"remittance": result.remittance.model_copy(update={"lines_in_review": in_review})}
-    )
+        header["payer_id"] = {**prove(claim.payer_name, "text", source), "value": info.payer_id}
+    lines = [_line_input(n, line, source) for n, line in enumerate(claim.lines, start=1)]
+    return assemble(header, lines, source)
