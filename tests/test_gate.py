@@ -113,6 +113,7 @@ def test_verifier_gate_reasons():
         (dict(phi_leaks=1), "phi leaks 1"),
         (dict(phi_leaks=None), "phi scan not run"),
         (dict(phi_scan_error="X"), "phi scan error"),
+        (dict(phi_cases_failed=1), "phi cases failed 1"),
     ]
     for over, reason in cases:
         r = gate.evaluate_verifier(_vres(**over))
@@ -134,10 +135,24 @@ def test_gate1_thresholds_untouched_by_verifier():
     assert gate.evaluate(_vres(verifier_golden_pass=0, verifier_eval=_ev(m1=(0, 13)))).passed is True
 
 
-def test_verifier_gate_on_replay_reports_gate1_and_needs_no_drift():
+def _replay(gate1_reasons=("explain 8/9",), **scores):
     from remitwatch.evalrun.gate import GateResult
 
-    base = _vres().model_copy(update={"mode": "replay", "gate": GateResult(passed=False, reasons=["replay missing 1"])})
-    assert gate.evaluate_verifier(base).passed is True
-    drift = base.model_copy(update={"scores": base.scores.model_copy(update={"replay_drift": 2})})
-    assert gate.evaluate_verifier(drift).reasons == ["replay drift 2"]
+    base = _vres().model_copy(update={"mode": "replay", "gate": GateResult(passed=False, reasons=list(gate1_reasons))})
+    return base.model_copy(update={"scores": base.scores.model_copy(update=scores)})
+
+
+def test_verifier_gate_on_replay_reports_gate1_and_needs_no_drift():
+    # GATE 1's replay verdict is reported, not required (OD8): an explain miss alone does not fail the VERIFIER GATE
+    assert gate.evaluate_verifier(_replay()).passed is True
+    assert gate.evaluate_verifier(_replay(replay_drift=2)).reasons == ["replay drift 2"]
+
+
+def test_verifier_gate_on_replay_fails_closed_like_gate1():
+    # a truncated recording, an ineligible replay or a failed PHI case never prints VERIFIER GATE: PASS
+    r = gate.evaluate_verifier(_replay(["replay missing 1"], replay_missing=1))
+    assert r.passed is False and r.reasons == ["replay missing 1"]
+    r = gate.evaluate_verifier(_replay(["x"], replay_ineligible=["recorded with another prompt"]))
+    assert r.reasons == ["not gate-eligible (recorded with another prompt)"]
+    r = gate.evaluate_verifier(_replay(phi_cases_failed=2))
+    assert r.reasons == ["phi cases failed 2"]

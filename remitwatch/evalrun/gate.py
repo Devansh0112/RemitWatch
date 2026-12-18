@@ -112,15 +112,21 @@ def evaluate_verifier(result: RunResult) -> GateResult:
                 reasons.append(f"verifier {label} {done}/{total}")
     if result.mode == "fixture" and not result.gate.passed:   # GV1: GATE 1 (fixture) still PASS
         reasons.append("GATE 1 not PASS")
-    if result.mode == "replay":  # GV2 (reported, OD8): the replay must not drift; GATE 1 replay is reported only
-        if s.replay_allow_drift:
+    if result.mode == "replay":  # GV2 (reported, OD8): GATE 1 replay is reported only, but the replay itself must
+        if s.replay_allow_drift:  # be complete, eligible and drift-free, exactly as GATE 1 fails it closed
             reasons.append("not gate-eligible (--allow-drift)")
         elif s.replay_drift:
             reasons.append(f"replay drift {s.replay_drift}")
+        for why in s.replay_ineligible:
+            reasons.append(f"not gate-eligible ({why})")
+        if s.replay_missing:
+            reasons.append(f"replay missing {s.replay_missing}")
     if s.phi_leaks is None:
         reasons.append("phi scan not run")
     elif s.phi_leaks != 0:
         reasons.append(f"phi leaks {s.phi_leaks}")
+    if s.phi_cases_failed:  # every mode: a failed #8 PHI case fails the gate even with 0 leaks
+        reasons.append(f"phi cases failed {s.phi_cases_failed}")
     if s.phi_scan_error is not None:
         reasons.append("phi scan error")
     if result.cost_usd is None:
